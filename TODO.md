@@ -11,19 +11,31 @@ Mark an item `[x]` when its behavior is implemented and verified. Add new work u
 - [x] Add sorcerer hosting, CE costs, one summon per turn, and 3×3 domain effects.
 - [x] Keep domain effects from removing kings or leaving the caster's king in check.
 - [x] Add one SVG crest per roster entry and tint SVG fills from roster colors.
-- [x] Add metallic, shaded chess-piece SVG artwork and subtle board perspective styling.
+- [x] Add CSS/SVG shaded chess pieces and subtle board perspective styling.
 - [x] Add focused tests for chess moves, CE, summoning, domain safety, roster coverage, and crests.
 - [x] Add project guidance in `AGENTS.md` and setup/rules documentation in `README.md`.
 
 ## Planned
 
-- [ ] Make the board 3d
-- [ ] Implement playable special moves from `src/data/sorcerers.json`.
+### Next: featured match flows
+
+- [ ] Implement playable special moves from `src/data/sorcerers.json`
+- [ ] Add a domain-expansion reveal/animation when a sorcerer is summoned.
+- [ ] Implement the Reverse Cursed Technique capture prompt and outcome.
+- [ ] Implement Binding Vows with their selection, cost, and turn consequences.
+- [ ] Add a checkmate/victory screen with match stats and rematch action.
+
+### Then: clarity and onboarding
+
+- [ ] Show roster-card states clearly: ready, deployed, used, and fallen.
+- [ ] Add first-time onboarding/tutorial for chess, CE, summoning, and domains.
+- [ ] Improve the mobile layout with compact match controls and a usable board.
+- [ ] Refine placeholder crests and review their contrast at board/card sizes.
+
+### Later: expanded game systems
+
 - [ ] Implement hidden cursed weapons and their capture effects.
 - [ ] Add sorcerer X-factor capture rewards.
-- [ ] Implement Reverse Cursed Technique.
-- [ ] Implement Binding Vows.
-- [ ] Add local save and resume for matches.
-- [ ] Refine the custom placeholder crests and review color contrast at board/card sizes.
 - [ ] Expand and balance character-specific domain effects across the roster.
+- [ ] Add local save and resume for matches.
 - [ ] Consider an optional local computer opponent. This is a gameplay feature, separate from the repository's `AGENTS.md` guidance.
