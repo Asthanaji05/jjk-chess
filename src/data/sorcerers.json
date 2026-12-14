@@ -1,0 +1,275 @@
+[
+  {
+    "sourceId": 122,
+    "id": "gojo",
+    "name": "Satoru Gojo",
+    "cost": 9,
+    "color": "#63b8ff",
+    "domain": { "name": "Unlimited Void", "effect": "freeze", "description": "Freezes enemy pieces in the 3×3 zone for one opponent turn." },
+    "specialMoves": [
+      { "name": "Hollow Purple", "cost": 3, "description": "A devastating long-range cursed technique." },
+      { "name": "Blue", "cost": 3, "description": "Pulls an enemy piece toward the host." },
+      { "name": "Red", "cost": 3, "description": "Pushes an enemy piece away from the host." }
+    ]
+  },
+  {
+    "sourceId": 92,
+    "id": "sukuna",
+    "name": "Sukuna",
+    "cost": 10,
+    "color": "#ff5d68",
+    "domain": { "name": "Malevolent Shrine", "effect": "kill-light", "description": "Removes enemy pawns and knights in the zone." },
+    "specialMoves": [
+      { "name": "Dismantle", "cost": 3, "description": "Cuts pieces along a short line." },
+      { "name": "Flame Arrow", "cost": 3, "description": "A ranged fire attack." }
+    ]
+  },
+  {
+    "sourceId": 114,
+    "id": "yuta",
+    "name": "Yuta Okkotsu",
+    "cost": 8,
+    "color": "#54d7d0",
+    "domain": { "name": "Authentic Mutual Love", "effect": "kill-pawn", "description": "Removes one enemy pawn in the zone." },
+    "specialMoves": [
+      { "name": "Copied Technique", "cost": 3, "description": "Uses a copied cursed technique." }
+    ]
+  },
+  {
+    "sourceId": 51,
+    "id": "kenjaku",
+    "name": "Kenjaku",
+    "cost": 10,
+    "color": "#a88bf0",
+    "domain": { "name": "Womb Profusion", "effect": "kill-strongest", "description": "Removes the strongest enemy piece in the zone." },
+    "specialMoves": [
+      { "name": "Uzumaki", "cost": 3, "description": "A concentrated cursed-spirit attack along a line." }
+    ]
+  },
+  {
+    "sourceId": 110,
+    "id": "hakari",
+    "name": "Kinji Hakari",
+    "cost": 8,
+    "color": "#bd7dff",
+    "domain": { "name": "Idle Death Gamble", "effect": "freeze", "description": "Freezes enemy pieces in the 3×3 zone for one opponent turn." },
+    "specialMoves": [
+      { "name": "Private Pure Love Train", "cost": 3, "description": "A chance-based technique inspired by Hakari's domain." }
+    ]
+  },
+  {
+    "sourceId": 66,
+    "id": "mahito",
+    "name": "Mahito",
+    "cost": 8,
+    "color": "#6dd4c4",
+    "domain": { "name": "Self-Embodiment of Perfection", "effect": "kill-pawn", "description": "Removes one enemy pawn in the zone." },
+    "specialMoves": [
+      { "name": "Idle Transfiguration", "cost": 3, "description": "Alters a target's soul." }
+    ]
+  },
+  {
+    "sourceId": 64,
+    "id": "jogo",
+    "name": "Jogo",
+    "cost": 7,
+    "color": "#ff8350",
+    "domain": { "name": "Coffin of the Iron Mountain", "effect": "kill-light", "description": "Removes enemy pawns and knights in the zone." },
+    "specialMoves": [
+      { "name": "Ember Insects", "cost": 3, "description": "A swarm of explosive cursed spirits." },
+      { "name": "Maximum: Meteor", "cost": 3, "description": "Calls down a destructive meteor." }
+    ]
+  },
+  {
+    "sourceId": 59,
+    "id": "dagon",
+    "name": "Dagon",
+    "cost": 4,
+    "color": "#47cbd8",
+    "domain": { "name": "Horizon of the Captivating Skandha", "effect": "kill-two-pawns", "description": "Removes up to two enemy pawns in the zone." },
+    "specialMoves": [
+      { "name": "Death Swarm", "cost": 3, "description": "Summons a swarm of shikigami." }
+    ]
+  },
+  {
+    "sourceId": 63,
+    "id": "hanami",
+    "name": "Hanami",
+    "cost": 6,
+    "color": "#73cf83",
+    "specialMoves": [
+      { "name": "Disaster Plants", "cost": 3, "description": "Uses plant-based cursed techniques to control the field." },
+      { "name": "Flower Field", "cost": 3, "description": "Creates a field of flowers to disrupt an opponent." }
+    ]
+  },
+  {
+    "sourceId": 3,
+    "id": "choso",
+    "name": "Choso",
+    "cost": 6,
+    "color": "#e35b72",
+    "specialMoves": [
+      { "name": "Piercing Blood", "cost": 3, "description": "Fires a high-speed piercing stream of blood." },
+      { "name": "Supernova", "cost": 3, "description": "Detonates hardened blood projectiles." }
+    ]
+  },
+  {
+    "sourceId": 116,
+    "id": "yuji",
+    "name": "Yuji Itadori",
+    "cost": 6,
+    "color": "#ff9c5b",
+    "specialMoves": [
+      { "name": "Black Flash", "cost": 3, "description": "A precisely timed impact of cursed energy." },
+      { "name": "Divergent Fist", "cost": 3, "description": "A delayed second impact follows a physical strike." }
+    ]
+  },
+  {
+    "sourceId": 115,
+    "id": "maki",
+    "name": "Maki Zenin",
+    "cost": 6,
+    "color": "#55d5a1",
+    "specialMoves": [
+      { "name": "Heavenly Restriction", "cost": 3, "description": "Exceptional physical ability without cursed energy." }
+    ]
+  },
+  {
+    "sourceId": 10,
+    "id": "toji",
+    "name": "Toji Fushiguro",
+    "cost": 7,
+    "color": "#a8b2c7",
+    "specialMoves": [
+      { "name": "Inverted Spear of Heaven", "cost": 3, "description": "A cursed tool that can nullify cursed techniques." },
+      { "name": "Playful Cloud", "cost": 3, "description": "A cursed tool focused on physical force." }
+    ]
+  },
+  {
+    "sourceId": 121,
+    "id": "megumi",
+    "name": "Megumi Fushiguro",
+    "cost": 5,
+    "color": "#a78bfa",
+    "domain": { "name": "Chimera Shadow Garden", "effect": "kill-pawn", "description": "Removes one enemy pawn in the zone." },
+    "specialMoves": [
+      { "name": "Divine Dogs", "cost": 3, "description": "Summons shikigami to attack or track a target." },
+      { "name": "Shadow Lash", "cost": 3, "description": "Attacks through the shikigami's shadow." }
+    ]
+  },
+  {
+    "sourceId": 99,
+    "id": "todo",
+    "name": "Aoi Todo",
+    "cost": 5,
+    "color": "#f4c95d",
+    "specialMoves": [
+      { "name": "Boogie Woogie", "cost": 3, "description": "Switches the positions of two targets with a clap." }
+    ]
+  },
+  {
+    "sourceId": 113,
+    "id": "nanami",
+    "name": "Kento Nanami",
+    "cost": 5,
+    "color": "#e8c66a",
+    "specialMoves": [
+      { "name": "Ratio Technique", "cost": 3, "description": "Creates a weak point at a seven-to-three ratio." },
+      { "name": "Collapse", "cost": 3, "description": "Applies the Ratio Technique to the surrounding environment." }
+    ]
+  },
+  {
+    "sourceId": 76,
+    "id": "yorozu",
+    "name": "Yorozu",
+    "cost": 4,
+    "color": "#ef83bd",
+    "domain": { "name": "Threefold Affliction", "effect": "kill-pawn", "description": "Removes one enemy pawn in the zone." },
+    "specialMoves": [
+      { "name": "Construction", "cost": 3, "description": "Creates objects from cursed energy." },
+      { "name": "Perfect Sphere", "cost": 3, "description": "Forms an extremely destructive sphere." }
+    ]
+  },
+  {
+    "sourceId": 79,
+    "id": "higuruma",
+    "name": "Hiromi Higuruma",
+    "cost": 3,
+    "color": "#e5c354",
+    "domain": { "name": "Deadly Sentencing", "effect": "kill-pawn", "description": "Removes one enemy pawn in the zone." },
+    "specialMoves": [
+      { "name": "Confiscation", "cost": 3, "description": "Temporarily removes a target's ability." },
+      { "name": "Executioner's Sword", "cost": 3, "description": "A sword created by the Judgeman technique." }
+    ]
+  },
+  {
+    "sourceId": 108,
+    "id": "nobara",
+    "name": "Nobara Kugisaki",
+    "cost": 4,
+    "color": "#df9569",
+    "specialMoves": [
+      { "name": "Resonance", "cost": 3, "description": "Uses a linked effigy to strike a target." },
+      { "name": "Hairpin", "cost": 3, "description": "Detonates cursed energy imbued in her nails." }
+    ]
+  },
+  {
+    "sourceId": 112,
+    "id": "inumaki",
+    "name": "Toge Inumaki",
+    "cost": 4,
+    "color": "#8ed9f3",
+    "specialMoves": [
+      { "name": "Cursed Speech", "cost": 3, "description": "Commands a target through cursed speech." }
+    ]
+  },
+  {
+    "sourceId": 120,
+    "id": "kusakabe",
+    "name": "Atsuya Kusakabe",
+    "cost": 3,
+    "color": "#a4afbd",
+    "specialMoves": [
+      { "name": "Simple Domain", "cost": 3, "description": "Creates a small domain to counter domain techniques." }
+    ]
+  },
+  {
+    "sourceId": 106,
+    "id": "mai",
+    "name": "Mai Zenin",
+    "cost": 3,
+    "color": "#77aee0",
+    "specialMoves": [
+      { "name": "Construction", "cost": 3, "description": "Creates a limited object from cursed energy." }
+    ]
+  },
+  {
+    "sourceId": 13,
+    "id": "smallpox",
+    "name": "Smallpox Deity",
+    "cost": 5,
+    "color": "#b2d967",
+    "domain": { "name": "Graveyard Domain", "effect": "kill-pawn", "description": "Removes one enemy pawn in the zone." },
+    "specialMoves": []
+  },
+  {
+    "sourceId": 100,
+    "id": "gakuganji",
+    "name": "Yoshinobu Gakuganji",
+    "cost": 6,
+    "color": "#dc9a5c",
+    "specialMoves": [
+      { "name": "Cursed Melody", "cost": 3, "description": "Channels cursed energy through amplified music." }
+    ]
+  },
+  {
+    "sourceId": 111,
+    "id": "panda",
+    "name": "Panda",
+    "cost": 6,
+    "color": "#c0a789",
+    "specialMoves": [
+      { "name": "Core Shift", "cost": 3, "description": "Changes combat style by switching cores." }
+    ]
+  }
+]
