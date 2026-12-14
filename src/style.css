@@ -75,8 +75,8 @@ h2 { margin: 0; font-size: 15px; font-weight: 600; }
 .square.capture-hint::after { position: absolute; inset: 5%; border: 2px solid #ff818b; border-radius: 50%; content: ""; pointer-events: none; }
 .square.domain-square { background-image: linear-gradient(#a78bfa1b, #a78bfa1b); }
 .square.frozen { opacity: .48; }
-.piece { z-index: 1; display: block; width: 82%; height: 88%; overflow: visible; filter: drop-shadow(0 3px 2px #0008) drop-shadow(0 0 7px #b9a2ff30); transition: transform .12s, filter .12s; user-select: none; }
-.square:hover .piece { transform: translateY(-2px); filter: drop-shadow(0 5px 3px #0009) drop-shadow(0 0 10px #b9a2ff55); }
+.piece { z-index: 1; display: block; width: 88%; height: 92%; overflow: visible; filter: drop-shadow(0 4px 3px #0009); transition: transform .12s, filter .12s; user-select: none; }
+.square:hover .piece { transform: translateY(-2px); filter: drop-shadow(0 6px 4px #000b); }
 .white-piece { --piece-tone: #e8ebfa; }
 .black-piece { --piece-tone: #8873bd; }
 .host-mark { position: absolute; z-index: 2; top: 2%; left: 2%; width: 27%; aspect-ratio: 1; color: var(--sorcerer-color); filter: drop-shadow(0 0 4px var(--sorcerer-color)); pointer-events: none; }

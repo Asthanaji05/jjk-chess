@@ -1,63 +1,49 @@
 const PIECE_SHAPES = {
   p: {
-    body: `<ellipse cx="50" cy="87" rx="31" ry="8" />
-      <path d="M22 83h56v7H22zM30 77h40v7H30z" />
-      <path d="M34 76c4-5 6-10 5-16-1-8 3-15 11-18 8 3 12 10 11 18-1 6 1 11 5 16z" />
-      <circle cx="50" cy="27" r="14" />`,
-    detail: `<path d="M29 82h42M39 69c5 3 17 3 22 0" />`,
+    body: `<path d="M35 68c4-5 5-11 5-17-5-3-8-8-8-14 0-10 8-18 18-18s18 8 18 18c0 6-3 11-8 14 0 6 1 12 5 17l7 3H28z" />
+      <circle cx="50" cy="24" r="13" />`,
+    detail: `<path d="M38 57c7 3 17 3 24 0M36 66h28" />`,
   },
   r: {
-    body: `<ellipse cx="50" cy="87" rx="32" ry="8" />
-      <path d="M20 82h60v8H20zM27 76h46v7H27z" />
-      <path d="M31 38h38l-3 38H34zM28 22h12v13H28zM44 22h12v13H44zM60 22h12v13H60z" />`,
-    detail: `<path d="M34 42h32M36 72h28" />`,
+    body: `<path d="M31 65c4-7 6-16 6-27V29h26v9c0 11 2 20 6 27l5 4H26z" />
+      <path d="M28 29V15h11v8h8v-8h11v8h8v-8h11v14z" />`,
+    detail: `<path d="M34 34h32M38 60h24M39 40v16m22-16v16" />`,
   },
   n: {
-    body: `<ellipse cx="50" cy="87" rx="31" ry="8" />
-      <path d="M21 82h58v8H21zM29 76h42v7H29z" />
-      <path d="M31 75c6-8 8-18 12-29 3-8 9-16 20-23l2 15 11 8-8 9c2 6 4 13 8 20H31z" />`,
-    detail: `<path d="m51 43 7 3-7 5z" fill="#171827" stroke="none"/><path d="M49 40c5 2 9 2 14 0" />`,
+    body: `<path d="M27 68c5-7 8-15 10-24 2-10 7-20 19-30l3 13 10 5 12 13-7 7c1 6 4 11 9 16l2 4H24z" />`,
+    detail: `<path d="M39 47c7 2 12 2 18-1M38 53c7 2 13 2 20-1M55 39c5 1 10 0 14-3" />
+      <circle cx="60" cy="38" r="2" fill="#17181d" stroke="none" />`,
   },
   b: {
-    body: `<ellipse cx="50" cy="87" rx="31" ry="8" />
-      <path d="M21 82h58v8H21zM29 76h42v7H29z" />
-      <path d="M35 76c4-8 9-15 10-24-8-7-10-17-2-26 3-4 6-9 7-15 2 7 5 11 9 16 7 10 4 19-4 26 1 9 6 16 10 23z" />`,
-    detail: `<path d="m39 55 22-21M45 70h10" />`,
+    body: `<path d="M34 68c5-7 8-14 9-22-7-5-11-12-11-20 0-11 8-19 18-25 10 6 18 14 18 25 0 8-4 15-11 20 1 8 4 15 9 22l6 3H28z" />`,
+    detail: `<path d="m41 48 18-21M46 63h8M44 55c4 2 8 2 12 0" />`,
   },
   q: {
-    body: `<ellipse cx="50" cy="87" rx="32" ry="8" />
-      <path d="M19 82h62v8H19zM27 76h46v7H27z" />
-      <path d="m30 70 6-27 14 12 14-12 6 27z" />
-      <path d="m29 39 7 4 14 12 14-12 7-4-7 29H36z" />
-      <circle cx="29" cy="35" r="6"/><circle cx="50" cy="49" r="6"/><circle cx="71" cy="35" r="6"/>
-      <circle cx="36" cy="25" r="5"/><circle cx="64" cy="25" r="5"/>`,
-    detail: `<path d="m37 45 4 22m22-22-4 22M50 55v12" />`,
+    body: `<path d="M34 68c5-7 7-15 7-23l-9-17 13 9 5-16 5 16 13-9-9 17c0 8 2 16 7 23l6 3H28z" />
+      <circle cx="32" cy="25" r="5" /><circle cx="50" cy="17" r="5" /><circle cx="68" cy="25" r="5" />`,
+    detail: `<path d="M39 59c6 3 16 3 22 0M38 65h24" />`,
   },
   k: {
-    body: `<ellipse cx="50" cy="87" rx="32" ry="8" />
-      <path d="M19 82h62v8H19zM27 76h46v7H27z" />
-      <path d="M35 72c5-9 8-19 8-29h14c0 10 3 20 8 29z" />
-      <path d="M46 15h8v13h13v8H54v13h-8V36H33v-8h13z" />`,
-    detail: `<path d="M39 68h22M40 60h20M43 32h14" />`,
+    body: `<path d="M34 68c5-8 7-16 7-25V33h18v10c0 9 2 17 7 25l6 3H28z" />
+      <path d="M46 25V12h8v13h13v8H54v13h-8V33H33v-8z" />`,
+    detail: `<path d="M40 60h20M41 52h18M42 43h16" />`,
   },
 };
 
 const PIECE_FINISHES = {
   w: {
-    highlight: "#ffffff",
-    mid: "#d9def2",
-    base: "#8c94b8",
-    shadow: "#484866",
-    edge: "#f5f5ff",
+    stops: ["#5d5e66", "#ffffff", "#d4d4d5", "#85868b", "#f7f7f7", "#a9aaae", "#ffffff", "#696a70"],
+    top: ["#ffffff", "#dddddf", "#999a9f", "#f5f5f5"],
+    edge: "#6d6e74",
     shine: "#ffffff",
+    shadow: "#35363b",
   },
   b: {
-    highlight: "#b5a8e3",
-    mid: "#655b8c",
-    base: "#29243f",
-    shadow: "#090a12",
-    edge: "#a99bdf",
-    shine: "#d8d0f2",
+    stops: ["#030304", "#67686c", "#28292d", "#08090b", "#54555a", "#17181b", "#85868b", "#020203"],
+    top: ["#77787d", "#303135", "#0c0d0f", "#48494d"],
+    edge: "#b5b6bd",
+    shine: "#f4f4f6",
+    shadow: "#000000",
   },
 };
 
@@ -66,29 +52,36 @@ export function renderChessPiece(type, color, square) {
   if (!shape) throw new Error(`Missing chess piece artwork: ${type}`);
 
   const finish = PIECE_FINISHES[color];
-  const gradientId = `piece-${color}-${type}-${square}`;
-  const edgeId = `edge-${color}-${type}-${square}`;
+  const id = `${color}-${type}-${square}`;
+  const metalId = `metal-${id}`;
+  const topId = `top-${id}`;
+  const shadowId = `shadow-${id}`;
 
   return `<svg class="piece ${color === "w" ? "white-piece" : "black-piece"}" viewBox="0 0 100 100" aria-hidden="true">
     <defs>
-      <linearGradient id="${gradientId}" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="${finish.highlight}" />
-        <stop offset=".38" stop-color="${finish.mid}" />
-        <stop offset=".72" stop-color="${finish.base}" />
-        <stop offset="1" stop-color="${finish.shadow}" />
+      <linearGradient id="${metalId}" x1="0" y1="0" x2="1" y2="0">
+        ${finish.stops.map((stop, index) => `<stop offset="${index / (finish.stops.length - 1)}" stop-color="${stop}" />`).join("")}
       </linearGradient>
-      <linearGradient id="${edgeId}" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stop-color="${finish.shadow}" />
-        <stop offset=".28" stop-color="${finish.shine}" />
-        <stop offset=".7" stop-color="${finish.base}" />
-        <stop offset="1" stop-color="${finish.highlight}" />
+      <linearGradient id="${topId}" x1="0" y1="0" x2="0" y2="1">
+        ${finish.top.map((stop, index) => `<stop offset="${index / (finish.top.length - 1)}" stop-color="${stop}" />`).join("")}
       </linearGradient>
+      <radialGradient id="${shadowId}" cx=".35" cy=".2" r=".9">
+        <stop offset="0" stop-color="${finish.shadow}" stop-opacity=".25" />
+        <stop offset="1" stop-color="${finish.shadow}" stop-opacity=".9" />
+      </radialGradient>
     </defs>
-    <g fill="url(#${gradientId})" stroke="url(#${edgeId})" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+    <ellipse cx="50" cy="91" rx="33" ry="6" fill="url(#${shadowId})" />
+    <path d="M18 81c0-6 14-10 32-10s32 4 32 10v4c0 5-14 9-32 9s-32-4-32-9z" fill="url(#${metalId})" stroke="${finish.edge}" stroke-width="1.5" />
+    <path d="M20 78c4-4 16-7 30-7s26 3 30 7c-4 4-16 7-30 7s-26-3-30-7z" fill="url(#${topId})" stroke="${finish.edge}" stroke-width="1.2" />
+    <path d="M25 73c0-4 11-7 25-7s25 3 25 7v4c0 4-11 7-25 7s-25-3-25-7z" fill="url(#${metalId})" stroke="${finish.edge}" stroke-width="1.4" />
+    <path d="M27 70c4-3 13-5 23-5s19 2 23 5c-4 3-13 5-23 5s-19-2-23-5z" fill="url(#${topId})" stroke="${finish.edge}" stroke-width="1" />
+    <path d="M29 70c6 2 12 3 21 3s15-1 21-3" fill="none" stroke="${finish.shine}" stroke-opacity=".7" stroke-width="1.2" />
+    <g fill="url(#${metalId})" stroke="${finish.edge}" stroke-width="1.35" stroke-linejoin="round" stroke-linecap="round">
       ${shape.body}
     </g>
-    <g fill="none" stroke="${finish.shine}" stroke-opacity=".72" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <g fill="none" stroke="${finish.shine}" stroke-opacity=".78" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
       ${shape.detail}
     </g>
+    <path d="M34 67c4 2 9 3 16 3" fill="none" stroke="${finish.shine}" stroke-opacity=".6" stroke-width="1.4" stroke-linecap="round" />
   </svg>`;
 }
