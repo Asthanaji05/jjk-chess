@@ -52,12 +52,12 @@ const PIECE_FINISHES = {
     shine: "#ffffff",
   },
   b: {
-    highlight: "#ded3ff",
-    mid: "#8a78c0",
-    base: "#41345f",
-    shadow: "#151323",
-    edge: "#c5b2ff",
-    shine: "#f6efff",
+    highlight: "#b5a8e3",
+    mid: "#655b8c",
+    base: "#29243f",
+    shadow: "#090a12",
+    edge: "#a99bdf",
+    shine: "#d8d0f2",
   },
 };
 
