@@ -1,0 +1,45 @@
+# Cursed Clash — Chess × Jujutsu Kaisen
+
+A client-side, two-player hot-seat chess prototype. Standard chess rules are combined with cursed energy, a draft of sorcerers, host pieces, and 3×3 domain effects. A match runs entirely in the browser; it has no account, backend, or API key.
+
+## Run locally
+
+Requirements: Node.js 18 or newer.
+
+```sh
+npm install
+npm run dev
+```
+
+Open the local URL printed by Vite. To create a production build:
+
+```sh
+npm test
+npm run build
+```
+
+## Project structure
+
+- `src/main.js` — browser UI and event handling
+- `src/game.js` — chess integration and match rules
+- `src/data/sorcerers.json` — all 25 source characters, costs, optional domains, and special-move metadata
+- `src/assets/sorcerers/` — per-character SVG crests tinted from each roster entry's color
+- `src/chessPieces.js` — shaded SVG chess pieces for the board
+- `tests/` — focused game-rule tests
+- `Docs/` — design and rules documentation
+- `AGENTS.md` — coding-agent guidance for this repository
+- `TODO.md` — completed work and the project backlog
+
+## MVP rules
+
+This prototype reconciles the initial README and HTML concepts as follows:
+
+- The chess board, legal moves, check, checkmate, castling, en passant, and promotion follow standard chess rules (`chess.js` validates moves). Pawns promote to queens.
+- Each legal move awards its player **1 CE**. A capture awards **3 additional CE**. CE is capped at **12**.
+- Each player receives a random roster of eight characters from the data file. Summoning one costs its listed CE, attaches it to one of the player's non-king pieces, and does not consume the chess move. One summon is allowed per turn; the player then makes a normal chess move.
+- Characters may have no domain, one domain, and zero or more special moves. A domain, when present, activates its configured effect in the 3×3 area around its host. Effects cannot remove a king or leave the caster's king in check. A domain's highlighted area remains visible through the opponent's next move.
+- Special moves are descriptive data only in this MVP; they are not yet playable actions.
+- Sorcerer costs and domain concepts are drawn from the playable HTML reference; the simpler README CE economy is used for this MVP. Capturing a hosted piece awards the usual capture CE only.
+- The client currently includes a prototype subset of the full concept. Hidden weapons, sorcerer X-factor capture rewards, signature moves, Reverse Cursed Technique, Binding Vows, AI opponents, and saving/resuming matches are not implemented yet.
+
+The UI/data and code in this repository define the current implementation; the external HTML files are design and behavior references only.
