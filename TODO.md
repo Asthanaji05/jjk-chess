@@ -27,6 +27,7 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 
 ### Phase 1: 3D gameplay vertical slice
 
+- Available input: `src/assets/chess_set.glb` is a 4.9 MB CC BY 4.0 chess-set scene; inspect its generic mesh nodes and attribution before integration.
 - [ ] Prototype a real-time 3D board, chess pieces, camera, lighting, and arena using a JavaScript 3D renderer.
 - [ ] Connect the 3D scene to the existing `chess.js` game state without duplicating chess rules.
 - [ ] Support selecting pieces, legal-move indicators, and player moves through the 3D board.
