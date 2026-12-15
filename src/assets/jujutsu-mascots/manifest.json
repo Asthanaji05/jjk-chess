@@ -1,0 +1,58 @@
+{
+  "mascots": [
+    {
+      "id": "gojo",
+      "name": "Satoru Gojo",
+      "gender": "male",
+      "file": "gojo.png",
+      "width": 1752,
+      "height": 2336,
+      "transparent": true
+    },
+    {
+      "id": "sukuna",
+      "name": "Sukuna",
+      "gender": "male",
+      "file": "sukuna.png",
+      "width": 1752,
+      "height": 2336,
+      "transparent": true
+    },
+    {
+      "id": "toji",
+      "name": "Toji Fushiguro",
+      "gender": "male",
+      "file": "toji.png",
+      "width": 1752,
+      "height": 2336,
+      "transparent": true
+    },
+    {
+      "id": "maki",
+      "name": "Maki Zenin",
+      "gender": "female",
+      "file": "maki.png",
+      "width": 1752,
+      "height": 2336,
+      "transparent": true
+    },
+    {
+      "id": "yuki",
+      "name": "Yuki Tsukumo",
+      "gender": "female",
+      "file": "yuki.png",
+      "width": 1752,
+      "height": 2336,
+      "transparent": true
+    },
+    {
+      "id": "nobara",
+      "name": "Nobara Kugisaki",
+      "gender": "female",
+      "file": "nobara.png",
+      "width": 1752,
+      "height": 2336,
+      "transparent": true
+    }
+  ]
+}
