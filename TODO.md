@@ -18,6 +18,7 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 - [x] Keep domain effects from removing kings or leaving the caster's king in check.
 - [x] Add one SVG crest per roster entry and tint SVG fills from roster colors.
 - [x] Add 96px and full-size face portraits for every roster character.
+- [x] Add named cursed-tool artwork for the ten weapons in `Docs/Weapons.md`.
 - [x] Add outline/solid SVG chess-piece artwork and prototype board perspective styling.
 - [x] Add focused tests for chess moves, CE, summoning, domain safety, roster coverage, and crests.
 - [x] Add project guidance in `AGENTS.md` and setup/rules documentation in `README.md`.

@@ -25,6 +25,7 @@ npm run build
 - `src/data/sorcerers.json` — all 25 source characters, costs, optional domains, and special-move metadata
 - `src/assets/sorcerers-crests/` — per-character SVG crests tinted from each roster entry's color
 - `src/assets/sorcerer-faces/96px/` and `src/assets/sorcerer-faces/full/` — compact and full-size portraits for roster and character-introduction UI
+- `src/assets/cursed-tools/` — cursed-tool illustrations referenced by `Docs/Weapons.md`
 - `src/chessPieces.js` — individually shaped outline/solid SVG chess pieces for the board
 - `tests/` — focused game-rule tests
 - `Docs/` — design and rules documentation
