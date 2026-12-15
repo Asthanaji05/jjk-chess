@@ -1,6 +1,12 @@
 # Project checklist
 
-Mark an item `[x]` when its behavior is implemented and verified. Add new work under **Planned**; keep this list aligned with the README.
+Mark an item `[x]` when its behavior is implemented and verified. Keep this list aligned with the README.
+
+## Product direction
+
+- The board, pieces, arena, camera, lighting, and gameplay effects should be presented in 3D.
+- Keep menus and the match HUD as HTML/CSS overlays for readability, accessibility, and responsive layouts.
+- Keep the game browser-only and local hot-seat. Do not add accounts, servers, online matchmaking, invites, remote profiles, or global leaderboards.
 
 ## Completed
 
@@ -11,31 +17,57 @@ Mark an item `[x]` when its behavior is implemented and verified. Add new work u
 - [x] Add sorcerer hosting, CE costs, one summon per turn, and 3×3 domain effects.
 - [x] Keep domain effects from removing kings or leaving the caster's king in check.
 - [x] Add one SVG crest per roster entry and tint SVG fills from roster colors.
-- [x] Add classic chess-piece silhouettes in an outline/solid SVG style and subtle board perspective.
+- [x] Add outline/solid SVG chess-piece artwork and prototype board perspective styling.
 - [x] Add focused tests for chess moves, CE, summoning, domain safety, roster coverage, and crests.
 - [x] Add project guidance in `AGENTS.md` and setup/rules documentation in `README.md`.
 
 ## Planned
 
-### Next: featured match flows
+### Phase 1: 3D gameplay vertical slice
 
-- [ ] Implement playable special moves from `src/data/sorcerers.json`
-- [ ] Add a domain-expansion reveal/animation when a sorcerer is summoned.
+- [ ] Prototype a real-time 3D board, chess pieces, camera, lighting, and arena using a JavaScript 3D renderer.
+- [ ] Connect the 3D scene to the existing `chess.js` game state without duplicating chess rules.
+- [ ] Support selecting pieces, legal-move indicators, and player moves through the 3D board.
+- [ ] Keep a readable, accessible HTML/CSS HUD layered over the scene.
+- [ ] Check performance and interaction on desktop and mobile before expanding the scene.
+
+### Phase 2: game entry and local setup
+
+- [ ] Add a cinematic landing page with local play, how-to-play, and settings options.
+- [ ] Add local hot-seat match setup for player names, rosters, and arena/board choice.
+- [ ] Add a pre-match player introduction and turn handoff.
+
+### Phase 3: core match HUD and feedback
+
+- [ ] Show player/turn status, captured pieces, move history, cursed energy, roster, and available abilities.
+- [ ] Improve piece selection and legal-move/capture highlights for the 3D board.
+- [ ] Add capture feedback and an optional capture-confirmation flow.
+- [ ] Add check and checkmate feedback, followed by a results screen with match stats and rematch action.
+
+### Phase 4: cursed techniques and cinematic moments
+
+- [ ] Implement playable special moves from `src/data/sorcerers.json`.
+- [ ] Add summon and domain-expansion reveals with 3D effects.
 - [ ] Implement the Reverse Cursed Technique capture prompt and outcome.
 - [ ] Implement Binding Vows with their selection, cost, and turn consequences.
-- [ ] Add a checkmate/victory screen with match stats and rematch action.
+- [ ] Expand and balance character-specific domain effects across the roster.
 
-### Then: clarity and onboarding
+### Phase 5: pause, settings, and onboarding
 
-- [ ] Show roster-card states clearly: ready, deployed, used, and fallen.
+- [ ] Add a pause/settings overlay with graphics quality, audio, controls, camera, and board-theme options.
 - [ ] Add first-time onboarding/tutorial for chess, CE, summoning, and domains.
-- [ ] Improve the mobile layout with compact match controls and a usable board.
-- [ ] Refine placeholder crests and review their contrast at board/card sizes.
+- [ ] Improve the mobile layout and provide usable touch controls for the board.
+- [ ] Refine 3D asset contrast and readability across board themes and quality settings.
 
-### Later: expanded game systems
+### Phase 6: local progression and expanded systems
 
+- [ ] Add local match history and saved match stats.
+- [ ] Add local save and resume for matches.
+- [ ] Explore browser-local profiles, achievements, and roster progression without accounts or server services.
 - [ ] Implement hidden cursed weapons and their capture effects.
 - [ ] Add sorcerer X-factor capture rewards.
-- [ ] Expand and balance character-specific domain effects across the roster.
-- [ ] Add local save and resume for matches.
-- [ ] Consider an optional local computer opponent. This is a gameplay feature, separate from the repository's `AGENTS.md` guidance.
+- [ ] Consider an optional local computer opponent.
+
+## Deferred by the local-only scope
+
+- Online matchmaking, invites, connection/reconnection states, remote profiles, ranked services, global ELO, and leaderboards require networking and are not part of this browser-only hot-seat plan.
