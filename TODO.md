@@ -11,7 +11,7 @@ Mark an item `[x]` when its behavior is implemented and verified. Add new work u
 - [x] Add sorcerer hosting, CE costs, one summon per turn, and 3×3 domain effects.
 - [x] Keep domain effects from removing kings or leaving the caster's king in check.
 - [x] Add one SVG crest per roster entry and tint SVG fills from roster colors.
-- [x] Add CSS/SVG shaded chess pieces and subtle board perspective styling.
+- [x] Add classic chess-piece silhouettes in an outline/solid SVG style and subtle board perspective.
 - [x] Add focused tests for chess moves, CE, summoning, domain safety, roster coverage, and crests.
 - [x] Add project guidance in `AGENTS.md` and setup/rules documentation in `README.md`.
 

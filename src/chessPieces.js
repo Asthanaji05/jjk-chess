@@ -1,87 +1,65 @@
 const PIECE_SHAPES = {
   p: {
-    body: `<path d="M35 68c4-5 5-11 5-17-5-3-8-8-8-14 0-10 8-18 18-18s18 8 18 18c0 6-3 11-8 14 0 6 1 12 5 17l7 3H28z" />
-      <circle cx="50" cy="24" r="13" />`,
-    detail: `<path d="M38 57c7 3 17 3 24 0M36 66h28" />`,
+    body: `<path d="M38 82c5-8 7-17 7-27-5-2-8-5-8-9 0-4 5-7 13-7s13 3 13 7c0 4-3 7-8 9 0 10 2 19 7 27z" />
+      <circle cx="50" cy="34" r="11" />`,
+    detail: `<path d="M43 56c4 2 10 2 14 0M47 31a5 5 0 0 1 5-4M41 78c5 2 13 2 18 0" />`,
   },
   r: {
-    body: `<path d="M31 65c4-7 6-16 6-27V29h26v9c0 11 2 20 6 27l5 4H26z" />
-      <path d="M28 29V15h11v8h8v-8h11v8h8v-8h11v14z" />`,
-    detail: `<path d="M34 34h32M38 60h24M39 40v16m22-16v16" />`,
+    body: `<path d="M31 34V20h8v7h7v-7h8v7h7v-7h8v14c0 4-3 7-8 8l2 18c1 9 4 16 9 22H28c5-6 8-13 9-22l2-18c-5-1-8-4-8-8z" />`,
+    detail: `<path d="M35 35c8 2 22 2 30 0M39 62c7 2 15 2 22 0M42 43l1 14m14-14-1 14" />`,
   },
   n: {
-    body: `<path d="M27 68c5-7 8-15 10-24 2-10 7-20 19-30l3 13 10 5 12 13-7 7c1 6 4 11 9 16l2 4H24z" />`,
-    detail: `<path d="M39 47c7 2 12 2 18-1M38 53c7 2 13 2 20-1M55 39c5 1 10 0 14-3" />
-      <circle cx="60" cy="38" r="2" fill="#17181d" stroke="none" />`,
+    body: `<path d="M28 82c6-8 10-17 10-26-5-4-7-9-6-14l8 4 1-10 8 5 4-11 8 6 6-2 6 9 8 4-7 6c5 1 8 4 8 7-3 6-9 9-17 10 0 5 4 9 10 12l4 4z" />`,
+    detail: `<path d="M39 51c4-5 6-11 7-17m1 22c7 2 13 1 19-2m-13-15c5 2 10 2 15 0" />
+      <circle cx="67" cy="42" r="1.8" fill="#141620" stroke="none" />`,
   },
   b: {
-    body: `<path d="M34 68c5-7 8-14 9-22-7-5-11-12-11-20 0-11 8-19 18-25 10 6 18 14 18 25 0 8-4 15-11 20 1 8 4 15 9 22l6 3H28z" />`,
-    detail: `<path d="m41 48 18-21M46 63h8M44 55c4 2 8 2 12 0" />`,
+    body: `<path d="M34 82c6-9 9-19 10-29-7-4-11-10-11-17 0-9 7-17 17-24 10 7 17 15 17 24 0 7-4 13-11 17 1 10 4 20 10 29z" />`,
+    detail: `<path d="m43 47 16-22M46 54c3 2 5 2 8 0M40 78c6 2 14 2 20 0" />`,
   },
   q: {
-    body: `<path d="M34 68c5-7 7-15 7-23l-9-17 13 9 5-16 5 16 13-9-9 17c0 8 2 16 7 23l6 3H28z" />
-      <circle cx="32" cy="25" r="5" /><circle cx="50" cy="17" r="5" /><circle cx="68" cy="25" r="5" />`,
-    detail: `<path d="M39 59c6 3 16 3 22 0M38 65h24" />`,
+    body: `<path d="M34 38 41 31 46 38 50 23 55 38 61 31 68 38c-1 7-5 11-11 15-1 9 2 19 9 29H34c7-10 10-20 9-29-5-4-8-8-9-15z" />
+      <circle cx="34" cy="26" r="4" /><circle cx="44" cy="20" r="4" />
+      <circle cx="56" cy="20" r="4" /><circle cx="68" cy="26" r="4" />`,
+    detail: `<path d="M40 61c6 3 14 3 20 0M38 78c8 2 16 2 24 0" />`,
   },
   k: {
-    body: `<path d="M34 68c5-8 7-16 7-25V33h18v10c0 9 2 17 7 25l6 3H28z" />
-      <path d="M46 25V12h8v13h13v8H54v13h-8V33H33v-8z" />`,
-    detail: `<path d="M40 60h20M41 52h18M42 43h16" />`,
+    body: `<path d="M38 82c5-8 7-17 7-27-6-3-9-7-9-13 0-7 6-12 14-12s14 5 14 12c0 6-3 10-9 13 0 10 2 19 7 27z" />
+      <path d="M47 30V18h-8v-6h8V4h6v8h8v6h-8v12z" />`,
+    detail: `<path d="M43 55c4 2 10 2 14 0M40 78c7 2 13 2 20 0" />`,
   },
 };
 
-const PIECE_FINISHES = {
+const PIECE_STYLES = {
   w: {
-    stops: ["#5d5e66", "#ffffff", "#d4d4d5", "#85868b", "#f7f7f7", "#a9aaae", "#ffffff", "#696a70"],
-    top: ["#ffffff", "#dddddf", "#999a9f", "#f5f5f5"],
-    edge: "#6d6e74",
-    shine: "#ffffff",
-    shadow: "#35363b",
+    fill: "#f4f1e9",
+    outline: "#11131e",
+    detail: "#575661",
   },
   b: {
-    stops: ["#030304", "#67686c", "#28292d", "#08090b", "#54555a", "#17181b", "#85868b", "#020203"],
-    top: ["#77787d", "#303135", "#0c0d0f", "#48494d"],
-    edge: "#b5b6bd",
-    shine: "#f4f4f6",
-    shadow: "#000000",
+    fill: "#111319",
+    outline: "#bfc0c8",
+    detail: "#e7e7ec",
   },
 };
+
+const PEDESTAL = `<path d="M28 84c0-4 10-6 22-6s22 2 22 6v3c0 3-10 5-22 5s-22-2-22-5z" />
+  <path d="M24 89c0-4 12-6 26-6s26 2 26 6v3c0 3-12 5-26 5s-26-2-26-5z" />`;
 
 export function renderChessPiece(type, color, square) {
   const shape = PIECE_SHAPES[type];
   if (!shape) throw new Error(`Missing chess piece artwork: ${type}`);
 
-  const finish = PIECE_FINISHES[color];
-  const id = `${color}-${type}-${square}`;
-  const metalId = `metal-${id}`;
-  const topId = `top-${id}`;
-  const shadowId = `shadow-${id}`;
+  const style = PIECE_STYLES[color];
+  if (!style) throw new Error(`Missing chess piece style: ${color}`);
 
-  return `<svg class="piece ${color === "w" ? "white-piece" : "black-piece"}" viewBox="0 0 100 100" aria-hidden="true">
-    <defs>
-      <linearGradient id="${metalId}" x1="0" y1="0" x2="1" y2="0">
-        ${finish.stops.map((stop, index) => `<stop offset="${index / (finish.stops.length - 1)}" stop-color="${stop}" />`).join("")}
-      </linearGradient>
-      <linearGradient id="${topId}" x1="0" y1="0" x2="0" y2="1">
-        ${finish.top.map((stop, index) => `<stop offset="${index / (finish.top.length - 1)}" stop-color="${stop}" />`).join("")}
-      </linearGradient>
-      <radialGradient id="${shadowId}" cx=".35" cy=".2" r=".9">
-        <stop offset="0" stop-color="${finish.shadow}" stop-opacity=".25" />
-        <stop offset="1" stop-color="${finish.shadow}" stop-opacity=".9" />
-      </radialGradient>
-    </defs>
-    <ellipse cx="50" cy="91" rx="33" ry="6" fill="url(#${shadowId})" />
-    <path d="M18 81c0-6 14-10 32-10s32 4 32 10v4c0 5-14 9-32 9s-32-4-32-9z" fill="url(#${metalId})" stroke="${finish.edge}" stroke-width="1.5" />
-    <path d="M20 78c4-4 16-7 30-7s26 3 30 7c-4 4-16 7-30 7s-26-3-30-7z" fill="url(#${topId})" stroke="${finish.edge}" stroke-width="1.2" />
-    <path d="M25 73c0-4 11-7 25-7s25 3 25 7v4c0 4-11 7-25 7s-25-3-25-7z" fill="url(#${metalId})" stroke="${finish.edge}" stroke-width="1.4" />
-    <path d="M27 70c4-3 13-5 23-5s19 2 23 5c-4 3-13 5-23 5s-19-2-23-5z" fill="url(#${topId})" stroke="${finish.edge}" stroke-width="1" />
-    <path d="M29 70c6 2 12 3 21 3s15-1 21-3" fill="none" stroke="${finish.shine}" stroke-opacity=".7" stroke-width="1.2" />
-    <g fill="url(#${metalId})" stroke="${finish.edge}" stroke-width="1.35" stroke-linejoin="round" stroke-linecap="round">
+  return `<svg class="piece ${color === "w" ? "white-piece" : "black-piece"}" viewBox="0 0 100 100" data-square="${square}" aria-hidden="true">
+    <g fill="${style.fill}" stroke="${style.outline}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+      ${PEDESTAL}
       ${shape.body}
     </g>
-    <g fill="none" stroke="${finish.shine}" stroke-opacity=".78" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+    <g fill="none" stroke="${style.detail}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="${color === "w" ? ".68" : ".72"}">
       ${shape.detail}
     </g>
-    <path d="M34 67c4 2 9 3 16 3" fill="none" stroke="${finish.shine}" stroke-opacity=".6" stroke-width="1.4" stroke-linecap="round" />
   </svg>`;
 }

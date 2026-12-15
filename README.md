@@ -24,7 +24,7 @@ npm run build
 - `src/game.js` — chess integration and match rules
 - `src/data/sorcerers.json` — all 25 source characters, costs, optional domains, and special-move metadata
 - `src/assets/sorcerers/` — per-character SVG crests tinted from each roster entry's color
-- `src/chessPieces.js` — shaded SVG chess pieces for the board
+- `src/chessPieces.js` — individually shaped outline/solid SVG chess pieces for the board
 - `tests/` — focused game-rule tests
 - `Docs/` — design and rules documentation
 - `AGENTS.md` — coding-agent guidance for this repository
