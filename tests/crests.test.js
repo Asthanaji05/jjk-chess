@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import sorcerers from "../src/data/sorcerers.json" with { type: "json" };
 
-const crestDirectory = new URL("../src/assets/sorcerer-crests/", import.meta.url);
+const crestDirectory = new URL("../src/assets/sorcerers-crests/", import.meta.url);
 const crestFiles = readdirSync(crestDirectory).filter((file) => file.endsWith(".svg"));
 
 test("each roster character has a dedicated colorable SVG crest", () => {

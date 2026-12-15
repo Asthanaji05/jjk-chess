@@ -3,7 +3,7 @@ import { renderChessPiece } from "./chessPieces.js";
 import sorcerers from "./data/sorcerers.json";
 import "./style.css";
 
-const sorcererIcons = import.meta.glob("./assets/sorcerer-crests/*.svg", {
+const sorcererIcons = import.meta.glob("./assets/sorcerers-crests/*.svg", {
   eager: true,
   query: "?raw",
   import: "default",
@@ -14,7 +14,7 @@ const app = document.querySelector("#app");
 let game = createGame();
 
 function renderCrest(id) {
-  const icon = sorcererIcons[`./assets/sorcerer-crests/${id}.svg`];
+  const icon = sorcererIcons[`./assets/sorcerers-crests/${id}.svg`];
   if (!icon) throw new Error(`Missing sorcerer crest: ${id}`);
   return icon.replace("<svg ", '<svg class="crest" aria-hidden="true" ');
 }

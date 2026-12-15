@@ -5,7 +5,7 @@
 - This is a browser-only, two-player hot-seat game. Do not add a server, accounts, API keys, or network-backed game logic.
 - Use plain JavaScript modules, HTML, and CSS. Do not introduce TypeScript or a UI framework.
 - Keep game rules in `src/game.js`, character balance/content in `src/data/sorcerers.json`, and DOM rendering/event handling in `src/main.js`.
-- Keep one SVG crest per roster entry in `src/assets/sorcerer-crests/`; use `currentColor` for sorcerer-specific fills so the UI can tint crests from the roster color.
+- Keep one SVG crest per roster entry in `src/assets/sorcerers-crests/`; use `currentColor` for sorcerer-specific fills so the UI can tint crests from the roster color.
 - Sorcerer portrait assets live in `src/assets/sorcerer-faces/`, with `96px/` and `full/` variants for compact and large UI contexts.
 - Keep all entries from `Data/characters.json` represented in `src/data/sorcerers.json`. Domains are optional and `specialMoves` is always an array; special-move execution can be added incrementally.
 - Keep docs in sync when changing rules or user-visible game behavior.
