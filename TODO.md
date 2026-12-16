@@ -18,6 +18,7 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 - [x] Keep domain effects from removing kings or leaving the caster's king in check.
 - [x] Add one SVG crest per roster entry and tint SVG fills from roster colors.
 - [x] Add 96px and full-size face portraits for every roster character.
+- [x] Add transparent full-body mascot art and a manifest for all 25 roster characters.
 - [x] Add named cursed-tool artwork for the ten weapons in `Docs/Weapons.md`.
 - [x] Add stable `splMoveKey` identifiers and keyed visual-effect design data for every listed special move.
 - [x] Add outline/solid SVG chess-piece artwork and prototype board perspective styling.
@@ -39,7 +40,7 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 
 - [ ] Add a cinematic landing page with local play, how-to-play, and settings options.
 - [ ] Add local hot-seat match setup for player names, rosters, and arena/board choice.
-- [ ] Use full-size sorcerer portraits in roster selection and pre-match player introductions.
+- [ ] Use face portraits and full-body mascot art in character selection and pre-match introductions; keep mascot selection optional.
 - [ ] Add a pre-match player introduction and turn handoff.
 
 ### Phase 3: core match HUD and feedback

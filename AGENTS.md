@@ -8,6 +8,7 @@
 - Give each `specialMoves` entry a unique `splMoveKey` and keep its visual design parameters in `src/data/specialMoveEffects.json`; animation execution is separate from this configuration.
 - Keep one SVG crest per roster entry in `src/assets/sorcerers-crests/`; use `currentColor` for sorcerer-specific fills so the UI can tint crests from the roster color.
 - Sorcerer portrait assets live in `src/assets/sorcerer-faces/`, with `96px/` and `full/` variants for compact and large UI contexts.
+- Full-body sorcerer mascot art lives in `src/assets/jujutsu-mascots/`; keep `manifest.json` aligned with the full roster. Mascots are optional presentation art, not a separate player identity or gameplay system.
 - Keep cursed-tool definitions in `src/data/cursedTools.json`; illustration paths there must match lowercase hyphenated filenames in `src/assets/cursed-tools/`.
 - Keep all entries from `Data/characters.json` represented in `src/data/sorcerers.json`. Domains are optional and `specialMoves` is always an array; special-move execution can be added incrementally.
 - Keep docs in sync when changing rules or user-visible game behavior.
