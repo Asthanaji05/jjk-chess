@@ -19,6 +19,7 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 - [x] Add one SVG crest per roster entry and tint SVG fills from roster colors.
 - [x] Add 96px and full-size face portraits for every roster character.
 - [x] Add named cursed-tool artwork for the ten weapons in `Docs/Weapons.md`.
+- [x] Add stable `splMoveKey` identifiers and keyed visual-effect design data for every listed special move.
 - [x] Add outline/solid SVG chess-piece artwork and prototype board perspective styling.
 - [x] Add focused tests for chess moves, CE, summoning, domain safety, roster coverage, and crests.
 - [x] Add project guidance in `AGENTS.md` and setup/rules documentation in `README.md`.
@@ -50,7 +51,7 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 
 ### Phase 4: cursed techniques and cinematic moments
 
-- [ ] Implement playable special moves from `src/data/sorcerers.json`.
+- [ ] Implement playable special moves and execute their animation designs from `src/data/specialMoveEffects.json`.
 - [ ] Add summon and domain-expansion reveals with 3D effects.
 - [ ] Implement the Reverse Cursed Technique capture prompt and outcome.
 - [ ] Implement Binding Vows with their selection, cost, and turn consequences.

@@ -23,6 +23,7 @@ npm run build
 - `src/main.js` — browser UI and event handling
 - `src/game.js` — chess integration and match rules
 - `src/data/sorcerers.json` — all 25 source characters, costs, optional domains, and special-move metadata
+- `src/data/specialMoveEffects.json` — visual animation designs keyed by each move's `splMoveKey` (configuration only; not yet executed)
 - `src/data/cursedTools.json` — cursed-tool IDs, descriptions, intended effects, and artwork paths
 - `src/assets/sorcerers-crests/` — per-character SVG crests tinted from each roster entry's color
 - `src/assets/sorcerer-faces/96px/` and `src/assets/sorcerer-faces/full/` — compact and full-size portraits for roster and character-introduction UI
@@ -42,7 +43,7 @@ This prototype reconciles the initial README and HTML concepts as follows:
 - Each legal move awards its player **1 CE**. A capture awards **3 additional CE**. CE is capped at **12**.
 - Each player receives a random roster of eight characters from the data file. Summoning one costs its listed CE, attaches it to one of the player's non-king pieces, and does not consume the chess move. One summon is allowed per turn; the player then makes a normal chess move.
 - Characters may have no domain, one domain, and zero or more special moves. A domain, when present, activates its configured effect in the 3×3 area around its host. Effects cannot remove a king or leave the caster's king in check. A domain's highlighted area remains visible through the opponent's next move.
-- Special moves are descriptive data only in this MVP; they are not yet playable actions.
+- Special moves and their keyed visual-effect designs are data only in this MVP; they are not yet playable or animated actions.
 - Sorcerer costs and domain concepts are drawn from the playable HTML reference; the simpler README CE economy is used for this MVP. Capturing a hosted piece awards the usual capture CE only.
 - The client currently includes a prototype subset of the full concept. Hidden weapons, sorcerer X-factor capture rewards, signature moves, Reverse Cursed Technique, Binding Vows, AI opponents, and saving/resuming matches are not implemented yet.
 

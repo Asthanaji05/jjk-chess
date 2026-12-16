@@ -39,5 +39,8 @@ test("each character has optional domain data and a special-move list", () => {
   for (const sorcerer of sorcerers) {
     assert.ok(Array.isArray(sorcerer.specialMoves), `${sorcerer.name} should have a specialMoves array`);
     assert.ok(sorcerer.domain === undefined || typeof sorcerer.domain.name === "string");
+    for (const move of sorcerer.specialMoves) {
+      assert.equal(typeof move.splMoveKey, "string", `${sorcerer.name}'s ${move.name} should have a splMoveKey`);
+    }
   }
 });

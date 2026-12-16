@@ -1,0 +1,461 @@
+{
+  "gojo-hollow-purple": {
+    "animation": "projectile",
+    "params": {
+      "origin": "caster",
+      "destination": "target",
+      "durationMs": 1500,
+      "shape": "void-orb",
+      "color": "#a75cff",
+      "accentColor": "#61d9ff",
+      "path": "slow-direct",
+      "trail": "distorted-energy",
+      "impact": "spatial-burst"
+    }
+  },
+  "gojo-blue": {
+    "animation": "projectile",
+    "params": {
+      "origin": "target",
+      "destination": "caster",
+      "durationMs": 1700,
+      "shape": "energy-orb",
+      "color": "#168cff",
+      "accentColor": "#8cecff",
+      "path": "slow-pulling-spiral",
+      "trail": "inward-rings",
+      "impact": "pull-pulse"
+    }
+  },
+  "gojo-red": {
+    "animation": "projectile",
+    "params": {
+      "origin": "caster",
+      "destination": "target",
+      "durationMs": 1700,
+      "shape": "energy-orb",
+      "color": "#ff263f",
+      "accentColor": "#ff9b74",
+      "path": "slow-direct",
+      "trail": "red-energy-ribbon",
+      "impact": "repulsion-pulse"
+    }
+  },
+  "sukuna-dismantle": {
+    "animation": "slash-field",
+    "params": {
+      "area": "domain",
+      "durationMs": 1100,
+      "slashCount": 8,
+      "colors": ["#fff4eb", "#ff344d"],
+      "spawnPattern": "staggered-random",
+      "direction": "diagonal",
+      "impact": "brief-cut-flash"
+    }
+  },
+  "sukuna-flame-arrow": {
+    "animation": "projectile",
+    "params": {
+      "origin": "caster",
+      "destination": "target",
+      "durationMs": 950,
+      "shape": "flame-arrow",
+      "color": "#ff3b18",
+      "accentColor": "#ffd45c",
+      "path": "direct",
+      "trail": "embers",
+      "impact": "fire-burst"
+    }
+  },
+  "yuta-copied-technique": {
+    "animation": "technique-copy",
+    "params": {
+      "origin": "caster",
+      "destination": "target",
+      "durationMs": 1200,
+      "color": "#55e6e0",
+      "accentColor": "#f2fbff",
+      "sequence": ["copy-ring", "copied-effect"],
+      "trail": "rune-sparks"
+    }
+  },
+  "kenjaku-uzumaki": {
+    "animation": "projectile",
+    "params": {
+      "origin": "caster",
+      "destination": "target",
+      "durationMs": 1400,
+      "shape": "cursed-spirit-vortex",
+      "color": "#55369b",
+      "accentColor": "#d27bff",
+      "path": "spiral-direct",
+      "trail": "shadow-smoke",
+      "impact": "vortex-burst"
+    }
+  },
+  "hakari-private-pure-love-train": {
+    "animation": "chance-burst",
+    "params": {
+      "origin": "caster",
+      "durationMs": 1300,
+      "colors": ["#f3c64e", "#ff5fa2", "#8d5cff"],
+      "symbols": ["jackpot-lights", "number-flash"],
+      "particleCount": 18,
+      "impact": "jackpot-flash"
+    }
+  },
+  "mahito-idle-transfiguration": {
+    "animation": "soul-distortion",
+    "params": {
+      "origin": "target",
+      "durationMs": 1450,
+      "color": "#64e8cf",
+      "accentColor": "#b2fff0",
+      "shape": "warped-soul-outline",
+      "motion": "brief-warp-and-settle",
+      "particles": "soul-fragments"
+    }
+  },
+  "jogo-ember-insects": {
+    "animation": "swarm",
+    "params": {
+      "origin": "caster",
+      "destination": "target",
+      "durationMs": 1200,
+      "particleCount": 16,
+      "color": "#ff6b24",
+      "accentColor": "#ffd05a",
+      "motion": "erratic-seeking",
+      "impact": "ember-pop"
+    }
+  },
+  "jogo-maximum-meteor": {
+    "animation": "falling-projectile",
+    "params": {
+      "origin": "above-board",
+      "destination": "target",
+      "durationMs": 1500,
+      "shape": "meteor",
+      "color": "#ff4c20",
+      "accentColor": "#ffe36a",
+      "trail": "fire-and-smoke",
+      "impact": "radial-fire-burst"
+    }
+  },
+  "dagon-death-swarm": {
+    "animation": "swarm",
+    "params": {
+      "origin": "domain",
+      "destination": "target",
+      "durationMs": 1350,
+      "particleCount": 20,
+      "color": "#46d8df",
+      "accentColor": "#b4f7ed",
+      "motion": "wave-like-seeking",
+      "impact": "water-splash"
+    }
+  },
+  "hanami-disaster-plants": {
+    "animation": "vine-strike",
+    "params": {
+      "origin": "board",
+      "destination": "target",
+      "durationMs": 1150,
+      "vineCount": 3,
+      "color": "#43b96c",
+      "accentColor": "#b5ed83",
+      "growth": "rapid-curved",
+      "impact": "leaf-burst"
+    }
+  },
+  "hanami-flower-field": {
+    "animation": "field-bloom",
+    "params": {
+      "area": "target-square",
+      "durationMs": 1650,
+      "color": "#64cf77",
+      "accentColor": "#ffd1e8",
+      "flowerCount": 12,
+      "growth": "radial-bloom",
+      "particles": "glowing-petals"
+    }
+  },
+  "choso-piercing-blood": {
+    "animation": "beam",
+    "params": {
+      "origin": "caster",
+      "destination": "target",
+      "durationMs": 520,
+      "color": "#b31839",
+      "accentColor": "#ff667d",
+      "width": "narrow",
+      "path": "high-speed-direct",
+      "impact": "piercing-spark"
+    }
+  },
+  "choso-supernova": {
+    "animation": "projectile-burst",
+    "params": {
+      "origin": "caster",
+      "destination": "target",
+      "durationMs": 1000,
+      "projectileCount": 9,
+      "color": "#a91d42",
+      "accentColor": "#ff7287",
+      "formation": "converge-and-burst",
+      "impact": "radial-blood-sparks"
+    }
+  },
+  "yuji-black-flash": {
+    "animation": "impact-strike",
+    "params": {
+      "origin": "caster",
+      "destination": "target",
+      "durationMs": 460,
+      "color": "#171323",
+      "accentColor": "#ff315b",
+      "flashColor": "#fff3f7",
+      "sequence": ["dash", "black-red-flash", "shockwave"],
+      "impact": "crackling-burst"
+    }
+  },
+  "yuji-divergent-fist": {
+    "animation": "delayed-impact",
+    "params": {
+      "origin": "caster",
+      "destination": "target",
+      "durationMs": 850,
+      "color": "#ff9c5b",
+      "accentColor": "#fff0ce",
+      "impactDelayMs": 320,
+      "sequence": ["first-impact", "delayed-energy-impact"]
+    }
+  },
+  "maki-heavenly-restriction": {
+    "animation": "physical-dash",
+    "params": {
+      "origin": "caster",
+      "destination": "target",
+      "durationMs": 430,
+      "trail": "wind-streak",
+      "accentColor": "#b5ffe0",
+      "impact": "grounded-strike"
+    }
+  },
+  "toji-inverted-spear-of-heaven": {
+    "animation": "weapon-arc",
+    "params": {
+      "origin": "caster",
+      "destination": "target",
+      "durationMs": 650,
+      "weapon": "inverted-spear-of-heaven",
+      "color": "#a8d7ff",
+      "accentColor": "#f5fcff",
+      "trail": "technique-dispel",
+      "impact": "nullification-ring"
+    }
+  },
+  "toji-playful-cloud": {
+    "animation": "weapon-combo",
+    "params": {
+      "origin": "caster",
+      "destination": "target",
+      "durationMs": 780,
+      "weapon": "playful-cloud",
+      "color": "#c5d4e6",
+      "accentColor": "#ffffff",
+      "strikeCount": 3,
+      "impact": "physical-burst"
+    }
+  },
+  "megumi-divine-dogs": {
+    "animation": "shikigami-rush",
+    "params": {
+      "origin": "caster-shadow",
+      "destination": "target",
+      "durationMs": 1050,
+      "summonCount": 2,
+      "color": "#171b32",
+      "accentColor": "#9187ff",
+      "motion": "emerge-and-pounce",
+      "impact": "shadow-paw-flash"
+    }
+  },
+  "megumi-shadow-lash": {
+    "animation": "shadow-lash",
+    "params": {
+      "origin": "caster-shadow",
+      "destination": "target",
+      "durationMs": 730,
+      "color": "#141527",
+      "accentColor": "#8b79ff",
+      "lashCount": 2,
+      "path": "curved-snap"
+    }
+  },
+  "todo-boogie-woogie": {
+    "animation": "swap-burst",
+    "params": {
+      "durationMs": 700,
+      "color": "#f4c95d",
+      "accentColor": "#fff5c8",
+      "sequence": ["clap-ring", "target-flash", "position-swap"],
+      "motion": "instant-swap"
+    }
+  },
+  "nanami-ratio-technique": {
+    "animation": "weak-point-mark",
+    "params": {
+      "destination": "target",
+      "durationMs": 950,
+      "color": "#e8c66a",
+      "accentColor": "#fff5c9",
+      "mark": "seven-three-line",
+      "impact": "precise-strike"
+    }
+  },
+  "nanami-collapse": {
+    "animation": "environment-crack",
+    "params": {
+      "area": "target-square",
+      "durationMs": 1000,
+      "color": "#e8c66a",
+      "accentColor": "#fff0a8",
+      "crackPattern": "ratio-lines",
+      "impact": "outward-fracture"
+    }
+  },
+  "yorozu-construction": {
+    "animation": "materialize",
+    "params": {
+      "origin": "caster",
+      "destination": "target",
+      "durationMs": 950,
+      "color": "#ef83bd",
+      "accentColor": "#fff0f8",
+      "material": "molten-metal",
+      "motion": "particles-form-object"
+    }
+  },
+  "yorozu-perfect-sphere": {
+    "animation": "projectile",
+    "params": {
+      "origin": "caster",
+      "destination": "target",
+      "durationMs": 1300,
+      "shape": "perfect-sphere",
+      "color": "#f8f5ff",
+      "accentColor": "#ef83bd",
+      "path": "slow-direct",
+      "trail": "curved-space",
+      "impact": "silent-sphere-flash"
+    }
+  },
+  "higuruma-confiscation": {
+    "animation": "judgment-seal",
+    "params": {
+      "destination": "target",
+      "durationMs": 1100,
+      "color": "#e5c354",
+      "accentColor": "#fff5d0",
+      "symbol": "gavel-seal",
+      "impact": "ability-lock-ring"
+    }
+  },
+  "higuruma-executioners-sword": {
+    "animation": "weapon-manifest",
+    "params": {
+      "origin": "caster",
+      "destination": "target",
+      "durationMs": 900,
+      "weapon": "executioners-sword",
+      "color": "#fff5b0",
+      "accentColor": "#e5c354",
+      "sequence": ["golden-runes", "sword-forms", "downward-strike"]
+    }
+  },
+  "nobara-resonance": {
+    "animation": "linked-impact",
+    "params": {
+      "origin": "caster",
+      "destination": "target",
+      "durationMs": 1000,
+      "color": "#df9569",
+      "accentColor": "#ff5d83",
+      "link": "glowing-thread",
+      "sequence": ["effigy-flash", "thread-pulse", "target-impact"]
+    }
+  },
+  "nobara-hairpin": {
+    "animation": "multi-point-burst",
+    "params": {
+      "area": "target-square",
+      "durationMs": 680,
+      "color": "#df9569",
+      "accentColor": "#ff5d83",
+      "burstCount": 5,
+      "spawnPattern": "nail-points",
+      "impact": "flowering-burst"
+    }
+  },
+  "inumaki-cursed-speech": {
+    "animation": "sound-wave",
+    "params": {
+      "origin": "caster",
+      "destination": "target",
+      "durationMs": 900,
+      "color": "#8ed9f3",
+      "accentColor": "#f3fcff",
+      "waveCount": 3,
+      "motion": "expanding-rings",
+      "impact": "command-pulse"
+    }
+  },
+  "kusakabe-simple-domain": {
+    "animation": "protective-domain",
+    "params": {
+      "origin": "caster",
+      "durationMs": 1050,
+      "color": "#a4afbd",
+      "accentColor": "#e9f1ff",
+      "shape": "ground-ring",
+      "growth": "radial-expand",
+      "impact": "barrier-flash"
+    }
+  },
+  "mai-construction": {
+    "animation": "materialize",
+    "params": {
+      "origin": "caster",
+      "durationMs": 900,
+      "color": "#77aee0",
+      "accentColor": "#f3f8ff",
+      "material": "blueprint-sparks",
+      "motion": "particles-form-object"
+    }
+  },
+  "gakuganji-cursed-melody": {
+    "animation": "sound-wave",
+    "params": {
+      "origin": "caster",
+      "destination": "board",
+      "durationMs": 1250,
+      "color": "#dc9a5c",
+      "accentColor": "#ffe2a8",
+      "waveCount": 4,
+      "motion": "rhythmic-expanding-rings",
+      "particles": "music-notes"
+    }
+  },
+  "panda-core-shift": {
+    "animation": "stance-shift",
+    "params": {
+      "origin": "caster",
+      "durationMs": 850,
+      "color": "#c0a789",
+      "accentColor": "#f4dfc4",
+      "sequence": ["energy-pulse", "core-symbols", "stance-aura"],
+      "impact": "ground-ring"
+    }
+  }
+}
