@@ -68,9 +68,9 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 
 ### Phase 6: local progression and expanded systems
 
-- [ ] Add local match history and saved match stats.
+- [x] Add local match history and saved match stats, retaining the latest 50 completed matches.
 - [ ] Add local save and resume for matches.
-- [ ] Explore browser-local profiles, achievements, and roster progression without accounts or server services.
+- [x] Add browser-local profiles, achievements, and roster mastery without accounts or server services; keep the full roster unlocked.
 - [ ] Implement hidden cursed weapons and their capture effects from `src/data/cursedTools.json`.
 - [ ] Add sorcerer X-factor capture rewards.
 - [ ] Consider an optional local computer opponent.

@@ -1,5 +1,13 @@
 import { createGame, legalMoves, movePiece, randomSorcererRoster, summonSorcerer } from "./game.js";
 import { renderChessPiece } from "./chessPieces.js";
+import { MATCH_HISTORY_LIMIT, readMatchHistory, saveMatchRecord } from "./matchHistory.js";
+import {
+  PROFILE_ACHIEVEMENTS,
+  createLocalProfile,
+  readLocalProfiles,
+  saveLocalProfile,
+  updateProfilesForMatch,
+} from "./localProfiles.js";
 import sorcerers from "./data/sorcerers.json";
 import "./style.css";
 
@@ -37,9 +45,15 @@ let screen = "landing";
 let handoffColor = "w";
 let pendingCapture = null;
 let captureFeedback = null;
+let matchHistory = [];
+let matchHistoryError = "";
+let localProfiles = [];
+let profileError = "";
+let profileCreationColor = null;
 let setup = {
   names: { w: "Player 1", b: "Player 2" },
   rosters: { w: [], b: [] },
+  profileIds: { w: null, b: null },
   activeColor: "w",
   previewId: sorcerers[0].id,
 };
@@ -78,6 +92,92 @@ function rosterIsComplete(color) {
 
 function setupIsReady() {
   return ["w", "b"].every((color) => rosterIsComplete(color) && setupName(color));
+}
+
+function readableError(error) {
+  return error instanceof Error ? error.message : "An unknown storage error occurred.";
+}
+
+function refreshLocalData() {
+  try {
+    matchHistory = readMatchHistory();
+    matchHistoryError = "";
+  } catch (error) {
+    matchHistory = [];
+    matchHistoryError = readableError(error);
+  }
+  try {
+    localProfiles = readLocalProfiles();
+    profileError = "";
+  } catch (error) {
+    localProfiles = [];
+    profileError = readableError(error);
+  }
+}
+
+function saveSelectedProfile(color) {
+  const profileId = setup.profileIds[color];
+  if (!profileId) return true;
+  if (!rosterIsComplete(color)) {
+    profileError = "Choose eight characters to save the profile roster.";
+    return false;
+  }
+
+  const profile = localProfiles.find((item) => item.id === profileId);
+  if (!profile) {
+    profileError = "The selected local profile could not be found.";
+    return false;
+  }
+
+  try {
+    localProfiles = saveLocalProfile({
+      ...profile,
+      name: setupName(color),
+      roster: setup.rosters[color].map(({ id }) => id),
+    });
+    profileError = "";
+    return true;
+  } catch (error) {
+    profileError = readableError(error);
+    return false;
+  }
+}
+
+function renderProfileSummary(color) {
+  const profile = localProfiles.find((item) => item.id === setup.profileIds[color]);
+  if (!profile) return `<p class="profile-temporary">Temporary player · not saved as a profile.</p>`;
+  const badges = PROFILE_ACHIEVEMENTS.map((achievement) => {
+    const earned = profile.achievements.includes(achievement.id);
+    return `<span class="profile-badge ${earned ? "badge-earned" : ""}" title="${escapeHtml(achievement.description)}">${escapeHtml(achievement.label)}</span>`;
+  }).join("");
+  const mastery = sorcerers.map((sorcerer) => {
+    return `<li><span>${escapeHtml(sorcerer.name)}</span><b>${profile.mastery[sorcerer.id] || 0}</b></li>`;
+  }).join("");
+  return `<details class="profile-progress">
+    <summary>${profile.stats.wins}W · ${profile.stats.losses}L · ${profile.stats.draws}D · ${profile.achievements.length} badges</summary>
+    <div class="profile-progress-body">
+      <p>${profile.stats.matches} matches · ${profile.stats.captures} captures · ${profile.stats.summons} summons</p>
+      <div class="profile-badges">${badges}</div>
+      <p class="profile-mastery-label">ROSTER MASTERY · COMPLETED MATCHES BY CHARACTER</p>
+      <ul class="profile-mastery">${mastery}</ul>
+    </div>
+  </details>`;
+}
+
+function renderProfileControls(color) {
+  const opponentColor = color === "w" ? "b" : "w";
+  const selectedProfile = setup.profileIds[color];
+  const canCreate = rosterIsComplete(color);
+  return `<section class="profile-control">
+    <label><span>${color === "w" ? "WHITE" : "BLACK"} LOCAL PROFILE</span>
+      <select data-profile-select="${color}">
+        <option value="" ${selectedProfile ? "" : "selected"}>Temporary player</option>
+        ${localProfiles.map((profile) => `<option value="${escapeHtml(profile.id)}" ${selectedProfile === profile.id ? "selected" : ""} ${setup.profileIds[opponentColor] === profile.id ? "disabled" : ""}>${escapeHtml(profile.name)}</option>`).join("")}
+      </select>
+    </label>
+    <button class="button profile-save-button" type="button" data-action="save-profile" data-profile-color="${color}" ${canCreate ? "" : "disabled"}>${selectedProfile ? "Save profile" : "Create profile"}</button>
+    ${renderProfileSummary(color)}
+  </section>`;
 }
 
 function renderCrest(id) {
@@ -376,8 +476,11 @@ function renderLanding() {
         <div class="landing-actions">
           <button class="button button-primary landing-primary" type="button" data-action="begin-setup">Local play <span aria-hidden="true">→</span></button>
           <button class="button landing-secondary" type="button" data-action="rules">How to play</button>
+          <button class="button landing-secondary" type="button" data-action="match-history">Match history <span class="history-count">${matchHistory.length}</span></button>
         </div>
         <p class="landing-local-note"><i></i> No account. No network. Just pass the device.</p>
+        ${matchHistoryError ? `<p class="history-storage-error" role="alert">Local match history is unavailable: ${escapeHtml(matchHistoryError)}</p>` : ""}
+        ${profileError ? `<p class="history-storage-error" role="alert">Local profiles are unavailable: ${escapeHtml(profileError)}</p>` : ""}
       </section>
       <section class="hero-stage" aria-label="Sorcerers facing off">
         <div class="hero-grid" aria-hidden="true"></div>
@@ -390,6 +493,64 @@ function renderLanding() {
       </section>
     </main>
     <footer class="entry-footer"><span>CHESS × JUJUTSU KAISEN</span><span>BUILT FOR TWO PLAYERS, ONE SCREEN</span></footer>
+  </div>`;
+}
+
+function renderHistoryMoves(moves) {
+  const turns = Array.from({ length: Math.ceil(moves.length / 2) }, (_, index) => {
+    const whiteMove = moves[index * 2];
+    const blackMove = moves[index * 2 + 1];
+    return `<li><span>${index + 1}.</span><span>${escapeHtml(whiteMove?.san || "—")}</span><span>${escapeHtml(blackMove?.san || "—")}</span></li>`;
+  }).join("");
+  return turns || `<li class="history-empty">No chess moves were recorded.</li>`;
+}
+
+function renderArchivedPlayer(color, record) {
+  const side = color === "w" ? "White" : "Black";
+  const player = record.players[color];
+  return `<article class="result-player">
+    <div class="result-player-heading"><span class="player-dot ${color}"></span><span><small>${side.toUpperCase()}</small><strong>${escapeHtml(player.name)}</strong></span></div>
+    <dl class="result-stats">
+      <div><dt>Moves</dt><dd>${player.moves}</dd></div>
+      <div><dt>Captures</dt><dd>${player.captures}</dd></div>
+      <div><dt>Summons</dt><dd>${player.summons}</dd></div>
+      <div><dt>CE remaining</dt><dd>${player.remainingCe}</dd></div>
+    </dl>
+  </article>`;
+}
+
+function renderHistoryRecord(record) {
+  const result = record.winnerColor
+    ? `${escapeHtml(record.players[record.winnerColor].name)} wins`
+    : escapeHtml(record.result);
+  return `<article class="saved-match">
+    <div class="saved-match-heading">
+      <div><p class="eyebrow">${record.outcome === "checkmate" ? "CHECKMATE" : "DRAW"}</p><h2>${result}</h2></div>
+      <time datetime="${escapeHtml(record.completedAt)}">${escapeHtml(new Date(record.completedAt).toLocaleString())}</time>
+    </div>
+    <p class="saved-match-summary">${record.totalPlies} half-moves · ${record.captureCount} captures</p>
+    <div class="results-players">${renderArchivedPlayer("w", record)}${renderArchivedPlayer("b", record)}</div>
+    <details class="saved-match-notation">
+      <summary>Move notation</summary>
+      <ol>${renderHistoryMoves(record.moves)}</ol>
+    </details>
+  </article>`;
+}
+
+function renderMatchHistory() {
+  app.innerHTML = `<div class="entry-shell content-screen history-screen">
+    ${entryHeader("LOCAL MATCH HISTORY", "back-home", "Back to title")}
+    <main class="content-panel match-history-panel">
+      <p class="eyebrow">STORED ON THIS DEVICE · LATEST ${MATCH_HISTORY_LIMIT}</p>
+      <h1>Match history</h1>
+      <p class="content-lede">Completed matches and player stats stay in this browser. Nothing is sent to a server.</p>
+      ${matchHistoryError ? `<p class="history-storage-error" role="alert">Could not load match history: ${escapeHtml(matchHistoryError)}</p>` : ""}
+      ${matchHistory.length
+        ? `<div class="saved-match-list">${matchHistory.map(renderHistoryRecord).join("")}</div>`
+        : `<p class="history-empty-card">No completed matches have been saved on this device yet.</p>`}
+      ${profileError ? `<p class="history-storage-error" role="alert">Local profiles are unavailable: ${escapeHtml(profileError)}</p>` : ""}
+      <button class="button button-primary content-cta" type="button" data-action="begin-setup">Set up a match</button>
+    </main>
   </div>`;
 }
 
@@ -480,6 +641,8 @@ function renderSetup() {
           <p class="content-lede">Name both players and choose eight sorcerers per side. Roster overlap is allowed.</p></div>
         <span class="setup-step">01 <i></i> 02</span>
       </div>
+      <div class="local-profile-grid">${renderProfileControls("w")}${renderProfileControls("b")}</div>
+      ${profileError ? `<p class="history-storage-error" role="alert">Local profile: ${escapeHtml(profileError)}</p>` : ""}
       <div class="player-name-fields">
         <label><span><i class="player-dot w"></i> WHITE PLAYER</span><input type="text" maxlength="20" autocomplete="off" data-player-name="w" value="${escapeHtml(setup.names.w)}" aria-label="White player name"></label>
         <label><span><i class="player-dot b"></i> BLACK PLAYER</span><input type="text" maxlength="20" autocomplete="off" data-player-name="b" value="${escapeHtml(setup.names.b)}" aria-label="Black player name"></label>
@@ -514,7 +677,25 @@ function renderSetup() {
       </div>
       <p class="setup-footnote">Both players may select the same characters. The roster pick does not change standard chess pieces or their moves.</p>
     </main>
+    ${profileCreationColor ? `<dialog class="profile-dialog" aria-labelledby="profile-dialog-title">
+      <p class="eyebrow">LOCAL PLAYER PROFILE</p>
+      <h2 id="profile-dialog-title">Save ${profileCreationColor === "w" ? "White" : "Black"} player</h2>
+      <p class="content-lede">The name and eight-character roster will be stored in this browser.</p>
+      ${profileError ? `<p class="history-storage-error" role="alert">${escapeHtml(profileError)}</p>` : ""}
+      <label class="profile-name-input">Profile name<input type="text" maxlength="20" data-profile-name value="${escapeHtml(setupName(profileCreationColor))}"></label>
+      <div class="profile-dialog-actions">
+        <button class="button button-primary" type="button" data-action="confirm-create-profile">Create profile</button>
+        <button class="button" type="button" data-action="cancel-profile">Cancel</button>
+      </div>
+    </dialog>` : ""}
   </div>`;
+  const profileDialog = app.querySelector(".profile-dialog");
+  profileDialog?.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    profileCreationColor = null;
+    render();
+  });
+  profileDialog?.showModal();
 }
 
 function renderIntroRoster(color) {
@@ -608,9 +789,12 @@ function renderResults() {
       <h1>${headline}</h1>
       <p class="results-summary">${summary}</p>
       <div class="results-meta"><span>${history.length} half-moves</span><i></i><span>${game.capturedPieces.w.length + game.capturedPieces.b.length} captures</span></div>
+      ${matchHistoryError ? `<p class="history-storage-error" role="alert">Match ended, but history could not be saved: ${escapeHtml(matchHistoryError)}</p>` : ""}
+      ${profileError ? `<p class="history-storage-error" role="alert">Profile progress could not be saved: ${escapeHtml(profileError)}</p>` : ""}
       <div class="results-players">${playerStats("w")}${playerStats("b")}</div>
       <div class="results-actions">
         <button class="button button-primary" type="button" data-action="rematch">Rematch <span aria-hidden="true">↻</span></button>
+        <button class="button" type="button" data-action="match-history">Match history</button>
         <button class="button" type="button" data-action="edit-rosters">Edit rosters</button>
       </div>
     </main>
@@ -629,6 +813,8 @@ function render(focusSquare = null) {
     renderHandoff();
   } else if (screen === "results") {
     renderResults();
+  } else if (screen === "match-history") {
+    renderMatchHistory();
   } else if (screen === "how-to-play") {
     renderHowToPlay();
   } else if (screen === "settings") {
@@ -690,8 +876,54 @@ function attemptMove(from, to, promotion) {
   render();
 }
 
+function buildMatchRecord() {
+  const moves = game.chess.history({ verbose: true });
+  const winnerColor = game.chess.isCheckmate()
+    ? game.chess.turn() === "w" ? "b" : "w"
+    : null;
+  const playerStats = (color) => ({
+    profileId: setup.profileIds[color],
+    name: setupName(color),
+    moves: moves.filter((move) => move.color === color).length,
+    captures: game.capturedPieces[color].length,
+    summons: game.used[color].length,
+    remainingCe: game.ce[color],
+  });
+  return {
+    id: `match-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`,
+    completedAt: new Date().toISOString(),
+    outcome: winnerColor ? "checkmate" : "draw",
+    result: game.message,
+    winnerColor,
+    totalPlies: moves.length,
+    captureCount: game.capturedPieces.w.length + game.capturedPieces.b.length,
+    players: { w: playerStats("w"), b: playerStats("b") },
+    moves: moves.map(({ color, san }) => ({ color, san })),
+  };
+}
+
+function saveCompletedMatch() {
+  const record = buildMatchRecord();
+  try {
+    matchHistory = saveMatchRecord(record);
+    matchHistoryError = "";
+  } catch (error) {
+    matchHistoryError = readableError(error);
+  }
+  try {
+    localProfiles = updateProfilesForMatch(setup.profileIds, record, {
+      w: setup.rosters.w.map(({ id }) => id),
+      b: setup.rosters.b.map(({ id }) => id),
+    });
+    profileError = "";
+  } catch (error) {
+    profileError = readableError(error);
+  }
+}
+
 function showNextPlayerHandoff() {
   if (game.chess.isGameOver()) {
+    saveCompletedMatch();
     captureFeedback = null;
     screen = "results";
     return;
@@ -726,12 +958,14 @@ app.addEventListener("click", (event) => {
     if (selectedIndex >= 0) roster.splice(selectedIndex, 1);
     else if (roster.length < 8) roster.push(sorcererById.get(id));
     setup.previewId = id;
+    saveSelectedProfile(setup.activeColor);
     render();
     return;
   }
 
   const rosterSide = event.target.closest("[data-roster-side]");
   if (rosterSide) {
+    saveSelectedProfile(setup.activeColor);
     setup.activeColor = rosterSide.dataset.rosterSide;
     setup.previewId = setup.rosters[setup.activeColor][0]?.id || sorcerers[0].id;
     render();
@@ -739,7 +973,11 @@ app.addEventListener("click", (event) => {
   }
 
   const action = event.target.closest("[data-action]")?.dataset.action;
-  if (action === "begin-setup" || action === "new-match") {
+  if (action === "match-history") {
+    refreshLocalData();
+    screen = "match-history";
+    render();
+  } else if (action === "begin-setup" || action === "new-match") {
     screen = "setup";
     render();
   } else if (action === "back-home") {
@@ -762,6 +1000,8 @@ app.addEventListener("click", (event) => {
     }
   } else if (action === "start-introduction") {
     if (!setupIsReady()) return;
+    saveSelectedProfile("w");
+    saveSelectedProfile("b");
     game = createGame({ w: setup.rosters.w, b: setup.rosters.b });
     screen = "introduction";
     render();
@@ -787,6 +1027,39 @@ app.addEventListener("click", (event) => {
   } else if (action === "randomize-roster") {
     setup.rosters[setup.activeColor] = randomSorcererRoster();
     setup.previewId = setup.rosters[setup.activeColor][0].id;
+    saveSelectedProfile(setup.activeColor);
+    render();
+  } else if (action === "save-profile") {
+    const color = event.target.closest("[data-profile-color]").dataset.profileColor;
+    if (setup.profileIds[color]) {
+      saveSelectedProfile(color);
+      render();
+    } else {
+      profileCreationColor = color;
+      profileError = "";
+      render();
+    }
+  } else if (action === "confirm-create-profile") {
+    const color = profileCreationColor;
+    const name = app.querySelector("[data-profile-name]")?.value.trim();
+    if (!color || !name || !rosterIsComplete(color)) {
+      profileError = "Enter a profile name and choose eight characters before saving.";
+      render();
+      return;
+    }
+    try {
+      setup.names[color] = name.slice(0, 20);
+      const profile = createLocalProfile(name, setup.rosters[color].map(({ id }) => id));
+      localProfiles = readLocalProfiles();
+      setup.profileIds[color] = profile.id;
+      profileCreationColor = null;
+      profileError = "";
+    } catch (error) {
+      profileError = readableError(error);
+    }
+    render();
+  } else if (action === "cancel-profile") {
+    profileCreationColor = null;
     render();
   } else if (action === "promote") {
     const pending = game.pendingPromotion;
@@ -828,6 +1101,34 @@ app.addEventListener("input", (event) => {
   render();
 });
 
+app.addEventListener("change", (event) => {
+  const profileSelect = event.target.closest("[data-profile-select]");
+  if (profileSelect) {
+    const color = profileSelect.dataset.profileSelect;
+    const nextProfileId = profileSelect.value || null;
+    if (setup.profileIds[color] && !saveSelectedProfile(color) && nextProfileId) {
+      render();
+      return;
+    }
+    setup.profileIds[color] = nextProfileId;
+    const profile = localProfiles.find((item) => item.id === nextProfileId);
+    if (profile) {
+      setup.names[color] = profile.name;
+      setup.rosters[color] = profile.roster.map((id) => sorcererById.get(id));
+    }
+    if (setup.activeColor === color) setup.previewId = setup.rosters[color][0]?.id || sorcerers[0].id;
+    if (!nextProfileId) profileError = "";
+    render();
+    return;
+  }
+
+  const nameInput = event.target.closest("[data-player-name]");
+  if (nameInput) {
+    saveSelectedProfile(nameInput.dataset.playerName);
+    render();
+  }
+});
+
 app.addEventListener("keydown", (event) => {
   const squareButton = event.target.closest("button.square[data-square]");
   if (!squareButton || !event.key.startsWith("Arrow")) return;
@@ -844,4 +1145,5 @@ app.addEventListener("keydown", (event) => {
   app.querySelector(`button.square[data-square="${nextSquare}"]`)?.focus();
 });
 
+refreshLocalData();
 render();
