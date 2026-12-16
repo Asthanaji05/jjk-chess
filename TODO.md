@@ -33,9 +33,9 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 - [x] Keep the existing 2D board as the default gameplay view and use `chess.js` as the single source of legal move state.
 - [x] Polish 2D board selection, legal-move/capture highlights, and responsive touch interaction.
 - [x] Prepare `src/assets/chess_set.glb` into `src/assets/chess_pieces.glb` with split, centered piece meshes and reduced geometry.
-- [ ] Integrate the prepared piece meshes into optional cinematic scenes; generated nodes are currently arranged only for preview.
-- [ ] Prototype a 3D cinematic scene for moments such as domain casts, victory, or onboarding; do not make normal gameplay depend on WebGL.
-- [ ] Add the chess-set CC BY 4.0 credit and note modifications in an in-game credits/rules surface if the model is integrated.
+- [x] Integrate the prepared piece meshes into optional cinematic scenes; generated nodes are currently arranged only for preview.
+- [x] Add optional 3D cinematic scenes for summons, domains, techniques, recovery, and victory; normal gameplay does not depend on WebGL.
+- [x] Add the chess-set CC BY 4.0 credit and note modifications in the in-game guide.
 
 ### Phase 2: game entry and local setup
 
@@ -53,11 +53,11 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 
 ### Phase 4: cursed techniques and cinematic moments
 
-- [ ] Implement playable special moves and execute their animation designs from `src/data/specialMoveEffects.json`.
-- [ ] Add summon and domain-expansion reveals with 3D effects.
-- [ ] Implement the Reverse Cursed Technique capture prompt and outcome.
-- [ ] Implement Binding Vows with their selection, cost, and turn consequences.
-- [ ] Expand and balance character-specific domain effects across the roster.
+- [x] Implement playable special moves and execute their animation designs from `src/data/specialMoveEffects.json`.
+- [x] Add summon and domain-expansion reveals with optional 3D effects.
+- [x] Implement the Reverse Cursed Technique capture prompt and outcome.
+- [x] Implement Binding Vows with their selection, cost, and turn consequences.
+- [x] Expand character-specific domain effects across the roster, including Yuki's gravity effect.
 
 ### Phase 5: pause, settings, and onboarding
 

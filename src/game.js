@@ -1,16 +1,39 @@
 import { Chess } from "chess.js";
 import sorcerers from "./data/sorcerers.json" with { type: "json" };
+import bindingVows from "./data/bindingVows.json" with { type: "json" };
 
 export const MAX_CE = 12;
 export const PIECE_VALUES = { p: 1, n: 2, b: 3, r: 5, q: 9, k: 0 };
+export const RCT_COST = 5;
 const ROSTER_SIZE = 8;
 const SUPPORTED_DOMAIN_EFFECTS = new Set([
   "freeze",
+  "gravity",
   "kill-pawn",
   "kill-two-pawns",
   "kill-light",
   "kill-strongest",
 ]);
+const SUPPORTED_SPECIAL_EFFECTS = new Set([
+  "strike",
+  "area-strike",
+  "freeze",
+  "area-freeze",
+  "pull",
+  "push",
+  "swap",
+  "guard",
+  "guard-area",
+  "focus",
+  "transfigure",
+]);
+const HOME_FILES = {
+  p: ["a", "b", "c", "d", "e", "f", "g", "h"],
+  n: ["b", "g"],
+  b: ["c", "f"],
+  r: ["a", "h"],
+  q: ["d"],
+};
 
 function shuffled(items) {
   const result = [...items];
@@ -35,21 +58,32 @@ export function createGame(rosters = {}) {
     },
     capturedPieces: { w: [], b: [] },
     used: { w: [], b: [] },
+    usedSpecialMoves: { w: [], b: [] },
+    rctUsed: { w: false, b: false },
     hosts: {},
     zones: [],
     frozen: {},
+    guarded: {},
+    focused: { w: null, b: null },
     turnMoves: 0,
     summonedThisTurn: false,
+    specialMoveUsedThisTurn: false,
+    vowUsedThisTurn: false,
+    actionsSealed: false,
+    activeVow: null,
+    lastCapture: null,
     log: ["White to move. Summoning is optional; make a chess move to pass the turn."],
     message: "White to move",
     selected: null,
     selectedSorcerer: null,
+    selectedSpecialMove: null,
     pendingPromotion: null,
   };
 }
 
 function addCe(game, color, amount) {
   game.ce[color] = Math.min(MAX_CE, game.ce[color] + amount);
+  return game.ce[color];
 }
 
 function squareParts(square) {
@@ -70,35 +104,63 @@ function areaSquares(center) {
   }).filter((square) => square !== center && isInZone(square, center));
 }
 
+function isGuarded(game, square) {
+  const guard = game.guarded[square];
+  return Boolean(guard && guard.throughMove >= game.turnMoves);
+}
+
+function consumeGuard(game, square) {
+  if (!isGuarded(game, square)) return false;
+  delete game.guarded[square];
+  return true;
+}
+
 function applyDomain(game, sorcerer, center, owner) {
   if (!sorcerer.domain) return "No domain expansion; special moves are not active in this MVP.";
   const domainEffect = sorcerer.domain.effect;
   if (!SUPPORTED_DOMAIN_EFFECTS.has(domainEffect)) return "Domain formed; this effect is not implemented yet.";
   const enemy = owner === "w" ? "b" : "w";
-  const targets = areaSquares(center)
+  let targets = areaSquares(center)
     .map((square) => ({ square, piece: game.chess.get(square) }))
     .filter(({ piece }) => piece && piece.color === enemy && piece.type !== "k");
 
   if (domainEffect === "freeze") {
-    for (const { square } of targets) game.frozen[square] = { color: enemy, throughMove: game.turnMoves + 1 };
-    return targets.length ? `Enemy pieces in the zone are frozen until their move.` : "The domain formed; no enemy pieces were in its zone.";
+    const frozen = targets.filter(({ square }) => !consumeGuard(game, square));
+    for (const { square } of frozen) game.frozen[square] = { color: enemy, throughMove: game.turnMoves + 1 };
+    return frozen.length ? "Enemy pieces in the zone are frozen for their next turn." : "The domain formed; no enemy pieces were affected.";
   }
 
-  const eligible = targets.filter(({ piece }) => {
+  if (domainEffect === "gravity") {
+    const target = [...targets].sort((a, b) => PIECE_VALUES[b.piece.type] - PIECE_VALUES[a.piece.type])[0];
+    if (!target) return "The domain formed; no enemy piece was in its zone.";
+    if (consumeGuard(game, target.square)) return "The strongest enemy piece was protected from the domain.";
+    game.frozen[target.square] = { color: enemy, throughMove: game.turnMoves + 1 };
+    return `Gravity grounds the enemy ${target.piece.type === "n" ? "knight" : target.piece.type === "b" ? "bishop" : target.piece.type === "r" ? "rook" : target.piece.type === "q" ? "queen" : "pawn"} for its next turn.`;
+  }
+
+  const eligible = targets.filter(({ square, piece }) => {
+    if (isGuarded(game, square)) return false;
     if (domainEffect === "kill-pawn" || domainEffect === "kill-two-pawns") return piece.type === "p";
     if (domainEffect === "kill-light") return piece.type === "p" || piece.type === "n";
     return true;
   });
+  const protectedTargets = targets.filter(({ square }) => isGuarded(game, square));
   const valueOrder = [...eligible].sort((a, b) => PIECE_VALUES[b.piece.type] - PIECE_VALUES[a.piece.type]);
   const limit = domainEffect === "kill-two-pawns" ? 2 : 1;
   const victims = domainEffect === "kill-strongest" ? valueOrder.slice(0, 1) : eligible.slice(0, limit);
 
-  if (!victims.length) return "The domain formed; no valid enemy target was in its zone.";
+  if (!victims.length) {
+    protectedTargets.forEach(({ square }) => consumeGuard(game, square));
+    return protectedTargets.length
+      ? "The domain formed; protection absorbed its effect."
+      : "The domain formed; no valid enemy target was in its zone.";
+  }
 
   const trial = new Chess(game.chess.fen());
   victims.forEach(({ square }) => trial.remove(square));
   if (trial.isCheck()) return "Domain blocked: its effect would leave your king in check.";
 
+  protectedTargets.forEach(({ square }) => consumeGuard(game, square));
   victims.forEach(({ square }) => {
     game.chess.remove(square);
     delete game.hosts[square];
@@ -126,6 +188,335 @@ function relocateHost(game, move) {
       delete game.hosts[rookFrom];
     }
   }
+}
+
+function findSpecialMove(game, hostSquare, moveKey) {
+  const host = game.hosts[hostSquare];
+  if (!host || host.color !== game.chess.turn()) return null;
+  const sorcerer = game.roster[host.color].find((item) => item.id === host.id);
+  const move = sorcerer?.specialMoves.find((item) => item.splMoveKey === moveKey);
+  return move ? { host, sorcerer, move } : null;
+}
+
+function isSafeAfterMove(game, from, to) {
+  const trial = new Chess(game.chess.fen());
+  const piece = trial.remove(from);
+  if (!piece || trial.get(to) || !trial.put(piece, to)) return false;
+  return !trial.isCheck();
+}
+
+function isSafeAfterSwap(game, first, second) {
+  const trial = new Chess(game.chess.fen());
+  const firstPiece = trial.remove(first);
+  const secondPiece = trial.remove(second);
+  if (!firstPiece || !secondPiece || !trial.put(firstPiece, second) || !trial.put(secondPiece, first)) return false;
+  return !trial.isCheck();
+}
+
+function isSafeAfterTransfiguration(game, square) {
+  const trial = new Chess(game.chess.fen());
+  const piece = trial.get(square);
+  if (!piece || piece.type === "p" || piece.type === "k") return false;
+  trial.remove(square);
+  trial.put({ type: "p", color: piece.color }, square);
+  return !trial.isCheck();
+}
+
+function displacementDestination(game, hostSquare, targetSquare, effect) {
+  const host = squareParts(hostSquare);
+  const target = squareParts(targetSquare);
+  const direction = effect === "push" ? 1 : -1;
+  const file = target.file + direction * Math.sign(target.file - host.file);
+  const rank = target.rank + direction * Math.sign(target.rank - host.rank);
+  if (file < 0 || file > 7 || rank < 0 || rank > 7) return null;
+  return `${String.fromCharCode(97 + file)}${rank + 1}`;
+}
+
+function areaEffectTargets(game, center, owner) {
+  const enemy = owner === "w" ? "b" : "w";
+  return [center, ...areaSquares(center)]
+    .map((square) => ({ square, piece: game.chess.get(square) }))
+    .filter(({ piece }) => piece && piece.color === enemy && piece.type !== "k");
+}
+
+function isSafeAfterRemoval(game, squares) {
+  const trial = new Chess(game.chess.fen());
+  squares.forEach((square) => trial.remove(square));
+  return !trial.isCheck();
+}
+
+export function specialMoveTargets(game, hostSquare, moveKey, firstTarget = null) {
+  const context = findSpecialMove(game, hostSquare, moveKey);
+  if (!context || game.chess.isGameOver() || game.actionsSealed || game.specialMoveUsedThisTurn) return [];
+  const { host, move } = context;
+  if (!SUPPORTED_SPECIAL_EFFECTS.has(move.effect)
+    || game.usedSpecialMoves[host.color].includes(moveKey)
+    || game.ce[host.color] < move.cost) return [];
+
+  const board = game.chess.board();
+  const ownPieces = board.flatMap((rank, row) => rank.map((piece, file) => {
+    if (!piece || piece.color !== host.color || piece.type === "k") return null;
+    return `${String.fromCharCode(97 + file)}${8 - row}`;
+  })).filter(Boolean);
+  const enemies = board.flatMap((rank, row) => rank.map((piece, file) => {
+    if (!piece || piece.color === host.color || piece.type === "k") return null;
+    return `${String.fromCharCode(97 + file)}${8 - row}`;
+  })).filter(Boolean);
+
+  if (["guard", "guard-area", "focus"].includes(move.effect)) return [hostSquare];
+  if (move.effect === "swap") {
+    if (!firstTarget) return ownPieces;
+    return ownPieces.filter((square) => square !== firstTarget && isSafeAfterSwap(game, firstTarget, square));
+  }
+  if (move.effect === "push" || move.effect === "pull") {
+    return enemies.filter((square) => {
+      const destination = displacementDestination(game, hostSquare, square, move.effect);
+      return destination && !game.chess.get(destination) && isSafeAfterMove(game, square, destination);
+    });
+  }
+  if (move.effect === "transfigure") return enemies.filter((square) => isSafeAfterTransfiguration(game, square));
+  if (move.effect === "area-strike") {
+    return enemies.filter((center) => {
+      const victims = areaEffectTargets(game, center, host.color)
+        .sort((a, b) => PIECE_VALUES[b.piece.type] - PIECE_VALUES[a.piece.type])
+        .slice(0, 2);
+      return victims.length > 0 && isSafeAfterRemoval(game, victims.map(({ square }) => square));
+    });
+  }
+  if (move.effect === "strike") {
+    return enemies.filter((square) => isSafeAfterRemoval(game, [square]));
+  }
+  return enemies;
+}
+
+function recordTechniqueCapture(game, color, square, piece) {
+  game.capturedPieces[color].push({ type: piece.type, color: piece.color });
+  delete game.hosts[square];
+  const captureBonus = consumeCaptureBonuses(game, color);
+  if (captureBonus) addCe(game, color, captureBonus);
+}
+
+function applySpecialEffect(game, context, targetSquare, secondTarget) {
+  const { host, move } = context;
+  const color = host.color;
+  const enemy = color === "w" ? "b" : "w";
+  const target = game.chess.get(targetSquare);
+  const protectedTarget = target?.color === enemy && isGuarded(game, targetSquare);
+
+  if (move.effect === "guard" || move.effect === "guard-area") {
+    const guardedSquares = move.effect === "guard"
+      ? [targetSquare]
+      : areaSquares(targetSquare).concat(targetSquare);
+    for (const square of guardedSquares) {
+      const piece = game.chess.get(square);
+      if (piece?.color === color && piece.type !== "k") {
+        game.guarded[square] = { color, throughMove: game.turnMoves + 1 };
+      }
+    }
+    return "a protective veil surrounds your pieces until the opponent's next move";
+  }
+
+  if (move.effect === "focus") {
+    game.focused[color] = { throughMove: game.turnMoves + 1, bonusCe: 2 };
+    return "your next capture this turn gains 2 additional CE";
+  }
+
+  if (move.effect === "swap") {
+    const firstPiece = game.chess.get(targetSquare);
+    const secondPiece = game.chess.get(secondTarget);
+    game.chess.remove(targetSquare);
+    game.chess.remove(secondTarget);
+    game.chess.put(firstPiece, secondTarget);
+    game.chess.put(secondPiece, targetSquare);
+    const firstHost = game.hosts[targetSquare];
+    const secondHost = game.hosts[secondTarget];
+    delete game.hosts[targetSquare];
+    delete game.hosts[secondTarget];
+    if (firstHost) game.hosts[secondTarget] = firstHost;
+    if (secondHost) game.hosts[targetSquare] = secondHost;
+    return `swapped pieces on ${targetSquare} and ${secondTarget}`;
+  }
+
+  if (protectedTarget && !["area-freeze", "area-strike"].includes(move.effect)) {
+    consumeGuard(game, targetSquare);
+    return "the target's protection absorbed the technique";
+  }
+
+  if (move.effect === "push" || move.effect === "pull") {
+    const destination = displacementDestination(game, context.hostSquare, targetSquare, move.effect);
+    const piece = game.chess.remove(targetSquare);
+    game.chess.put(piece, destination);
+    if (game.hosts[targetSquare]) {
+      game.hosts[destination] = game.hosts[targetSquare];
+      delete game.hosts[targetSquare];
+    }
+    return `${move.effect === "push" ? "pushed" : "pulled"} the target to ${destination}`;
+  }
+
+  if (move.effect === "freeze") {
+    game.frozen[targetSquare] = { color: enemy, throughMove: game.turnMoves + 1 };
+    return "the target is frozen for its next turn";
+  }
+
+  if (move.effect === "area-freeze") {
+    const targets = areaEffectTargets(game, targetSquare, color);
+    let frozenCount = 0;
+    for (const { square } of targets) {
+      if (consumeGuard(game, square)) continue;
+      game.frozen[square] = { color: enemy, throughMove: game.turnMoves + 1 };
+      frozenCount += 1;
+    }
+    return frozenCount ? `${frozenCount} enemy piece${frozenCount === 1 ? "" : "s"} frozen for a turn` : "protection absorbed the technique";
+  }
+
+  if (move.effect === "transfigure") {
+    const piece = game.chess.get(targetSquare);
+    game.chess.remove(targetSquare);
+    game.chess.put({ type: "p", color: piece.color }, targetSquare);
+    delete game.hosts[targetSquare];
+    return "the target was transfigured into a pawn";
+  }
+
+  const areaTargets = move.effect === "area-strike" ? areaEffectTargets(game, targetSquare, color) : [];
+  const victims = move.effect === "area-strike"
+    ? areaTargets
+      .filter(({ square }) => !isGuarded(game, square))
+      .sort((a, b) => PIECE_VALUES[b.piece.type] - PIECE_VALUES[a.piece.type])
+      .slice(0, 2)
+    : [{ square: targetSquare, piece: target }];
+  if (move.effect === "area-strike") {
+    areaTargets.filter(({ square }) => isGuarded(game, square)).forEach(({ square }) => consumeGuard(game, square));
+  }
+  const blockedVictims = victims.filter(({ square }) => consumeGuard(game, square));
+  const unguardedVictims = victims.filter(({ square }) => !blockedVictims.some((item) => item.square === square));
+  if (!unguardedVictims.length) return "the target's protection absorbed the technique";
+
+  const trial = new Chess(game.chess.fen());
+  unguardedVictims.forEach(({ square }) => trial.remove(square));
+  if (trial.isCheck()) return "the technique was blocked to keep your king safe";
+  unguardedVictims.forEach(({ square, piece }) => {
+    game.chess.remove(square);
+    recordTechniqueCapture(game, color, square, piece);
+  });
+  return `removed ${unguardedVictims.length} enemy piece${unguardedVictims.length === 1 ? "" : "s"}`;
+}
+
+export function useSpecialMove(game, hostSquare, moveKey, targetSquare, secondTarget = null) {
+  const context = findSpecialMove(game, hostSquare, moveKey);
+  if (!context) return { ok: false, message: "That sorcerer is not hosted by an active piece." };
+  const { host, sorcerer, move } = context;
+  if (game.chess.isGameOver()) return { ok: false, message: "The match is over." };
+  if (game.actionsSealed) return { ok: false, message: "Your Binding Vow prevents special moves this turn." };
+  if (game.specialMoveUsedThisTurn) return { ok: false, message: "Only one special move is allowed per turn." };
+  if (!SUPPORTED_SPECIAL_EFFECTS.has(move.effect)) return { ok: false, message: "This special move has no implemented game effect." };
+  if (game.usedSpecialMoves[host.color].includes(moveKey)) return { ok: false, message: "That special move has already been used." };
+  if (game.ce[host.color] < move.cost) return { ok: false, message: "Not enough cursed energy." };
+
+  const targets = specialMoveTargets(game, hostSquare, moveKey, move.effect === "swap" ? targetSquare : null);
+  if (!targets.includes(move.effect === "swap" ? secondTarget : targetSquare)) {
+    return { ok: false, message: "Choose a valid target for that special move." };
+  }
+  const result = applySpecialEffect(game, { ...context, hostSquare }, targetSquare, secondTarget);
+  game.ce[host.color] -= move.cost;
+  game.usedSpecialMoves[host.color].push(moveKey);
+  game.specialMoveUsedThisTurn = true;
+  game.selected = null;
+  game.selectedSorcerer = null;
+  game.selectedSpecialMove = null;
+  game.message = `${sorcerer.name} used ${move.name} · ${result}.`;
+  game.log = [`${sorcerer.name} used ${move.name} · ${result}`, ...game.log].slice(0, 8);
+  return {
+    ok: true,
+    message: game.message,
+    cinematic: { kind: "special-move", key: moveKey, from: hostSquare, to: targetSquare, secondTarget },
+  };
+}
+
+function consumeCaptureBonuses(game, color) {
+  let bonus = 0;
+  if (game.activeVow?.color === color && game.activeVow.effect === "capture-bonus") {
+    bonus += game.activeVow.bonusCe;
+    game.activeVow = null;
+  }
+  const focus = game.focused[color];
+  if (focus && focus.throughMove >= game.turnMoves) {
+    bonus += focus.bonusCe;
+    game.focused[color] = null;
+  }
+  return bonus;
+}
+
+function isSafeRecoverySquare(game, piece, square) {
+  const trial = new Chess(game.chess.fen());
+  if (trial.get(square) || !trial.put(piece, square)) return false;
+  return !trial.isCheck();
+}
+
+export function reverseCursedTechniqueTargets(game, color) {
+  const capture = game.lastCapture;
+  if (!capture || capture.capturedColor !== color || color !== game.chess.turn()
+    || game.rctUsed[color] || game.ce[color] < RCT_COST || game.chess.isGameOver()) return [];
+  const homeRank = color === "w" ? "2" : "7";
+  const backRank = color === "w" ? "1" : "8";
+  const rank = capture.piece.type === "p" ? homeRank : backRank;
+  return HOME_FILES[capture.piece.type]
+    .map((file) => `${file}${rank}`)
+    .filter((square) => isSafeRecoverySquare(game, capture.piece, square));
+}
+
+export function useReverseCursedTechnique(game, color, square) {
+  const capture = game.lastCapture;
+  if (!capture || capture.capturedColor !== color || color !== game.chess.turn()) {
+    return { ok: false, message: "There is no captured piece available for recovery." };
+  }
+  if (game.rctUsed[color]) return { ok: false, message: "Reverse Cursed Technique has already been used this match." };
+  if (game.ce[color] < RCT_COST) return { ok: false, message: `Reverse Cursed Technique costs ${RCT_COST} CE.` };
+  if (!reverseCursedTechniqueTargets(game, color).includes(square)) {
+    return { ok: false, message: "Choose an unoccupied home square that keeps your king safe." };
+  }
+
+  game.chess.put(capture.piece, square);
+  if (capture.host) game.hosts[square] = capture.host;
+  game.ce[color] -= RCT_COST;
+  game.rctUsed[color] = true;
+  game.lastCapture = null;
+  game.message = `Reverse Cursed Technique restored your ${capture.piece.type === "p" ? "pawn" : capture.piece.type === "n" ? "knight" : capture.piece.type === "b" ? "bishop" : capture.piece.type === "r" ? "rook" : "queen"} on ${square}.`;
+  game.log = [game.message, ...game.log].slice(0, 8);
+  return { ok: true, square, piece: capture.piece, cinematic: { kind: "rct", to: square } };
+}
+
+export function declineReverseCursedTechnique(game, color) {
+  if (game.lastCapture?.capturedColor !== color || color !== game.chess.turn()) return false;
+  game.lastCapture = null;
+  return true;
+}
+
+export function bindVow(game, vowId) {
+  const vow = bindingVows.find((item) => item.id === vowId);
+  const color = game.chess.turn();
+  if (!vow) return { ok: false, message: "Choose a valid Binding Vow." };
+  if (game.chess.isGameOver()) return { ok: false, message: "The match is over." };
+  if (game.vowUsedThisTurn) return { ok: false, message: "Only one Binding Vow is allowed per turn." };
+  if (game.ce[color] < vow.cost) return { ok: false, message: `That vow costs ${vow.cost} CE.` };
+  if (vow.effect === "restraint" && (game.summonedThisTurn || game.specialMoveUsedThisTurn)) {
+    return { ok: false, message: "Choose the Oath of Restraint before summoning or using a special move." };
+  }
+
+  game.ce[color] -= vow.cost;
+  game.vowUsedThisTurn = true;
+  if (vow.effect === "restraint") {
+    addCe(game, color, vow.gainCe);
+    game.actionsSealed = true;
+    game.message = `${vow.name} bound · no summon or special move this turn; +${vow.gainCe} CE.`;
+  } else {
+    game.activeVow = { ...vow, color };
+    game.message = `${vow.name} bound · your next capture this turn gains ${vow.bonusCe} additional CE.`;
+  }
+  game.selected = null;
+  game.selectedSorcerer = null;
+  game.selectedSpecialMove = null;
+  game.log = [game.message, ...game.log].slice(0, 8);
+  return { ok: true, message: game.message };
 }
 
 export function legalMoves(game, square) {
@@ -171,21 +562,37 @@ export function movePiece(game, from, to, promotion) {
     ? `${to[0]}${from[1]}`
     : to;
   const capturedPiece = candidate.captured ? game.chess.get(capturedSquare) : null;
+  const capturedHost = capturedPiece ? game.hosts[capturedSquare] || null : null;
   const color = game.chess.turn();
   const move = game.chess.move({ from, to, ...(promotion ? { promotion } : {}) });
   if (capturedPiece) {
     game.capturedPieces[color].push({ type: capturedPiece.type, color: capturedPiece.color });
+    game.lastCapture = { piece: capturedPiece, capturedColor: capturedPiece.color, square: capturedSquare, host: capturedHost };
+  } else {
+    game.lastCapture = null;
   }
   relocateHost(game, move);
   game.turnMoves += 1;
-  addCe(game, color, 1 + (move.captured ? 3 : 0));
+  const baseCe = 1 + (move.captured ? 3 : 0);
+  addCe(game, color, baseCe);
+  const captureBonus = move.captured ? consumeCaptureBonuses(game, color) : 0;
+  if (captureBonus) addCe(game, color, captureBonus);
+  game.activeVow = null;
+  game.focused[color] = null;
   game.summonedThisTurn = false;
+  game.specialMoveUsedThisTurn = false;
+  game.vowUsedThisTurn = false;
+  game.actionsSealed = false;
   game.selected = null;
   game.selectedSorcerer = null;
+  game.selectedSpecialMove = null;
   game.pendingPromotion = null;
   game.zones = game.zones.filter((zone) => zone.expiresAfter > game.turnMoves);
   for (const [square, frozen] of Object.entries(game.frozen)) {
     if (frozen.throughMove < game.turnMoves) delete game.frozen[square];
+  }
+  for (const [square, guard] of Object.entries(game.guarded)) {
+    if (guard.throughMove < game.turnMoves) delete game.guarded[square];
   }
 
   const mover = color === "w" ? "White" : "Black";
@@ -201,7 +608,7 @@ export function movePiece(game, from, to, promotion) {
   game.message = game.chess.isGameOver()
     ? game.chess.isCheckmate() ? `${mover} wins by checkmate` : drawMessage(game.chess)
     : `${next} to move${game.chess.isCheck() ? " · check" : ""}`;
-  const logEntry = `${mover} ${pieceName}${captureText}${promotionText} · +${1 + (move.captured ? 3 : 0)} CE`;
+  const logEntry = `${mover} ${pieceName}${captureText}${promotionText} · +${baseCe + captureBonus} CE`;
   game.log = [logEntry, ...game.log].slice(0, 8);
   return { ok: true, move, capturedPiece };
 }
@@ -210,6 +617,7 @@ export function summonSorcerer(game, id, square) {
   const color = game.chess.turn();
   const sorcerer = game.roster[color].find((item) => item.id === id);
   if (!sorcerer || game.used[color].includes(id)) return { ok: false, message: "That sorcerer is not available." };
+  if (game.actionsSealed) return { ok: false, message: "Your Binding Vow prevents summoning this turn." };
   if (game.summonedThisTurn) return { ok: false, message: "Only one summon is allowed per turn." };
   if (game.ce[color] < sorcerer.cost) return { ok: false, message: "Not enough cursed energy." };
   const piece = game.chess.get(square);
@@ -229,5 +637,10 @@ export function summonSorcerer(game, id, square) {
   game.log = [`${sorcerer.name} summoned on ${square} · ${effect}`, ...game.log].slice(0, 8);
   game.selected = null;
   game.selectedSorcerer = null;
-  return { ok: true, message: game.message };
+  game.selectedSpecialMove = null;
+  return {
+    ok: true,
+    message: game.message,
+    cinematic: { kind: sorcerer.domain ? "domain" : "summon", sorcererId: sorcerer.id, center: square },
+  };
 }

@@ -4,6 +4,19 @@ import sorcerers from "../src/data/sorcerers.json" with { type: "json" };
 import effects from "../src/data/specialMoveEffects.json" with { type: "json" };
 
 const specialMoves = sorcerers.flatMap((sorcerer) => sorcerer.specialMoves);
+const supportedGameplayEffects = new Set([
+  "strike",
+  "area-strike",
+  "freeze",
+  "area-freeze",
+  "pull",
+  "push",
+  "swap",
+  "guard",
+  "guard-area",
+  "focus",
+  "transfigure",
+]);
 
 test("every special move has a unique key and a matching visual-effects definition", () => {
   const keys = specialMoves.map((move) => move.splMoveKey);
@@ -15,6 +28,11 @@ test("every special move has a unique key and a matching visual-effects definiti
   for (const [key, definition] of Object.entries(effects)) {
     assert.ok(definition.animation, `${key} should define an animation type`);
     assert.ok(definition.params && typeof definition.params === "object", `${key} should define animation params`);
+  }
+  for (const sorcerer of sorcerers) {
+    for (const move of sorcerer.specialMoves) {
+      assert.ok(supportedGameplayEffects.has(move.effect), `${move.name} should have a supported gameplay effect`);
+    }
   }
 });
 

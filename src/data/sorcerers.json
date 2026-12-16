@@ -7,9 +7,9 @@
     "color": "#63b8ff",
     "domain": { "name": "Unlimited Void", "effect": "freeze", "description": "Freezes enemy pieces in the 3×3 zone for one opponent turn." },
     "specialMoves": [
-      { "name": "Hollow Purple", "splMoveKey": "gojo-hollow-purple", "cost": 3, "description": "A devastating long-range cursed technique." },
-      { "name": "Blue", "splMoveKey": "gojo-blue", "cost": 3, "description": "Pulls an enemy piece toward the host." },
-      { "name": "Red", "splMoveKey": "gojo-red", "cost": 3, "description": "Pushes an enemy piece away from the host." }
+      { "name": "Hollow Purple", "splMoveKey": "gojo-hollow-purple", "cost": 3, "effect": "strike", "description": "Remove one enemy piece with a long-range attack." },
+      { "name": "Blue", "splMoveKey": "gojo-blue", "cost": 3, "effect": "pull", "description": "Pull an enemy piece one square toward the host." },
+      { "name": "Red", "splMoveKey": "gojo-red", "cost": 3, "effect": "push", "description": "Push an enemy piece one square away from the host." }
     ]
   },
   {
@@ -18,11 +18,11 @@
     "name": "Yuki Tsukumo",
     "cost": 8,
     "color": "#f6d365",
-    "domain": { "name": "Star Rage Domain", "effect": "gravity", "description": "Crushes enemy pieces in the 3×3 zone with overwhelming virtual mass, reducing their movement and defense." },
+    "domain": { "name": "Star Rage Domain", "effect": "gravity", "description": "Grounds the strongest enemy piece in the 3×3 zone for its next turn." },
     "specialMoves": [
-      { "name": "Black Hole", "splMoveKey": "yuki-black-hole", "cost": 4, "description": "Generates an ultra-dense singularity that pulls in and destroys nearby enemy pieces." },
-      { "name": "Garuda Kick", "splMoveKey": "yuki-garuda-kick", "cost": 3, "description": "Launches the cursed tool Garuda at high velocity to pierce through an enemy line." },
-      { "name": "Mass Strike", "splMoveKey": "yuki-mass-strike", "cost": 2, "description": "Delivers a heavy close-range blow imbued with immense virtual mass, knocking back the target." }
+      { "name": "Black Hole", "splMoveKey": "yuki-black-hole", "cost": 4, "effect": "area-strike", "description": "Remove up to two enemy pieces in a 3×3 impact zone." },
+      { "name": "Garuda Kick", "splMoveKey": "yuki-garuda-kick", "cost": 3, "effect": "strike", "description": "Remove one enemy piece with a long-range attack." },
+      { "name": "Mass Strike", "splMoveKey": "yuki-mass-strike", "cost": 2, "effect": "push", "description": "Push an enemy piece one square away from the host." }
     ]
   },
   {
@@ -33,8 +33,8 @@
     "color": "#ff5d68",
     "domain": { "name": "Malevolent Shrine", "effect": "kill-light", "description": "Removes enemy pawns and knights in the zone." },
     "specialMoves": [
-      { "name": "Dismantle", "splMoveKey": "sukuna-dismantle", "cost": 3, "description": "Cuts pieces along a short line." },
-      { "name": "Flame Arrow", "splMoveKey": "sukuna-flame-arrow", "cost": 3, "description": "A ranged fire attack." }
+      { "name": "Dismantle", "splMoveKey": "sukuna-dismantle", "cost": 3, "effect": "area-strike", "description": "Remove up to two enemy pieces in a 3×3 slash zone." },
+      { "name": "Flame Arrow", "splMoveKey": "sukuna-flame-arrow", "cost": 3, "effect": "strike", "description": "Remove one enemy piece with a long-range attack." }
     ]
   },
   {
@@ -45,7 +45,7 @@
     "color": "#54d7d0",
     "domain": { "name": "Authentic Mutual Love", "effect": "kill-pawn", "description": "Removes one enemy pawn in the zone." },
     "specialMoves": [
-      { "name": "Copied Technique", "splMoveKey": "yuta-copied-technique", "cost": 3, "description": "Uses a copied cursed technique." }
+      { "name": "Copied Technique", "splMoveKey": "yuta-copied-technique", "cost": 3, "effect": "strike", "description": "Copy a strike to remove one enemy piece." }
     ]
   },
   {
@@ -56,7 +56,7 @@
     "color": "#a88bf0",
     "domain": { "name": "Womb Profusion", "effect": "kill-strongest", "description": "Removes the strongest enemy piece in the zone." },
     "specialMoves": [
-      { "name": "Uzumaki", "splMoveKey": "kenjaku-uzumaki", "cost": 3, "description": "A concentrated cursed-spirit attack along a line." }
+      { "name": "Uzumaki", "splMoveKey": "kenjaku-uzumaki", "cost": 3, "effect": "strike", "description": "Remove one enemy piece with a long-range attack." }
     ]
   },
   {
@@ -67,7 +67,7 @@
     "color": "#bd7dff",
     "domain": { "name": "Idle Death Gamble", "effect": "freeze", "description": "Freezes enemy pieces in the 3×3 zone for one opponent turn." },
     "specialMoves": [
-      { "name": "Private Pure Love Train", "splMoveKey": "hakari-private-pure-love-train", "cost": 3, "description": "A chance-based technique inspired by Hakari's domain." }
+      { "name": "Private Pure Love Train", "splMoveKey": "hakari-private-pure-love-train", "cost": 3, "effect": "guard", "description": "Protect the host from the next hostile technique or domain effect." }
     ]
   },
   {
@@ -78,7 +78,7 @@
     "color": "#6dd4c4",
     "domain": { "name": "Self-Embodiment of Perfection", "effect": "kill-pawn", "description": "Removes one enemy pawn in the zone." },
     "specialMoves": [
-      { "name": "Idle Transfiguration", "splMoveKey": "mahito-idle-transfiguration", "cost": 3, "description": "Alters a target's soul." }
+      { "name": "Idle Transfiguration", "splMoveKey": "mahito-idle-transfiguration", "cost": 3, "effect": "transfigure", "description": "Transform an enemy non-pawn piece into a pawn." }
     ]
   },
   {
@@ -89,8 +89,8 @@
     "color": "#ff8350",
     "domain": { "name": "Coffin of the Iron Mountain", "effect": "kill-light", "description": "Removes enemy pawns and knights in the zone." },
     "specialMoves": [
-      { "name": "Ember Insects", "splMoveKey": "jogo-ember-insects", "cost": 3, "description": "A swarm of explosive cursed spirits." },
-      { "name": "Maximum: Meteor", "splMoveKey": "jogo-maximum-meteor", "cost": 3, "description": "Calls down a destructive meteor." }
+      { "name": "Ember Insects", "splMoveKey": "jogo-ember-insects", "cost": 3, "effect": "area-freeze", "description": "Freeze enemy pieces in a 3×3 swarm zone for one turn." },
+      { "name": "Maximum: Meteor", "splMoveKey": "jogo-maximum-meteor", "cost": 3, "effect": "area-strike", "description": "Remove up to two enemy pieces in a 3×3 impact zone." }
     ]
   },
   {
@@ -101,7 +101,7 @@
     "color": "#47cbd8",
     "domain": { "name": "Horizon of the Captivating Skandha", "effect": "kill-two-pawns", "description": "Removes up to two enemy pawns in the zone." },
     "specialMoves": [
-      { "name": "Death Swarm", "splMoveKey": "dagon-death-swarm", "cost": 3, "description": "Summons a swarm of shikigami." }
+      { "name": "Death Swarm", "splMoveKey": "dagon-death-swarm", "cost": 3, "effect": "area-strike", "description": "Remove up to two enemy pieces in a 3×3 swarm zone." }
     ]
   },
   {
@@ -111,8 +111,8 @@
     "cost": 6,
     "color": "#73cf83",
     "specialMoves": [
-      { "name": "Disaster Plants", "splMoveKey": "hanami-disaster-plants", "cost": 3, "description": "Uses plant-based cursed techniques to control the field." },
-      { "name": "Flower Field", "splMoveKey": "hanami-flower-field", "cost": 3, "description": "Creates a field of flowers to disrupt an opponent." }
+      { "name": "Disaster Plants", "splMoveKey": "hanami-disaster-plants", "cost": 3, "effect": "freeze", "description": "Freeze one enemy piece for its next turn." },
+      { "name": "Flower Field", "splMoveKey": "hanami-flower-field", "cost": 3, "effect": "area-freeze", "description": "Freeze enemy pieces in a 3×3 field for one turn." }
     ]
   },
   {
@@ -122,8 +122,8 @@
     "cost": 6,
     "color": "#e35b72",
     "specialMoves": [
-      { "name": "Piercing Blood", "splMoveKey": "choso-piercing-blood", "cost": 3, "description": "Fires a high-speed piercing stream of blood." },
-      { "name": "Supernova", "splMoveKey": "choso-supernova", "cost": 3, "description": "Detonates hardened blood projectiles." }
+      { "name": "Piercing Blood", "splMoveKey": "choso-piercing-blood", "cost": 3, "effect": "strike", "description": "Remove one enemy piece with a long-range attack." },
+      { "name": "Supernova", "splMoveKey": "choso-supernova", "cost": 3, "effect": "area-strike", "description": "Remove up to two enemy pieces in a 3×3 blast zone." }
     ]
   },
   {
@@ -133,8 +133,8 @@
     "cost": 6,
     "color": "#ff9c5b",
     "specialMoves": [
-      { "name": "Black Flash", "splMoveKey": "yuji-black-flash", "cost": 3, "description": "A precisely timed impact of cursed energy." },
-      { "name": "Divergent Fist", "splMoveKey": "yuji-divergent-fist", "cost": 3, "description": "A delayed second impact follows a physical strike." }
+      { "name": "Black Flash", "splMoveKey": "yuji-black-flash", "cost": 3, "effect": "strike", "description": "Remove one enemy piece with a precise impact." },
+      { "name": "Divergent Fist", "splMoveKey": "yuji-divergent-fist", "cost": 3, "effect": "freeze", "description": "Freeze one enemy piece for its next turn." }
     ]
   },
   {
@@ -144,7 +144,7 @@
     "cost": 6,
     "color": "#55d5a1",
     "specialMoves": [
-      { "name": "Heavenly Restriction", "splMoveKey": "maki-heavenly-restriction", "cost": 3, "description": "Exceptional physical ability without cursed energy." }
+      { "name": "Heavenly Restriction", "splMoveKey": "maki-heavenly-restriction", "cost": 3, "effect": "guard", "description": "Protect the host from the next hostile technique or domain effect." }
     ]
   },
   {
@@ -154,8 +154,8 @@
     "cost": 7,
     "color": "#a8b2c7",
     "specialMoves": [
-      { "name": "Inverted Spear of Heaven", "splMoveKey": "toji-inverted-spear-of-heaven", "cost": 3, "description": "A cursed tool that can nullify cursed techniques." },
-      { "name": "Playful Cloud", "splMoveKey": "toji-playful-cloud", "cost": 3, "description": "A cursed tool focused on physical force." }
+      { "name": "Inverted Spear of Heaven", "splMoveKey": "toji-inverted-spear-of-heaven", "cost": 3, "effect": "freeze", "description": "Disrupt an enemy host, freezing its piece for one turn." },
+      { "name": "Playful Cloud", "splMoveKey": "toji-playful-cloud", "cost": 3, "effect": "strike", "description": "Remove one enemy piece with a physical strike." }
     ]
   },
   {
@@ -166,8 +166,8 @@
     "color": "#a78bfa",
     "domain": { "name": "Chimera Shadow Garden", "effect": "kill-pawn", "description": "Removes one enemy pawn in the zone." },
     "specialMoves": [
-      { "name": "Divine Dogs", "splMoveKey": "megumi-divine-dogs", "cost": 3, "description": "Summons shikigami to attack or track a target." },
-      { "name": "Shadow Lash", "splMoveKey": "megumi-shadow-lash", "cost": 3, "description": "Attacks through the shikigami's shadow." }
+      { "name": "Divine Dogs", "splMoveKey": "megumi-divine-dogs", "cost": 3, "effect": "strike", "description": "Remove one enemy piece with a shikigami attack." },
+      { "name": "Shadow Lash", "splMoveKey": "megumi-shadow-lash", "cost": 3, "effect": "strike", "description": "Remove one enemy piece with a shadow attack." }
     ]
   },
   {
@@ -177,7 +177,7 @@
     "cost": 5,
     "color": "#f4c95d",
     "specialMoves": [
-      { "name": "Boogie Woogie", "splMoveKey": "todo-boogie-woogie", "cost": 3, "description": "Switches the positions of two targets with a clap." }
+      { "name": "Boogie Woogie", "splMoveKey": "todo-boogie-woogie", "cost": 3, "effect": "swap", "description": "Swap two friendly non-king pieces." }
     ]
   },
   {
@@ -187,8 +187,8 @@
     "cost": 5,
     "color": "#e8c66a",
     "specialMoves": [
-      { "name": "Ratio Technique", "splMoveKey": "nanami-ratio-technique", "cost": 3, "description": "Creates a weak point at a seven-to-three ratio." },
-      { "name": "Collapse", "splMoveKey": "nanami-collapse", "cost": 3, "description": "Applies the Ratio Technique to the surrounding environment." }
+      { "name": "Ratio Technique", "splMoveKey": "nanami-ratio-technique", "cost": 3, "effect": "strike", "description": "Remove one enemy piece with a precise strike." },
+      { "name": "Collapse", "splMoveKey": "nanami-collapse", "cost": 3, "effect": "area-strike", "description": "Remove up to two enemy pieces in a 3×3 collapse zone." }
     ]
   },
   {
@@ -199,8 +199,8 @@
     "color": "#ef83bd",
     "domain": { "name": "Threefold Affliction", "effect": "kill-pawn", "description": "Removes one enemy pawn in the zone." },
     "specialMoves": [
-      { "name": "Construction", "splMoveKey": "yorozu-construction", "cost": 3, "description": "Creates objects from cursed energy." },
-      { "name": "Perfect Sphere", "splMoveKey": "yorozu-perfect-sphere", "cost": 3, "description": "Forms an extremely destructive sphere." }
+      { "name": "Construction", "splMoveKey": "yorozu-construction", "cost": 3, "effect": "guard", "description": "Reinforce the host against the next hostile technique or domain effect." },
+      { "name": "Perfect Sphere", "splMoveKey": "yorozu-perfect-sphere", "cost": 3, "effect": "strike", "description": "Remove one enemy piece with a long-range attack." }
     ]
   },
   {
@@ -211,8 +211,8 @@
     "color": "#e5c354",
     "domain": { "name": "Deadly Sentencing", "effect": "kill-pawn", "description": "Removes one enemy pawn in the zone." },
     "specialMoves": [
-      { "name": "Confiscation", "splMoveKey": "higuruma-confiscation", "cost": 3, "description": "Temporarily removes a target's ability." },
-      { "name": "Executioner's Sword", "splMoveKey": "higuruma-executioners-sword", "cost": 3, "description": "A sword created by the Judgeman technique." }
+      { "name": "Confiscation", "splMoveKey": "higuruma-confiscation", "cost": 3, "effect": "freeze", "description": "Confiscate one enemy piece's movement for a turn." },
+      { "name": "Executioner's Sword", "splMoveKey": "higuruma-executioners-sword", "cost": 3, "effect": "strike", "description": "Remove one enemy piece with the Executioner's Sword." }
     ]
   },
   {
@@ -222,8 +222,8 @@
     "cost": 4,
     "color": "#df9569",
     "specialMoves": [
-      { "name": "Resonance", "splMoveKey": "nobara-resonance", "cost": 3, "description": "Uses a linked effigy to strike a target." },
-      { "name": "Hairpin", "splMoveKey": "nobara-hairpin", "cost": 3, "description": "Detonates cursed energy imbued in her nails." }
+      { "name": "Resonance", "splMoveKey": "nobara-resonance", "cost": 3, "effect": "strike", "description": "Remove one enemy piece with a linked strike." },
+      { "name": "Hairpin", "splMoveKey": "nobara-hairpin", "cost": 3, "effect": "area-strike", "description": "Remove up to two enemy pieces in a 3×3 blast zone." }
     ]
   },
   {
@@ -233,7 +233,7 @@
     "cost": 4,
     "color": "#8ed9f3",
     "specialMoves": [
-      { "name": "Cursed Speech", "splMoveKey": "inumaki-cursed-speech", "cost": 3, "description": "Commands a target through cursed speech." }
+      { "name": "Cursed Speech", "splMoveKey": "inumaki-cursed-speech", "cost": 3, "effect": "freeze", "description": "Freeze one enemy piece for its next turn." }
     ]
   },
   {
@@ -243,7 +243,7 @@
     "cost": 3,
     "color": "#a4afbd",
     "specialMoves": [
-      { "name": "Simple Domain", "splMoveKey": "kusakabe-simple-domain", "cost": 3, "description": "Creates a small domain to counter domain techniques." }
+      { "name": "Simple Domain", "splMoveKey": "kusakabe-simple-domain", "cost": 3, "effect": "guard-area", "description": "Protect friendly pieces in the host's 3×3 zone from the next hostile technique or domain." }
     ]
   },
   {
@@ -253,7 +253,7 @@
     "cost": 3,
     "color": "#77aee0",
     "specialMoves": [
-      { "name": "Construction", "splMoveKey": "mai-construction", "cost": 3, "description": "Creates a limited object from cursed energy." }
+      { "name": "Construction", "splMoveKey": "mai-construction", "cost": 3, "effect": "guard", "description": "Reinforce the host against the next hostile technique or domain effect." }
     ]
   },
   {
@@ -272,7 +272,7 @@
     "cost": 6,
     "color": "#dc9a5c",
     "specialMoves": [
-      { "name": "Cursed Melody", "splMoveKey": "gakuganji-cursed-melody", "cost": 3, "description": "Channels cursed energy through amplified music." }
+      { "name": "Cursed Melody", "splMoveKey": "gakuganji-cursed-melody", "cost": 3, "effect": "area-freeze", "description": "Freeze enemy pieces in a 3×3 sound field for one turn." }
     ]
   },
   {
@@ -282,7 +282,7 @@
     "cost": 6,
     "color": "#c0a789",
     "specialMoves": [
-      { "name": "Core Shift", "splMoveKey": "panda-core-shift", "cost": 3, "description": "Changes combat style by switching cores." }
+      { "name": "Core Shift", "splMoveKey": "panda-core-shift", "cost": 3, "effect": "focus", "description": "Gain 2 extra CE on your next capture this turn." }
     ]
   }
 ]

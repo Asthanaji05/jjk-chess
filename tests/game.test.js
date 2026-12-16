@@ -1,6 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createGame, legalMoves, movePiece, randomSorcererRoster, summonSorcerer } from "../src/game.js";
+import {
+  bindVow,
+  createGame,
+  legalMoves,
+  movePiece,
+  randomSorcererRoster,
+  reverseCursedTechniqueTargets,
+  summonSorcerer,
+  useReverseCursedTechnique,
+  useSpecialMove,
+} from "../src/game.js";
 import sorcerers from "../src/data/sorcerers.json" with { type: "json" };
 
 test("game creation uses chosen rosters and random rosters contain eight unique characters", () => {
@@ -156,13 +166,178 @@ test("a domain can remove a nearby non-king target without ending the turn", () 
 test("an unsupported domain effect does not fall through to piece removal", () => {
   const game = createGame();
   const yuki = sorcerers.find((item) => item.id === "yuki");
-  game.roster.w = [yuki];
-  game.ce.w = yuki.cost;
+  const unsupportedDomain = { ...yuki, domain: { ...yuki.domain, effect: "unsupported" } };
+  game.roster.w = [unsupportedDomain];
+  game.ce.w = unsupportedDomain.cost;
   game.chess.load("4k3/8/8/8/8/4p3/4P3/4K3 w - - 0 1");
 
-  const result = summonSorcerer(game, yuki.id, "e2");
+  const result = summonSorcerer(game, unsupportedDomain.id, "e2");
 
   assert.equal(result.ok, true);
   assert.deepEqual(game.chess.get("e3"), { type: "p", color: "b" });
   assert.match(game.message, /effect is not implemented yet/);
+});
+
+test("freeze, selective, multi-target, and strongest-piece domains resolve as configured", () => {
+  const castDomain = (id, fen) => {
+    const game = createGame();
+    const sorcerer = sorcerers.find((item) => item.id === id);
+    game.roster.w = [sorcerer];
+    game.ce.w = sorcerer.cost;
+    game.chess.load(fen);
+    assert.equal(summonSorcerer(game, id, "e2").ok, true);
+    return game;
+  };
+  const pawns = "4k3/8/8/8/8/3ppp2/4P3/4K3 w - - 0 1";
+
+  const frozen = castDomain("gojo", pawns);
+  assert.deepEqual(Object.keys(frozen.frozen).sort(), ["d3", "e3", "f3"]);
+
+  const twoPawns = castDomain("dagon", pawns);
+  assert.equal(twoPawns.chess.get("d3"), undefined);
+  assert.equal(twoPawns.chess.get("e3"), undefined);
+  assert.deepEqual(twoPawns.chess.get("f3"), { type: "p", color: "b" });
+
+  const selective = castDomain("sukuna", "4k3/8/8/8/8/3np3/4P3/4K3 w - - 0 1");
+  assert.equal(selective.chess.get("d3"), undefined);
+  assert.deepEqual(selective.chess.get("e3"), { type: "p", color: "b" });
+
+  const strongest = castDomain("kenjaku", "4k3/8/8/8/8/3rqp2/4P3/4K3 w - - 0 1");
+  assert.equal(strongest.chess.get("e3"), undefined);
+  assert.deepEqual(strongest.chess.get("d3"), { type: "r", color: "b" });
+});
+
+test("a hosted special move spends CE, applies its rule, and is limited to one per turn", () => {
+  const game = createGame();
+  const gojo = sorcerers.find((item) => item.id === "gojo");
+  game.roster.w = [gojo];
+  game.used.w.push(gojo.id);
+  game.hosts.e2 = { id: gojo.id, color: "w" };
+  game.ce.w = 3;
+  game.chess.load("4k3/8/8/8/8/4p3/4R3/4K3 w - - 0 1");
+
+  const result = useSpecialMove(game, "e2", "gojo-hollow-purple", "e3");
+
+  assert.equal(result.ok, true);
+  assert.equal(game.chess.get("e3"), undefined);
+  assert.equal(game.ce.w, 0);
+  assert.equal(game.chess.turn(), "w");
+  assert.deepEqual(game.capturedPieces.w, [{ type: "p", color: "b" }]);
+  assert.equal(useSpecialMove(game, "e2", "gojo-blue", "e3").ok, false);
+});
+
+test("a special move cannot expose its caster's king to check", () => {
+  const game = createGame();
+  const gojo = sorcerers.find((item) => item.id === "gojo");
+  game.roster.w = [gojo];
+  game.used.w.push(gojo.id);
+  game.hosts.h1 = { id: gojo.id, color: "w" };
+  game.ce.w = 3;
+  game.chess.load("4r1k1/8/8/8/8/8/4p3/4K2R w - - 0 1");
+
+  const result = useSpecialMove(game, "h1", "gojo-hollow-purple", "e2");
+
+  assert.equal(result.ok, false);
+  assert.deepEqual(game.chess.get("e2"), { type: "p", color: "b" });
+  assert.equal(game.ce.w, 3);
+  assert.equal(game.usedSpecialMoves.w.length, 0);
+});
+
+test("an area technique consumes guards without removing protected targets", () => {
+  const game = createGame();
+  const gojo = sorcerers.find((item) => item.id === "gojo");
+  const areaGojo = {
+    ...gojo,
+    specialMoves: [{ ...gojo.specialMoves[0], splMoveKey: "test-area-strike", effect: "area-strike", cost: 1 }],
+  };
+  game.roster.w = [areaGojo];
+  game.used.w.push(gojo.id);
+  game.hosts.e2 = { id: gojo.id, color: "w" };
+  game.ce.w = 1;
+  game.guarded.e3 = { color: "b", throughMove: 1 };
+  game.chess.load("4k3/8/8/8/8/3pp3/4R3/4K3 w - - 0 1");
+
+  const result = useSpecialMove(game, "e2", "test-area-strike", "e3");
+
+  assert.equal(result.ok, true);
+  assert.deepEqual(game.chess.get("e3"), { type: "p", color: "b" });
+  assert.equal(game.chess.get("d3"), undefined);
+  assert.equal(game.guarded.e3, undefined);
+});
+
+test("Yuki's gravity domain grounds the strongest enemy piece in range", () => {
+  const game = createGame();
+  const yuki = sorcerers.find((item) => item.id === "yuki");
+  game.roster.w = [yuki];
+  game.ce.w = yuki.cost;
+  game.chess.load("4k3/8/8/8/8/3pn3/4P3/4K3 w - - 0 1");
+
+  const result = summonSorcerer(game, yuki.id, "e2");
+
+  assert.equal(result.ok, true);
+  assert.equal(game.frozen.e3?.color, "b");
+  assert.equal(game.frozen.d3, undefined);
+  assert.deepEqual(game.chess.get("e3"), { type: "n", color: "b" });
+});
+
+test("Reverse Cursed Technique restores a captured piece on a safe home-rank square", () => {
+  const game = createGame();
+  game.ce.b = 5;
+  game.chess.load("4k3/8/8/8/8/p7/8/R3K3 w - - 0 1");
+
+  const capture = movePiece(game, "a1", "a3");
+  assert.equal(capture.ok, true);
+  assert.equal(game.chess.turn(), "b");
+  assert.ok(reverseCursedTechniqueTargets(game, "b").includes("a7"));
+
+  const recovery = useReverseCursedTechnique(game, "b", "a7");
+
+  assert.equal(recovery.ok, true);
+  assert.deepEqual(game.chess.get("a7"), { type: "p", color: "b" });
+  assert.equal(game.ce.b, 0);
+  assert.equal(game.rctUsed.b, true);
+  assert.equal(game.chess.turn(), "b");
+  assert.equal(useReverseCursedTechnique(game, "b", "b7").ok, false);
+});
+
+test("Binding Vows charge CE and apply their turn-bound consequences", () => {
+  const restraint = createGame();
+  restraint.ce.w = 2;
+  restraint.selected = "e2";
+  restraint.selectedSorcerer = "gojo";
+  restraint.selectedSpecialMove = { hostSquare: "e2", key: "gojo-blue" };
+  const restraintResult = bindVow(restraint, "restraint");
+
+  assert.equal(restraintResult.ok, true);
+  assert.equal(restraint.ce.w, 4);
+  assert.equal(restraint.actionsSealed, true);
+  assert.equal(restraint.selected, null);
+  assert.equal(restraint.selectedSorcerer, null);
+  assert.equal(restraint.selectedSpecialMove, null);
+  assert.equal(bindVow(restraint, "hunter").ok, false);
+  assert.equal(summonSorcerer(restraint, restraint.roster.w[0].id, "e2").ok, false);
+  assert.equal(movePiece(restraint, "e2", "e4").ok, true);
+  assert.equal(restraint.actionsSealed, false);
+
+  const hunter = createGame();
+  hunter.ce.w = 3;
+  hunter.chess.load("4k3/8/8/8/8/p7/8/R3K3 w - - 0 1");
+  assert.equal(bindVow(hunter, "hunter").ok, true);
+  assert.equal(hunter.ce.w, 0);
+  assert.equal(movePiece(hunter, "a1", "a3").ok, true);
+  assert.equal(hunter.ce.w, 7);
+  assert.equal(hunter.activeVow, null);
+
+  const hunterTechnique = createGame();
+  const gojo = sorcerers.find((item) => item.id === "gojo");
+  hunterTechnique.roster.w = [gojo];
+  hunterTechnique.used.w.push(gojo.id);
+  hunterTechnique.hosts.e2 = { id: gojo.id, color: "w" };
+  hunterTechnique.ce.w = 6;
+  hunterTechnique.chess.load("4k3/8/8/8/8/4p3/4R3/4K3 w - - 0 1");
+  assert.equal(bindVow(hunterTechnique, "hunter").ok, true);
+  const techniqueCapture = useSpecialMove(hunterTechnique, "e2", "gojo-hollow-purple", "e3");
+  assert.equal(techniqueCapture.ok, true);
+  assert.equal(hunterTechnique.ce.w, 3);
+  assert.equal(hunterTechnique.activeVow, null);
 });

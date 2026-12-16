@@ -27,14 +27,15 @@ npm run build
 - `src/matchHistory.js` — validated local archive for the latest 50 completed matches
 - `src/localProfiles.js` — browser-local player profiles, lifetime stats, achievements, and roster mastery
 - `src/data/sorcerers.json` — all 26 roster characters, costs, optional domains, and special-move metadata
-- `src/data/specialMoveEffects.json` — visual animation designs keyed by each move's `splMoveKey` (configuration only; not yet executed)
+- `src/data/specialMoveEffects.json` — visual animation designs keyed by each move's `splMoveKey`, executed by the optional cinematic renderer
 - `src/data/cursedTools.json` — cursed-tool IDs, descriptions, intended effects, and artwork paths
 - `src/assets/sorcerers-crests/` — per-character SVG crests tinted from each roster entry's color
 - `src/assets/sorcerer-faces/96px/` and `src/assets/sorcerer-faces/full/` — compact and full-size portraits for roster and character-introduction UI
 - `src/assets/jujutsu-mascots/` — transparent full-body character art and a manifest matching all 26 roster entries
 - `src/assets/cursed-tools/` — cursed-tool illustrations referenced by `src/data/cursedTools.json`
-- `src/assets/chess_set.glb` — supplied 3D chess-set model; attribution: “Chess Set” by MSEECS 298, [Sketchfab](https://sketchfab.com/3d-models/chess-set-7f595dbb58cb409bbb893ad36a00381f), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
-- `src/assets/chess_pieces.glb` — prepared piece-only candidate with named light/dark meshes; generated from the source model, arranged for preview, not yet integrated into gameplay
+- `src/assets/chess_set.glb` — supplied 3D chess-set model, “Chess Set” by MSEECS 298 on [Sketchfab](https://sketchfab.com/3d-models/chess-set-7f595dbb58cb409bbb893ad36a00381f), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- `src/assets/chess_pieces.glb` — prepared piece-only model with named light/dark meshes, used in optional cinematic scenes; modified by splitting pawns, recentering, and scaling
+- `src/cinematic3d.js` — lazy-loaded Three.js renderer for optional summon, domain, technique, recovery, and victory scenes
 - `Docs/chess_set.glb — Asset Report & 3D Integration Plan (Chess × JJK).md` — model inspection, preparation, performance, and optional cinematic integration plan
 - `src/chessPieces.js` — individually shaped outline/solid SVG chess pieces for the board
 - `tests/` — focused game-rule tests
@@ -54,10 +55,11 @@ This prototype reconciles the initial README and HTML concepts as follows:
 - The game opens with a CSS-led landing page, a player/roster setup, a pre-match introduction, and a private turn-handoff screen between moves. The single Jujutsu High arena keeps normal gameplay on the 2D board. Full-body mascot art is an optional presentation setting.
 - The match HUD shows each player's turn and cursed energy, captured material, character roster and domain/special-move reference, recent actions, and SAN move history. Selecting a piece highlights its legal moves and captures; check is emphasized on the board and during handoff.
 - Captures are shown on the next player's private handoff screen. An optional **Confirm captures** setting adds a confirmation step before a capture; it is off by default. Checkmate and chess-detected draws open a results screen with per-player moves, captures, summons, remaining CE, and a rematch option.
-- Characters may have no domain, one domain, and zero or more special moves. A domain, when present, activates its configured effect in the 3×3 area around its host. Effects cannot remove a king or leave the caster's king in check. A domain's highlighted area remains visible through the opponent's next move.
-- Yuki Tsukumo's gravity domain is listed in the roster but its gameplay effect is not implemented yet; summoning her does not remove or freeze pieces.
-- Special moves and their keyed visual-effect designs are data only in this MVP; they are not yet playable or animated actions. Roster cards provide character technique/domain references, not usable special-move actions.
-- Sorcerer costs and domain concepts are drawn from the playable HTML reference; the simpler README CE economy is used for this MVP. Capturing a hosted piece awards the usual capture CE only.
-- The client currently includes a prototype subset of the full concept. Hidden weapons, sorcerer X-factor capture rewards, signature moves, Reverse Cursed Technique, Binding Vows, AI opponents, and saving/resuming an in-progress match are not implemented yet.
+- Characters may have no domain, one domain, and zero or more special moves. Domains activate on summoning in the 3×3 area around their host; supported effects include freeze, gravity, and selective piece removal. Effects cannot remove a king or leave the caster's king in check.
+- Hosted sorcerers can use their rostered special moves by paying the listed CE cost. Each move can be used once per match; one special move may be used on a turn. Effects include strikes, area effects, displacement, swaps, protection, focus, and transfiguration. Targets exclude kings and board-changing effects preserve the caster's king safety. Special-move captures are tracked but do not grant the standard chess-capture CE.
+- Reverse Cursed Technique is offered to the player whose piece was captured. Once per match, they may spend 5 CE to return that non-king piece to a safe, empty home-rank square; a captured host returns with it.
+- Binding Vows are optional turn actions: Oath of Restraint costs 2 CE, seals summoning and special moves for the turn, and grants 4 CE; Oath of the Hunter costs 3 CE and adds 3 CE to the next chess or technique capture that turn.
+- Optional WebGL scenes use the prepared local chess-piece model for summons, domains, special moves, recovery, and wins. WebGL can be disabled or skipped; regular chess always remains on the 2D board. The field guide credits the source model and notes modifications.
+- Sorcerer costs and domain concepts are drawn from the playable HTML reference; the simpler CE economy described above is used. Hidden cursed weapons, sorcerer X-factor capture rewards, AI opponents, and saving/resuming an in-progress match are not implemented.
 
 The UI/data and code in this repository define the current implementation; the external HTML files are design and behavior references only.

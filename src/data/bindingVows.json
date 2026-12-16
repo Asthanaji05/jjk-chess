@@ -1,0 +1,18 @@
+[
+  {
+    "id": "restraint",
+    "name": "Oath of Restraint",
+    "cost": 2,
+    "effect": "restraint",
+    "gainCe": 4,
+    "description": "Give up summoning and special moves this turn to gain 4 CE."
+  },
+  {
+    "id": "hunter",
+    "name": "Oath of the Hunter",
+    "cost": 3,
+    "effect": "capture-bonus",
+    "bonusCe": 3,
+    "description": "Your next capture this turn gains 3 additional CE."
+  }
+]

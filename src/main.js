@@ -1,4 +1,17 @@
-import { createGame, legalMoves, movePiece, randomSorcererRoster, summonSorcerer } from "./game.js";
+import {
+  RCT_COST,
+  bindVow,
+  createGame,
+  declineReverseCursedTechnique,
+  legalMoves,
+  movePiece,
+  randomSorcererRoster,
+  reverseCursedTechniqueTargets,
+  specialMoveTargets,
+  summonSorcerer,
+  useReverseCursedTechnique,
+  useSpecialMove,
+} from "./game.js";
 import { renderChessPiece } from "./chessPieces.js";
 import { MATCH_HISTORY_LIMIT, readMatchHistory, saveMatchRecord } from "./matchHistory.js";
 import {
@@ -9,6 +22,7 @@ import {
   updateProfilesForMatch,
 } from "./localProfiles.js";
 import sorcerers from "./data/sorcerers.json";
+import bindingVows from "./data/bindingVows.json";
 import "./style.css";
 
 const sorcererIcons = import.meta.glob("./assets/sorcerers-crests/*.svg", {
@@ -57,8 +71,17 @@ let setup = {
   activeColor: "w",
   previewId: sorcerers[0].id,
 };
-let settings = { showMascots: false, reduceMotion: false, confirmCaptures: false };
+let settings = {
+  showMascots: false,
+  reduceMotion: false,
+  confirmCaptures: false,
+  showCinematics: true,
+  cinematicQuality: "balanced",
+};
 let auxiliaryReturnScreen = "landing";
+let activeCinematic = null;
+let stopCinematic = null;
+let cinematicSequence = 0;
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (character) => ({
@@ -194,7 +217,7 @@ function selectedMoves() {
   return game.selected ? legalMoves(game, game.selected).map((move) => move.to) : [];
 }
 
-function renderSquare(square, piece, row, file, destinations) {
+function renderSquare(square, piece, row, file, destinations, specialTargets = []) {
   const host = game.hosts[square];
   const zone = game.zones.find((item) => {
     const df = Math.abs(item.center.charCodeAt(0) - square.charCodeAt(0));
@@ -203,16 +226,19 @@ function renderSquare(square, piece, row, file, destinations) {
   });
   const isSelected = game.selected === square;
   const hasMove = destinations.includes(square);
+  const isSpecialTarget = specialTargets.includes(square);
   const isFrozen = Boolean(game.frozen[square] && game.frozen[square].color === currentColor());
   const isCheckedKing = piece?.type === "k" && piece.color === currentColor() && game.chess.isCheck();
   const light = (row + file) % 2 === 0;
   const classes = ["square", light ? "light" : "dark"];
   if (isSelected) classes.push("selected");
   if (hasMove) classes.push(piece ? "capture-hint" : "move-hint");
+  if (isSpecialTarget) classes.push("technique-target");
+  if (game.selectedSpecialMove?.firstTarget === square) classes.push("technique-first-target");
   if (zone) classes.push("domain-square");
   if (isFrozen) classes.push("frozen");
   if (isCheckedKing) classes.push("king-in-check");
-  const squareLabel = `${square}${piece ? `, ${piece.color === "w" ? "white" : "black"} ${PIECE_NAMES[piece.type]}` : ""}${host ? ", sorcerer hosted" : ""}${isSelected ? ", selected" : ""}${hasMove ? piece ? ", legal capture destination" : ", legal move destination" : ""}${isFrozen ? ", frozen" : ""}${isCheckedKing ? ", in check" : ""}`;
+  const squareLabel = `${square}${piece ? `, ${piece.color === "w" ? "white" : "black"} ${PIECE_NAMES[piece.type]}` : ""}${host ? ", sorcerer hosted" : ""}${isSelected ? ", selected" : ""}${hasMove ? piece ? ", legal capture destination" : ", legal move destination" : ""}${isSpecialTarget ? ", special technique target" : ""}${isFrozen ? ", frozen" : ""}${isCheckedKing ? ", in check" : ""}`;
   const isTabStop = game.selected ? isSelected : square === (currentColor() === "w" ? "e2" : "e7");
 
   const pieceContent = piece ? renderChessPiece(piece.type, piece.color) : "";
@@ -230,9 +256,13 @@ function renderSquare(square, piece, row, file, destinations) {
 function renderBoard() {
   const board = game.chess.board();
   const destinations = selectedMoves();
+  const selectedAbility = game.selectedSpecialMove;
+  const targets = selectedAbility
+    ? specialMoveTargets(game, selectedAbility.hostSquare, selectedAbility.key, selectedAbility.firstTarget)
+    : [];
   return board.map((rank, row) => rank.map((piece, file) => {
     const square = `${String.fromCharCode(97 + file)}${8 - row}`;
-    return renderSquare(square, piece, row, file, destinations);
+    return renderSquare(square, piece, row, file, destinations, targets);
   }).join("")).join("");
 }
 
@@ -253,6 +283,56 @@ function renderRoster() {
       <span class="card-state">${label}</span>
     </button>`;
   }).join("");
+}
+
+function renderSpecialMoveControls() {
+  const color = currentColor();
+  const hosted = Object.entries(game.hosts)
+    .filter(([, host]) => host.color === color)
+    .map(([square, host]) => ({ square, sorcerer: sorcererById.get(host.id) }))
+    .filter(({ sorcerer }) => sorcerer?.specialMoves.length);
+  if (!hosted.length) {
+    return `<section class="special-moves-section"><div class="section-heading"><div><p class="eyebrow">HOSTED TECHNIQUES</p><h2>Special moves</h2></div></div><p class="section-description">Summon a sorcerer to unlock their techniques.</p></section>`;
+  }
+  const hostControls = hosted.map(({ square, sorcerer }) => `
+    <div class="special-host-group">
+      <p><span class="sorcerer-avatar" style="--sorcerer-color:${sorcerer.color}">${renderCrest(sorcerer.id)}</span>
+        <span><strong>${escapeHtml(sorcerer.name)}</strong><small>HOST · ${square.toUpperCase()}</small></span></p>
+      <div class="special-move-list">${sorcerer.specialMoves.map((move) => {
+        const used = game.usedSpecialMoves[color].includes(move.splMoveKey);
+        const active = game.selectedSpecialMove?.key === move.splMoveKey
+          && game.selectedSpecialMove.hostSquare === square;
+        const noTargets = !specialMoveTargets(game, square, move.splMoveKey).length;
+        const disabled = used || game.ce[color] < move.cost || game.actionsSealed
+          || game.specialMoveUsedThisTurn || noTargets;
+        return `<button class="special-move-button ${active ? "is-active" : ""}" type="button"
+          data-special-move="${escapeHtml(move.splMoveKey)}" data-host-square="${square}"
+          aria-pressed="${active}" title="${escapeHtml(move.description)}" ${disabled ? "disabled" : ""}>
+          <span>${escapeHtml(move.name)}</span><b>${used ? "USED" : `${move.cost} CE`}</b>
+        </button>`;
+      }).join("")}</div>
+    </div>`).join("");
+  return `<section class="special-moves-section">
+    <div class="section-heading"><div><p class="eyebrow">HOSTED TECHNIQUES</p><h2>Special moves</h2></div><span class="roster-count">${game.specialMoveUsedThisTurn ? "1/1" : "0/1"}</span></div>
+    <p class="section-description">Choose a technique, then select its highlighted target. Each move can be used once per match.</p>
+    ${hostControls}
+    ${game.selectedSpecialMove ? `<p class="technique-hint" role="status">Select a highlighted square${game.selectedSpecialMove.firstTarget ? " to complete the swap" : ""}. <button type="button" data-action="cancel-special">Cancel</button></p>` : ""}
+  </section>`;
+}
+
+function renderBindingVows() {
+  const color = currentColor();
+  return `<section class="binding-vows-section">
+    <div class="section-heading"><div><p class="eyebrow">MAKE A SACRIFICE</p><h2>Binding Vows</h2></div><span class="roster-count">${game.vowUsedThisTurn ? "BOUND" : "OPTIONAL"}</span></div>
+    <p class="section-description">A vow can only be chosen once per turn; its consequence lasts through your next chess move.</p>
+    <div class="binding-vow-list">${bindingVows.map((vow) => {
+      const restraintBlocked = vow.effect === "restraint" && (game.summonedThisTurn || game.specialMoveUsedThisTurn);
+      const disabled = game.vowUsedThisTurn || game.actionsSealed || restraintBlocked || game.ce[color] < vow.cost;
+      return `<button class="binding-vow-button" type="button" data-vow-id="${vow.id}" title="${escapeHtml(vow.description)}" ${disabled ? "disabled" : ""}>
+        <span><strong>${escapeHtml(vow.name)}</strong><small>${escapeHtml(vow.description)}</small></span><b>${vow.cost} CE</b>
+      </button>`;
+    }).join("")}</div>
+  </section>`;
 }
 
 function renderEnergy(color, label) {
@@ -372,7 +452,7 @@ function renderMatch(focusSquare = null) {
             <button type="button" data-action="clear-selection">Clear</button>
           </div>` : ""}
           ${game.selectedSorcerer ? `<div class="action-hint"><span class="hint-spark">✦</span>${selectedHint}<button type="button" data-action="cancel-summon">Cancel</button></div>` : ""}
-          ${activeSorcerer && activeZone ? `<div class="active-domain" style="--sorcerer-color:${activeSorcerer.color}"><span class="domain-icon">✧</span><span><b>${activeSorcerer.domain}</b><small>DOMAIN ACTIVE · 3×3 zone</small></span><i></i></div>` : ""}
+          ${activeSorcerer && activeZone ? `<div class="active-domain" style="--sorcerer-color:${activeSorcerer.color}"><span class="domain-icon">✧</span><span><b>${escapeHtml(activeSorcerer.domain.name)}</b><small>DOMAIN ACTIVE · 3×3 zone</small></span><i></i></div>` : ""}
         </section>
 
         <aside class="side-panel">
@@ -383,8 +463,10 @@ function renderMatch(focusSquare = null) {
           </section>
           <section class="ability-note">
             <span class="note-icon">✦</span>
-            <div><strong>${activeSorcerer?.domain ? "DOMAIN EXPANSION" : "SPECIAL MOVES"}</strong><p>${activeSorcerer?.domain ? activeSorcerer.domain.description : activeSorcerer ? "This character has no domain expansion in the current rules." : "Summoning activates a domain in the 3×3 area around its host. Special moves are documented in the roster data."}</p></div>
+            <div><strong>${activeSorcerer?.domain ? "DOMAIN EXPANSION" : "CURSED TECHNIQUES"}</strong><p>${activeSorcerer?.domain ? activeSorcerer.domain.description : activeSorcerer ? "This character has no domain expansion. Their hosted special moves remain available." : "Summoning activates a domain in the 3×3 area around its host and unlocks its special moves."}</p></div>
           </section>
+          ${renderSpecialMoveControls()}
+          ${renderBindingVows()}
           <section class="match-log">
             <div class="section-heading"><div><p class="eyebrow">MATCH FEED</p><h2>Recent actions</h2></div><span class="live-label"><i></i> LIVE</span></div>
             <ol>${game.log.map((entry, index) => `<li class="${index === 0 ? "latest" : ""}"><span class="log-index">${String(game.log.length - index).padStart(2, "0")}</span><span>${entry}</span></li>`).join("")}</ol>
@@ -560,15 +642,16 @@ function renderHowToPlay() {
     <main class="content-panel">
       <p class="eyebrow">THE RULES OF ENGAGEMENT</p>
       <h1>How to play</h1>
-      <p class="content-lede">Classic chess, with cursed energy and sorcerer domains layered on top.</p>
+      <p class="content-lede">Classic chess, with cursed energy, sorcerer techniques, and domains layered on top.</p>
       <div class="guide-grid">
         <article class="guide-card"><span>01</span><h2>Choose your side</h2><p>Each player picks eight characters from the roster. You may share characters. White moves first.</p></article>
         <article class="guide-card"><span>02</span><h2>Play chess</h2><p>Select a piece, then a highlighted square. Dots are moves; rings are captures. Standard chess rules and checkmate apply.</p></article>
         <article class="guide-card"><span>03</span><h2>Build cursed energy</h2><p>Gain 1 CE for a move and 3 extra CE for a capture. Spend the listed cost to summon a sorcerer onto a non-king piece.</p></article>
-        <article class="guide-card"><span>04</span><h2>Expand a domain</h2><p>A summon can activate its domain around the host. Domain effects cannot remove a king or leave their caster in check.</p></article>
-        <article class="guide-card"><span>05</span><h2>Pass the device</h2><p>After each move, hand the device to the other player. Checkmate wins; supported chess draw conditions end the game.</p></article>
+        <article class="guide-card"><span>04</span><h2>Use techniques</h2><p>A hosted sorcerer can use each listed special move once per match. A summon can also activate its domain around the host.</p></article>
+        <article class="guide-card"><span>05</span><h2>Choose your vow</h2><p>Binding Vows trade CE for a turn-long benefit. After a capture, the next player may spend 5 CE on one safe piece recovery.</p></article>
         <article class="guide-card"><span>06</span><h2>Keep it local</h2><p>There are no accounts or online matches. Names and rosters only set up this browser-based hot-seat game.</p></article>
       </div>
+      <p class="asset-credit">Optional 3D scenes use “Chess Set” by MSEECS 298, <a href="https://sketchfab.com/3d-models/chess-set-7f595dbb58cb409bbb893ad36a00381f" target="_blank" rel="noreferrer">Sketchfab</a>, under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Modified: pieces split, recentered, and scaled into a piece-only model.</p>
       <button class="button button-primary content-cta" type="button" data-action="begin-setup">Set up a match</button>
     </main>
   </div>`;
@@ -592,6 +675,16 @@ function renderSettings() {
       <label class="setting-row">
         <span><strong>Confirm captures</strong><small>Ask before moving onto a capture square. Off by default to keep moves quick.</small></span>
         <input type="checkbox" data-setting="confirmCaptures" ${settings.confirmCaptures ? "checked" : ""}>
+      </label>
+      <label class="setting-row">
+        <span><strong>WebGL cinematic reveals</strong><small>Show optional 3D summon, domain, technique, recovery, and victory scenes. Normal chess remains on the 2D board.</small></span>
+        <input type="checkbox" data-setting="showCinematics" ${settings.showCinematics ? "checked" : ""}>
+      </label>
+      <label class="setting-row">
+        <span><strong>Cinematic quality</strong><small>Lower quality reduces pixel density and particle counts on slower devices.</small></span>
+        <select data-setting="cinematicQuality" aria-label="Cinematic graphics quality">
+          ${[["low", "Low"], ["balanced", "Balanced"], ["high", "High"]].map(([value, label]) => `<option value="${value}" ${settings.cinematicQuality === value ? "selected" : ""}>${label}</option>`).join("")}
+        </select>
       </label>
       <div class="setting-row arena-setting">
         <span><strong>Battlefield</strong><small>The current single arena and board style.</small></span>
@@ -740,8 +833,15 @@ function renderHandoff() {
   const featured = setup.rosters[handoffColor][0];
   const sideName = handoffColor === "w" ? "WHITE" : "BLACK";
   const inCheck = game.chess.isCheck();
+  const isRecoveryTurn = game.lastCapture?.capturedColor === handoffColor;
+  const recoverySquares = isRecoveryTurn ? reverseCursedTechniqueTargets(game, handoffColor) : [];
+  const recoveryUnavailable = game.rctUsed[handoffColor]
+    ? "Reverse Cursed Technique has already been used this match."
+    : game.ce[handoffColor] < RCT_COST
+      ? `You need ${RCT_COST} CE to recover a piece.`
+      : "No safe, empty home square is available for that piece.";
   const captureNotice = captureFeedback
-    ? `<div class="handoff-capture" role="status"><span>CAPTURE</span><strong>${escapeHtml(setupName(captureFeedback.capturedBy))} captured a ${captureFeedback.capturedPiece.color === "w" ? "white" : "black"} ${PIECE_NAMES[captureFeedback.capturedPiece.type]}.</strong></div>`
+    ? `<div class="handoff-capture" role="status"><span>${captureFeedback.rctMessage ? "RECOVERY" : "CAPTURE"}</span><strong>${escapeHtml(captureFeedback.rctMessage || `${setupName(captureFeedback.capturedBy)} captured a ${captureFeedback.capturedPiece.color === "w" ? "white" : "black"} ${PIECE_NAMES[captureFeedback.capturedPiece.type]}.`)}</strong></div>`
     : "";
   app.innerHTML = `<div class="entry-shell handoff-screen">
     <header class="entry-header"><span class="entry-brand"><span class="brand-mark">呪</span><strong>CURSED CLASH</strong></span>
@@ -753,6 +853,15 @@ function renderHandoff() {
       <h1>Pass the device to<br><em>${escapeHtml(name)}</em></h1>
       <p class="content-lede">Ready when you are. The board stays hidden until you take over.</p>
       ${captureNotice}
+      ${isRecoveryTurn && !captureFeedback?.rctMessage ? `<section class="rct-offer" aria-label="Reverse Cursed Technique">
+        <p class="eyebrow">REVERSE CURSED TECHNIQUE</p>
+        <h2>Restore your captured ${PIECE_NAMES[game.lastCapture.piece.type]}?</h2>
+        ${recoverySquares.length ? `<p>Spend ${RCT_COST} CE to return it to an empty home square. You can use this once per match.</p>
+          <label>Recovery square <select data-rct-square>${recoverySquares.map((square) => `<option value="${square}">${square.toUpperCase()}</option>`).join("")}</select></label>
+          <div class="rct-actions"><button class="button button-primary" type="button" data-action="use-rct">Restore piece · ${RCT_COST} CE</button>
+            <button class="button" type="button" data-action="decline-rct">Decline</button></div>`
+          : `<p>${recoveryUnavailable} Your turn can continue normally.</p>`}
+      </section>` : ""}
       <button class="button button-primary handoff-ready" type="button" data-action="ready-turn">I'm ready <span aria-hidden="true">→</span></button>
       <span class="handoff-caption">FEATURED SORCERER · ${escapeHtml(featured.name.toUpperCase())}</span>
     </main>
@@ -801,6 +910,86 @@ function renderResults() {
   </div>`;
 }
 
+function cinematicCopy(event) {
+  if (event.kind === "victory") {
+    const winner = event.winnerColor ? setupName(event.winnerColor) : "The battlefield";
+    return { title: event.winnerColor ? `${winner} wins` : "Match complete", label: "FINAL MOMENT", detail: "Checkmate on the 2D board." };
+  }
+  if (event.kind === "rct") return { title: "Reverse Cursed Technique", label: "REGENERATION", detail: `A piece returns on ${event.to?.toUpperCase() || "the board"}.` };
+  if (event.kind === "special-move") {
+    const move = sorcerers.flatMap((item) => item.specialMoves).find((item) => item.splMoveKey === event.key);
+    return { title: move?.name || "Cursed Technique", label: "SPECIAL MOVE", detail: move?.description || "A technique strikes the battlefield." };
+  }
+  const sorcerer = sorcererById.get(event.sorcererId);
+  return event.kind === "domain"
+    ? { title: sorcerer?.domain?.name || "Domain Expansion", label: "DOMAIN EXPANSION", detail: `${sorcerer?.name || "A sorcerer"} shapes the battlefield.` }
+    : { title: `${sorcerer?.name || "Sorcerer"} summoned`, label: "CURSED ENERGY", detail: "A new presence joins the host piece." };
+}
+
+function showCinematicError(id, error) {
+  if (activeCinematic?.id !== id) return;
+  console.error("WebGL cinematic could not be rendered.", error);
+  const message = app.querySelector(".cinematic-error");
+  if (message) {
+    message.hidden = false;
+    message.textContent = "The 3D scene is unavailable in this browser. The match continues on the 2D board.";
+  }
+}
+
+function closeCinematic(id = activeCinematic?.id) {
+  if (!activeCinematic || activeCinematic.id !== id) return;
+  const stop = stopCinematic;
+  stopCinematic = null;
+  activeCinematic = null;
+  stop?.();
+  app.querySelector(".cinematic-overlay")?.remove();
+}
+
+function renderCinematicOverlay() {
+  if (!activeCinematic || app.querySelector(".cinematic-overlay")) return;
+  const { id, event, position, quality } = activeCinematic;
+  const copy = cinematicCopy(event);
+  app.insertAdjacentHTML("beforeend", `<section class="cinematic-overlay" role="dialog" aria-modal="true" aria-labelledby="cinematic-title">
+    <canvas class="cinematic-canvas" aria-label="Three-dimensional chess scene"></canvas>
+    <div class="cinematic-caption">
+      <p class="eyebrow">${escapeHtml(copy.label)}</p>
+      <h2 id="cinematic-title">${escapeHtml(copy.title)}</h2>
+      <p>${escapeHtml(copy.detail)}</p>
+      <p class="cinematic-error" role="alert" hidden></p>
+      <button class="button button-primary" type="button" data-action="skip-cinematic">Continue</button>
+      <small>OPTIONAL WEBGL PRESENTATION · NORMAL PLAY REMAINS 2D</small>
+    </div>
+  </section>`);
+  app.querySelector("[data-action='skip-cinematic']")?.focus({ preventScroll: true });
+
+  import("./cinematic3d.js").then(({ createCinematic }) => {
+    if (activeCinematic?.id !== id) return;
+    const canvas = app.querySelector(".cinematic-canvas");
+    if (!canvas) return;
+    const player = createCinematic(canvas, position, event, quality);
+    stopCinematic = player.stop;
+    player.finished.then(() => closeCinematic(id)).catch((error) => showCinematicError(id, error));
+  }).catch((error) => showCinematicError(id, error));
+}
+
+function showCinematic(event) {
+  if (!event || !settings.showCinematics || settings.reduceMotion) {
+    render();
+    return;
+  }
+  activeCinematic = {
+    id: ++cinematicSequence,
+    event,
+    quality: settings.cinematicQuality,
+    position: {
+      board: game.chess.board(),
+      hosts: Object.fromEntries(Object.entries(game.hosts).map(([square, host]) => [square, { ...host }])),
+      zones: game.zones.map((zone) => ({ ...zone })),
+    },
+  };
+  render();
+}
+
 function render(focusSquare = null) {
   app.classList.toggle("reduce-motion", settings.reduceMotion);
   if (screen === "match") {
@@ -822,14 +1011,58 @@ function render(focusSquare = null) {
   } else {
     renderLanding();
   }
+  if (activeCinematic) renderCinematicOverlay();
+}
+
+function handleSpecialMoveTarget(square) {
+  const selected = game.selectedSpecialMove;
+  if (!selected) return;
+  const sorcerer = game.roster[currentColor()].find((item) => item.id === game.hosts[selected.hostSquare]?.id);
+  const move = sorcerer?.specialMoves.find((item) => item.splMoveKey === selected.key);
+  if (!move) {
+    game.selectedSpecialMove = null;
+    game.message = "That hosted special move is no longer available.";
+    render();
+    return;
+  }
+
+  if (move.effect === "swap" && !selected.firstTarget) {
+    if (!specialMoveTargets(game, selected.hostSquare, selected.key).includes(square)) {
+      game.message = "Choose one of your non-king pieces to swap.";
+      render(square);
+      return;
+    }
+    selected.firstTarget = square;
+    game.message = `Choose a second friendly non-king piece to swap with ${square}.`;
+    render(square);
+    return;
+  }
+
+  const result = move.effect === "swap"
+    ? useSpecialMove(game, selected.hostSquare, selected.key, selected.firstTarget, square)
+    : useSpecialMove(game, selected.hostSquare, selected.key, square);
+  if (!result.ok) {
+    game.message = result.message;
+    render(square);
+    return;
+  }
+  showCinematic(result.cinematic);
 }
 
 function handleSquare(square) {
   if (game.chess.isGameOver()) return;
+  if (game.selectedSpecialMove) {
+    handleSpecialMoveTarget(square);
+    return;
+  }
   if (game.selectedSorcerer) {
     const result = summonSorcerer(game, game.selectedSorcerer, square);
-    if (!result.ok) game.message = result.message;
-    render(square);
+    if (!result.ok) {
+      game.message = result.message;
+      render(square);
+    } else {
+      showCinematic(result.cinematic);
+    }
     return;
   }
   const candidate = game.selected
@@ -873,7 +1106,14 @@ function attemptMove(from, to, promotion) {
     ? { capturedBy: result.move.color, capturedPiece: result.capturedPiece }
     : null;
   showNextPlayerHandoff();
-  render();
+  if (screen === "results") {
+    const winnerColor = game.chess.isCheckmate()
+      ? game.chess.turn() === "w" ? "b" : "w"
+      : null;
+    showCinematic({ kind: "victory", winnerColor });
+  } else {
+    render();
+  }
 }
 
 function buildMatchRecord() {
@@ -950,6 +1190,31 @@ app.addEventListener("click", (event) => {
     return;
   }
 
+  const specialMove = event.target.closest("[data-special-move]");
+  if (specialMove && !specialMove.disabled) {
+    const key = specialMove.dataset.specialMove;
+    const hostSquare = specialMove.dataset.hostSquare;
+    if (game.selectedSpecialMove?.key === key && game.selectedSpecialMove.hostSquare === hostSquare) {
+      game.selectedSpecialMove = null;
+      game.message = `${currentColor() === "w" ? "White" : "Black"} to move`;
+    } else {
+      game.selected = null;
+      game.selectedSorcerer = null;
+      game.selectedSpecialMove = { key, hostSquare, firstTarget: null };
+      game.message = "Select a highlighted square to use the special move.";
+    }
+    render();
+    return;
+  }
+
+  const vow = event.target.closest("[data-vow-id]");
+  if (vow && !vow.disabled) {
+    const result = bindVow(game, vow.dataset.vowId);
+    game.message = result.message;
+    render();
+    return;
+  }
+
   const setupCharacter = event.target.closest("[data-setup-sorcerer]");
   if (setupCharacter && !setupCharacter.disabled) {
     const roster = setup.rosters[setup.activeColor];
@@ -1013,6 +1278,7 @@ app.addEventListener("click", (event) => {
     screen = "handoff";
     render();
   } else if (action === "ready-turn") {
+    declineReverseCursedTechnique(game, handoffColor);
     captureFeedback = null;
     screen = "match";
     render();
@@ -1085,6 +1351,25 @@ app.addEventListener("click", (event) => {
     game.selectedSorcerer = null;
     game.message = "Summon cancelled. Select a piece to see its legal moves.";
     render();
+  } else if (action === "cancel-special") {
+    game.selectedSpecialMove = null;
+    game.message = `${currentColor() === "w" ? "White" : "Black"} to move`;
+    render();
+  } else if (action === "use-rct") {
+    const square = app.querySelector("[data-rct-square]")?.value;
+    const result = useReverseCursedTechnique(game, handoffColor, square);
+    if (!result.ok) {
+      game.message = result.message;
+      render();
+    } else {
+      captureFeedback = { rctMessage: game.message };
+      showCinematic(result.cinematic);
+    }
+  } else if (action === "decline-rct") {
+    declineReverseCursedTechnique(game, handoffColor);
+    render();
+  } else if (action === "skip-cinematic") {
+    closeCinematic();
   }
 });
 
@@ -1096,12 +1381,19 @@ app.addEventListener("input", (event) => {
   }
 
   const setting = event.target.closest("[data-setting]");
-  if (!setting) return;
+  if (!setting || setting.type !== "checkbox") return;
   settings[setting.dataset.setting] = setting.checked;
   render();
 });
 
 app.addEventListener("change", (event) => {
+  const setting = event.target.closest("select[data-setting]");
+  if (setting) {
+    settings[setting.dataset.setting] = setting.value;
+    render();
+    return;
+  }
+
   const profileSelect = event.target.closest("[data-profile-select]");
   if (profileSelect) {
     const color = profileSelect.dataset.profileSelect;

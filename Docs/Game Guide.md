@@ -10,6 +10,8 @@ This guide describes the rules and controls currently implemented in this reposi
 - The game uses standard chess movement and check rules, with chess legality handled by `chess.js`.
 - Each player starts with 0 Cursed Energy (CE), earns CE by moving, and can spend it to summon sorcerers.
 - Summoning is optional and does not replace the player's chess move.
+- Summoned sorcerers can use their rostered special moves; Binding Vows and Reverse Cursed Technique add optional turn actions.
+- Summon, domain, technique, recovery, and victory scenes can use optional WebGL cinematics. Normal chess remains on the 2D board.
 - Captures, the move history, recent actions, cursed energy, and character references are visible in the match HUD.
 - Checkmate wins. Chess-detected draw positions end in a results screen with match statistics and a rematch option.
 - The landing page's **Match history** contains up to 50 completed games and their saved stats.
@@ -25,7 +27,7 @@ This guide describes the rules and controls currently implemented in this reposi
 7. When the game ends, review each player's moves, captures, summons, and remaining CE. If a local profile was selected, its lifetime stats, achievements, and roster-use counts are updated. Choose **Rematch** to play with the same rosters, or **Edit rosters** to change them.
 8. Open **Match history** from the landing page to review the 50 most recent completed games, including player stats and chess notation.
 9. Click **New match** to return to setup. Player names and rosters remain available to edit.
-10. Open **How to Play** from the landing page for the quick rules guide. **Settings** can switch between face portraits and optional full-body mascot art, reduce motion, or enable capture confirmation.
+10. Open **How to Play** from the landing page for the quick rules guide and 3D model credit. **Settings** can switch between face portraits and optional full-body mascot art, reduce motion, enable capture confirmation, disable cinematics, or lower their quality.
 
 The single Jujutsu High arena uses the existing 2D board. The board supports clicking/tapping and keyboard navigation: focus a square, then use the arrow keys to move focus and Enter/Space to select. Drag-and-drop is not implemented.
 
@@ -57,7 +59,7 @@ Achievements are awarded automatically for a first completed match, first win, f
 
 ## Sorcerers and summoning
 
-Each player selects **8 distinct sorcerers** from the 26-character roster before a match, or can randomize their selection. The two selections are independent, so a character may appear in both players' rosters. The match roster shows domain or special-move references, but special moves are not playable. Character portraits and optional full-body mascot art are presentation only; they do not assign player identity or change gameplay.
+Each player selects **8 distinct sorcerers** from the 26-character roster before a match, or can randomize their selection. The two selections are independent, so a character may appear in both players' rosters. Character portraits and optional full-body mascot art are presentation only; they do not assign player identity or change gameplay.
 
 A summon:
 
@@ -69,25 +71,46 @@ A summon:
 
 After summoning, make a chess move to pass the turn. Each player’s roster shows whether a character needs more CE, is ready, or has already been summoned.
 
+## Special moves
+
+A summoned sorcerer hosted on one of your non-king pieces unlocks their listed special moves. Select a move, then choose a highlighted target. Each special move is usable once per match, and only one special move may be used on a turn. It costs the CE shown on the move and does not replace the normal chess move.
+
+Depending on the move, techniques can strike or remove enemy pieces, affect an area, freeze, push or pull a target, swap friendly pieces, protect pieces, focus a capture, or transfigure an enemy piece into a pawn. Kings cannot be targeted. Board-changing effects are rejected when they would leave the caster’s king in check. Technique captures appear in the capture tray but do not grant the ordinary +3 capture CE; a Binding Vow or Focus bonus can still apply.
+
 ## Domains
 
-Summoning a character with a supported domain activates its effect immediately in the 3×3 area around its host, excluding the host square. The highlighted zone remains visible through the opponent's next move.
+Summoning a character with a domain activates its effect immediately in the 3×3 area around its host, excluding the host square. The highlighted zone remains visible through the opponent's next move.
 
 The following domain effects are implemented:
 
 | Effect | Characters | Current behavior |
 |---|---|---|
-| Freeze | Gojo, Hakari | Freezes enemy pieces in the zone for the opponent's next turn. Frozen pieces cannot move, but still attack their usual squares. |
-| Remove one pawn | Yuta, Mahito, Megumi, Yorozu, Higuruma, Smallpox Deity | Removes one enemy pawn in the zone, if present. |
+| Freeze | Satoru Gojo, Kinji Hakari | Freezes enemy non-king pieces in the zone for their next turn. Frozen pieces cannot move, but still attack their usual squares. |
+| Gravity | Yuki Tsukumo | Freezes the strongest enemy non-king piece in the zone for its next turn. |
+| Remove one pawn | Yuta Okkotsu, Mahito, Megumi Fushiguro, Yorozu, Hiromi Higuruma, Smallpox Deity | Removes one enemy pawn in the zone, if present. |
 | Remove one pawn or knight | Sukuna, Jogo | Removes one enemy pawn or knight in the zone, if present. |
 | Remove up to two pawns | Dagon | Removes up to two enemy pawns in the zone. |
 | Remove strongest | Kenjaku | Removes the highest-value eligible enemy piece in the zone. |
-| Gravity | Yuki Tsukumo | Not implemented yet; summoning Yuki does not remove or freeze enemy pieces. |
 
-Kings are never domain targets. If a domain removal would leave its caster's king in check, that removal is blocked. The summon and CE cost still apply. A character without a domain can still be summoned and hosted, but has no active domain effect. Unsupported domain effects likewise do not alter gameplay.
+Kings are never domain targets. A domain cannot remove a piece if that would leave its caster's king in check. A guarded piece can absorb a domain effect. The summon and CE cost still apply if a domain has no eligible targets or its effect is blocked. A character without a domain can still be summoned and hosted, but has no active domain effect.
+
+## Reverse Cursed Technique
+
+After a chess capture, the next player is offered a chance to restore the piece that was captured. Recovery costs **5 CE**, can be used once per match, and returns the piece to an unoccupied, safe square on its home rank. A hosted sorcerer returns with its host piece. The offer is optional and applies only to the immediate next turn after a chess capture.
+
+## Binding Vows
+
+You may bind one vow per turn before making your chess move:
+
+- **Oath of Restraint** costs **2 CE**, grants **4 CE**, and seals summoning and special moves for the rest of the turn. Choose it before summoning or using a special move.
+- **Oath of the Hunter** costs **3 CE** and adds **3 CE** to your next chess or technique capture that turn.
+
+## Optional 3D scenes and attribution
+
+Settings can disable WebGL cinematics or lower their quality. Scenes are presentation only and can be skipped; if WebGL is unavailable, the match continues on the 2D board. Reduce Motion also skips the scenes.
+
+The prepared chess pieces are derived from “Chess Set” by MSEECS 298, [Sketchfab](https://sketchfab.com/3d-models/chess-set-7f595dbb58cb409bbb893ad36a00381f), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Modifications: pawns were split into individual meshes, and pieces were recentered and scaled into a piece-only model.
 
 ## What is not playable yet
 
-The roster lists special moves and `specialMoveEffects.json` describes their intended visuals, but special moves and their animations are not executable in the game yet. Hidden cursed tools, Reverse Cursed Technique, Binding Vows, AI opponents, and saving/resuming matches are also not implemented.
-
-Resignation, draw-offer controls, clocks, and arbiter procedures are not part of this local-game interface. In-progress match save/resume is not implemented. Use **New match** to return to setup.
+Hidden cursed weapons, sorcerer X-factor capture rewards, AI opponents, and saving/resuming in-progress matches are not implemented. Resignation, draw-offer controls, clocks, and arbiter procedures are not part of this local-game interface. Use **New match** to return to setup.
