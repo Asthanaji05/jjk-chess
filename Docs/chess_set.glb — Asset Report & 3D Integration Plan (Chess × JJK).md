@@ -2,6 +2,12 @@
 
 **Project:** Chess × JJK · **Asset:** `chess_set.glb` · **Prepared from:** direct inspection of the GLB file (geometry, nodes, materials, world-space bounds)
 
+## Preparation run
+
+A prepared candidate now exists at `src/assets/chess_pieces.glb`. It contains 12 named light/dark piece nodes, 11 unique geometries, and 23,364 unique triangles in about 1.23 MB. The pieces are centered at their bases and scaled to one unit per board square; nodes are laid out in two preview rows and still need to be placed from game state before integration. The original source asset was left unchanged.
+
+The supplied prep script needed two compatibility adjustments for this file: skip non-piece board meshes before checking for mirrored transforms, and compare duplicate meshes without assuming their vertex counts are identical.
+
 ## 1. Summary
 
 `chess_set.glb` is a clean, untextured, flat-colour 3D chess set: one board and 32 pieces (16 light, 16 dark), about 65,500 triangles in a 4.9 MB file. It is a good base for an **optional 3D board view** of the game, but it is not game-ready as delivered. Five things need fixing first:

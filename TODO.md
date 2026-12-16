@@ -32,7 +32,8 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 
 - [ ] Keep the existing 2D board as the default gameplay view and use `chess.js` as the single source of legal move state.
 - [ ] Polish 2D board selection, legal-move/capture highlights, and responsive touch interaction.
-- [ ] Prepare `src/assets/chess_set.glb` for optional cinematic use by splitting/centering piece meshes and optimizing the model.
+- [x] Prepare `src/assets/chess_set.glb` into `src/assets/chess_pieces.glb` with split, centered piece meshes and reduced geometry.
+- [ ] Integrate the prepared piece meshes into optional cinematic scenes; generated nodes are currently arranged only for preview.
 - [ ] Prototype a 3D cinematic scene for moments such as domain casts, victory, or onboarding; do not make normal gameplay depend on WebGL.
 - [ ] Add the chess-set CC BY 4.0 credit and note modifications in an in-game credits/rules surface if the model is integrated.
 

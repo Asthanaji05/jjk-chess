@@ -32,6 +32,7 @@ npm run build
 - `src/assets/jujutsu-mascots/` — transparent full-body character art and a manifest matching all 25 roster entries
 - `src/assets/cursed-tools/` — cursed-tool illustrations referenced by `src/data/cursedTools.json`
 - `src/assets/chess_set.glb` — supplied 3D chess-set model; attribution: “Chess Set” by MSEECS 298, [Sketchfab](https://sketchfab.com/3d-models/chess-set-7f595dbb58cb409bbb893ad36a00381f), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- `src/assets/chess_pieces.glb` — prepared piece-only candidate with named light/dark meshes; generated from the source model, arranged for preview, not yet integrated into gameplay
 - `Docs/chess_set.glb — Asset Report & 3D Integration Plan (Chess × JJK).md` — model inspection, preparation, performance, and optional cinematic integration plan
 - `src/chessPieces.js` — individually shaped outline/solid SVG chess pieces for the board
 - `tests/` — focused game-rule tests
