@@ -95,6 +95,7 @@ let settings = {
   cinematicQuality: "balanced",
 };
 let auxiliaryReturnScreen = "landing";
+let lastRenderedScreen = null;
 let activeCinematic = null;
 let stopCinematic = null;
 let cinematicSequence = 0;
@@ -1145,6 +1146,8 @@ function showCinematic(event) {
 
 function render(focusSquare = null) {
   app.classList.toggle("reduce-motion", settings.reduceMotion);
+  const screenChanged = screen !== lastRenderedScreen;
+  lastRenderedScreen = screen;
   if (screen === "match") {
     renderMatch(focusSquare);
   } else if (screen === "setup") {
@@ -1166,6 +1169,12 @@ function render(focusSquare = null) {
   }
   if (activeCinematic) renderCinematicOverlay();
   loadCursedToolImages();
+  if (screen === "results" && screenChanged) {
+    app.querySelector(".results-screen")?.insertAdjacentHTML("beforeend", '<div class="victory-flash" aria-hidden="true"></div>');
+  }
+  if (screenChanged && !settings.reduceMotion && !activeCinematic) {
+    app.firstElementChild?.classList.add("screen-enter");
+  }
 }
 
 function handleSpecialMoveTarget(square) {
@@ -1597,7 +1606,9 @@ app.addEventListener("input", (event) => {
   const setting = event.target.closest("[data-setting]");
   if (!setting || setting.type !== "checkbox") return;
   settings[setting.dataset.setting] = setting.checked;
-  render();
+  if (setting.dataset.setting === "reduceMotion") {
+    app.classList.toggle("reduce-motion", settings.reduceMotion);
+  }
 });
 
 app.addEventListener("change", (event) => {
