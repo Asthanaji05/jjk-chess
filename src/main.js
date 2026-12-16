@@ -10,6 +10,12 @@ const sorcererIcons = import.meta.glob("./assets/sorcerers-crests/*.svg", {
 });
 const sorcererById = new Map(sorcerers.map((sorcerer) => [sorcerer.id, sorcerer]));
 const PIECE_NAMES = { k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" };
+const PROMOTION_PIECES = [
+  { type: "q", name: "Queen" },
+  { type: "r", name: "Rook" },
+  { type: "b", name: "Bishop" },
+  { type: "n", name: "Knight" },
+];
 const app = document.querySelector("#app");
 let game = createGame();
 
@@ -44,7 +50,7 @@ function renderSquare(square, piece, row, file, destinations) {
   if (zone) classes.push("domain-square");
   if (isFrozen) classes.push("frozen");
 
-  const pieceContent = piece ? renderChessPiece(piece.type, piece.color, square) : "";
+  const pieceContent = piece ? renderChessPiece(piece.type, piece.color) : "";
   const hostContent = host
     ? `<span class="host-mark" style="--sorcerer-color:${sorcererById.get(host.id).color}">${renderCrest(host.id)}</span>`
     : "";
@@ -105,6 +111,14 @@ function render() {
     : game.selected ? "Choose a highlighted square, or select another piece." : "Select a piece to see its legal moves.";
   const activeZone = game.zones[game.zones.length - 1];
   const activeSorcerer = activeZone && sorcerers.find((item) => item.id === activeZone.id);
+  const pendingPromotion = game.pendingPromotion;
+  const promotionColor = pendingPromotion ? game.chess.get(pendingPromotion.from)?.color : null;
+  const promotionOptions = pendingPromotion
+    ? new Set(legalMoves(game, pendingPromotion.from)
+      .filter((move) => move.to === pendingPromotion.to)
+      .map((move) => move.promotion)
+      .filter(Boolean))
+    : new Set();
 
   app.innerHTML = `
     <div class="app-shell">
@@ -164,15 +178,32 @@ function render() {
       <form method="dialog"><button class="dialog-close" aria-label="Close rules">×</button></form>
       <p class="eyebrow">FIELD GUIDE</p><h2 id="rules-title">How to play</h2>
       <ul>
-        <li><b>Chess first.</b> Use standard chess moves. Click a piece, then a highlighted square. Pawns promote to queens.</li>
+        <li><b>Chess first.</b> Use standard chess moves. Click a piece, then a highlighted square. When a pawn reaches the last rank, choose a queen, rook, bishop, or knight.</li>
         <li><b>Build cursed energy.</b> Each move earns 1 CE; a capture earns 3 additional CE. The cap is 12.</li>
         <li><b>Summon a host.</b> Choose an affordable sorcerer from your roster, then select a non-king piece. Summoning costs the listed CE, does not use your move, and is limited to once per turn.</li>
         <li><b>Expand a domain.</b> A summon activates its 3×3 domain effect around the host. A domain cannot remove a king or leave its caster in check.</li>
-        <li><b>Win.</b> Checkmate the opposing king. Both players take turns on this device.</li>
+        <li><b>Win or draw.</b> Checkmate wins. Stalemate, repetition, the 50-move rule, or insufficient material can end the game in a draw. Both players take turns on this device.</li>
       </ul>
-      <p class="rules-footnote">MVP rules: no hidden weapons, signatures, Reverse Cursed Technique, or Binding Vows yet.</p>
+      <p class="rules-footnote">MVP rules: draw detections end the match automatically. No clocks, draw claims/offers, hidden weapons, playable signatures, Reverse Cursed Technique, or Binding Vows yet.</p>
       <form method="dialog"><button class="button button-primary">Got it</button></form>
-    </dialog>`;
+    </dialog>
+    ${pendingPromotion ? `<dialog class="promotion-dialog" aria-labelledby="promotion-title">
+      <p class="eyebrow">PAWN PROMOTION</p>
+      <h2 id="promotion-title">Choose a piece</h2>
+      <div class="promotion-choices">
+        ${PROMOTION_PIECES.filter(({ type }) => promotionOptions.has(type)).map(({ type, name }) => `
+          <button class="promotion-choice" type="button" data-action="promote" data-piece="${type}" aria-label="Promote to ${name.toLowerCase()}">
+            ${renderChessPiece(type, promotionColor)}
+            <span>${name}</span>
+          </button>`).join("")}
+      </div>
+      <button class="button promotion-cancel" type="button" data-action="cancel-promotion">Cancel</button>
+    </dialog>` : ""}`;
+
+  const promotionDialog = app.querySelector(".promotion-dialog");
+  promotionDialog?.addEventListener("cancel", () => {
+    game.pendingPromotion = null;
+  });
 }
 
 function handleSquare(square) {
@@ -184,7 +215,14 @@ function handleSquare(square) {
     return;
   }
   if (game.selected && selectedMoves().some((move) => move === square)) {
-    const result = movePiece(game, game.selected, square);
+    const from = game.selected;
+    const result = movePiece(game, from, square);
+    if (result.promotionRequired) {
+      game.pendingPromotion = { from, to: square };
+      render();
+      app.querySelector(".promotion-dialog").showModal();
+      return;
+    }
     if (!result.ok) game.message = result.message;
     render();
     return;
@@ -215,6 +253,15 @@ app.addEventListener("click", (event) => {
   const action = event.target.closest("[data-action]")?.dataset.action;
   if (action === "new-game") {
     game = createGame();
+    render();
+  } else if (action === "promote") {
+    const pending = game.pendingPromotion;
+    if (!pending) return;
+    const result = movePiece(game, pending.from, pending.to, event.target.closest("[data-action]").dataset.piece);
+    if (!result.ok) game.message = result.message;
+    render();
+  } else if (action === "cancel-promotion") {
+    game.pendingPromotion = null;
     render();
   } else if (action === "cancel-summon") {
     game.selectedSorcerer = null;

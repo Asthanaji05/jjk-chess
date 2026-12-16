@@ -136,6 +136,14 @@ h2 { margin: 0; font-size: 15px; font-weight: 600; }
 .dialog-close { float: right; border: 0; background: transparent; color: #aeb1c1; cursor: pointer; font-size: 24px; }
 .rules-footnote { margin: 18px 0; color: #a994ee; font-size: 10px; line-height: 1.5; }
 .button-primary { width: 100%; border-color: #a68aff80; background: #876dd3; color: white; }
+.promotion-dialog { width: min(390px, calc(100vw - 32px)); padding: 25px; border: 1px solid #a68aff66; border-radius: 14px; background: #111522; color: #ececf4; box-shadow: 0 20px 90px #000c; }
+.promotion-dialog::backdrop { background: #05060bbd; backdrop-filter: blur(4px); }
+.promotion-dialog h2 { margin: 0 0 18px; font-family: "Playfair Display", Georgia, serif; font-size: 24px; }
+.promotion-choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.promotion-choice { display: grid; min-width: 0; justify-items: center; gap: 5px; padding: 8px 4px; border: 1px solid var(--line); border-radius: 8px; background: #ffffff08; color: #e7e8f1; cursor: pointer; font-size: 10px; }
+.promotion-choice:hover { border-color: #b59aff80; background: #a68aff12; }
+.promotion-choice .piece { width: 48px; height: 48px; }
+.promotion-cancel { width: 100%; margin-top: 16px; }
 
 @media (max-width: 1100px) {
   .app-shell { padding: 0 24px; }

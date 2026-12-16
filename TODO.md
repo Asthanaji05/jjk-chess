@@ -12,7 +12,7 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 ## Completed
 
 - [x] Set up a browser-only Vite app using plain JavaScript, HTML, and CSS.
-- [x] Use `chess.js` for legal chess moves, check/checkmate, castling, en passant, and queen promotion.
+- [x] Use `chess.js` for legal chess moves, check/checkmate, castling, en passant, all four promotion choices, and supported draw detection.
 - [x] Implement hot-seat turns and the cursed energy economy: +1 per move, +3 per capture, capped at 12 CE.
 - [x] Draft eight characters per player from the complete 25-character roster.
 - [x] Add sorcerer hosting, CE costs, one summon per turn, and 3×3 domain effects.
@@ -30,7 +30,7 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 
 ### Phase 1: 2D gameplay and optional 3D presentation
 
-- [ ] Keep the existing 2D board as the default gameplay view and use `chess.js` as the single source of legal move state.
+- [x] Keep the existing 2D board as the default gameplay view and use `chess.js` as the single source of legal move state.
 - [ ] Polish 2D board selection, legal-move/capture highlights, and responsive touch interaction.
 - [x] Prepare `src/assets/chess_set.glb` into `src/assets/chess_pieces.glb` with split, centered piece meshes and reduced geometry.
 - [ ] Integrate the prepared piece meshes into optional cinematic scenes; generated nodes are currently arranged only for preview.

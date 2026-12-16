@@ -46,14 +46,14 @@ const PIECE_STYLES = {
 const PEDESTAL = `<path d="M28 84c0-4 10-6 22-6s22 2 22 6v3c0 3-10 5-22 5s-22-2-22-5z" />
   <path d="M24 89c0-4 12-6 26-6s26 2 26 6v3c0 3-12 5-26 5s-26-2-26-5z" />`;
 
-export function renderChessPiece(type, color, square) {
+export function renderChessPiece(type, color) {
   const shape = PIECE_SHAPES[type];
   if (!shape) throw new Error(`Missing chess piece artwork: ${type}`);
 
   const style = PIECE_STYLES[color];
   if (!style) throw new Error(`Missing chess piece style: ${color}`);
 
-  return `<svg class="piece ${color === "w" ? "white-piece" : "black-piece"}" viewBox="0 0 100 100" data-square="${square}" aria-hidden="true">
+  return `<svg class="piece ${color === "w" ? "white-piece" : "black-piece"}" viewBox="0 0 100 100" aria-hidden="true">
     <g fill="${style.fill}" stroke="${style.outline}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
       ${PEDESTAL}
       ${shape.body}

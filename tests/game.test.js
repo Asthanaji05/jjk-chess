@@ -24,6 +24,68 @@ test("an illegal move does not change the board or energy", () => {
   assert.equal(game.chess.turn(), "w");
 });
 
+test("a promotion requires a choice and accepts each legal promotion piece", () => {
+  for (const promotion of ["q", "r", "b", "n"]) {
+    const game = createGame();
+    game.chess.load("4k3/P7/8/8/8/8/8/4K3 w - - 0 1");
+
+    const awaitingChoice = movePiece(game, "a7", "a8");
+
+    assert.equal(awaitingChoice.promotionRequired, true);
+    assert.deepEqual([...awaitingChoice.promotions].sort(), ["b", "n", "q", "r"]);
+    assert.equal(game.chess.get("a7").type, "p");
+    assert.equal(game.chess.get("a8"), undefined);
+
+    const result = movePiece(game, "a7", "a8", promotion);
+
+    assert.equal(result.ok, true);
+    assert.deepEqual(game.chess.get("a8"), { type: promotion, color: "w" });
+    assert.equal(game.chess.turn(), "b");
+  }
+});
+
+test("a chess.js fifty-move draw is reported with its reason", () => {
+  const game = createGame();
+  game.chess.load("7k/8/8/8/8/8/8/K6R w - - 99 50");
+
+  const result = movePiece(game, "h1", "g1");
+
+  assert.equal(result.ok, true);
+  assert.equal(game.chess.isGameOver(), true);
+  assert.equal(game.message, "Draw by the 50-move rule");
+});
+
+test("insufficient material after a capture is reported as a draw", () => {
+  const game = createGame();
+  game.chess.load("7k/8/8/8/8/8/1n6/KB6 w - - 0 1");
+
+  const result = movePiece(game, "a1", "b2");
+
+  assert.equal(result.ok, true);
+  assert.equal(game.chess.isInsufficientMaterial(), true);
+  assert.equal(game.message, "Draw by insufficient material");
+});
+
+test("stalemate and threefold repetition are reported as draws", () => {
+  const stalemate = createGame();
+  stalemate.chess.load("7k/8/5KQ1/8/8/8/8/8 w - - 0 1");
+  const stalemateResult = movePiece(stalemate, "g6", "f7");
+
+  assert.equal(stalemateResult.ok, true);
+  assert.equal(stalemate.chess.isStalemate(), true);
+  assert.equal(stalemate.message, "Draw by stalemate");
+
+  const repetition = createGame();
+  repetition.chess.load("7k/8/8/8/8/8/8/KN6 w - - 0 1");
+  const cycle = [["b1", "c3"], ["h8", "g8"], ["c3", "b1"], ["g8", "h8"]];
+  for (const [from, to] of [...cycle, ...cycle]) {
+    assert.equal(movePiece(repetition, from, to).ok, true);
+  }
+
+  assert.equal(repetition.chess.isThreefoldRepetition(), true);
+  assert.equal(repetition.message, "Draw by threefold repetition");
+});
+
 test("a summon costs CE, hosts a non-king piece, and keeps the turn", () => {
   const game = createGame();
   const sorcerer = game.roster.w[0];

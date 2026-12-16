@@ -45,7 +45,7 @@ npm run build
 
 This prototype reconciles the initial README and HTML concepts as follows:
 
-- The chess board, legal moves, check, checkmate, castling, en passant, and promotion follow standard chess rules (`chess.js` validates moves). Pawns promote to queens.
+- The chess board, legal moves, check, checkmate, castling, en passant, and promotion use `chess.js`; a promoting pawn can become a queen, rook, bishop, or knight. The app ends when `chess.js` detects stalemate, threefold repetition, the 50-move rule, or insufficient material.
 - Each legal move awards its player **1 CE**. A capture awards **3 additional CE**. CE is capped at **12**.
 - Each player receives a random roster of eight characters from the data file. Summoning one costs its listed CE, attaches it to one of the player's non-king pieces, and does not consume the chess move. One summon is allowed per turn; the player then makes a normal chess move.
 - Characters may have no domain, one domain, and zero or more special moves. A domain, when present, activates its configured effect in the 3×3 area around its host. Effects cannot remove a king or leave the caster's king in check. A domain's highlighted area remains visible through the opponent's next move.

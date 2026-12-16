@@ -30,6 +30,7 @@ export function createGame() {
     message: "White to move",
     selected: null,
     selectedSorcerer: null,
+    pendingPromotion: null,
   };
 }
 
@@ -120,19 +121,46 @@ export function legalMoves(game, square) {
   return game.chess.moves({ square, verbose: true });
 }
 
-export function movePiece(game, from, to) {
-  const possible = legalMoves(game, from).some((move) => move.to === to);
-  if (!possible) return { ok: false, message: "That is not a legal move." };
+function drawMessage(chess) {
+  if (chess.isStalemate()) return "Draw by stalemate";
+  if (chess.isThreefoldRepetition()) return "Draw by threefold repetition";
+  if (chess.isDrawByFiftyMoves()) return "Draw by the 50-move rule";
+  if (chess.isInsufficientMaterial()) return "Draw by insufficient material";
+  return "Draw";
+}
+
+export function movePiece(game, from, to, promotion) {
+  const destinationMoves = legalMoves(game, from).filter((move) => move.to === to);
+  if (!destinationMoves.length) return { ok: false, message: "That is not a legal move." };
+
+  const promotionOptions = destinationMoves
+    .map((move) => move.promotion)
+    .filter(Boolean);
+  if (promotionOptions.length && !promotion) {
+    return {
+      ok: false,
+      promotionRequired: true,
+      promotions: promotionOptions,
+      message: "Choose a piece for promotion.",
+    };
+  }
+  if (promotionOptions.length && !promotionOptions.includes(promotion)) {
+    return { ok: false, message: "Choose a legal promotion piece." };
+  }
+  if (!promotionOptions.length && promotion) {
+    return { ok: false, message: "This move does not promote a pawn." };
+  }
 
   const before = game.chess.get(to);
   const color = game.chess.turn();
-  const move = game.chess.move({ from, to, promotion: "q" });
+  const move = game.chess.move({ from, to, ...(promotion ? { promotion } : {}) });
   relocateHost(game, move);
   game.turnMoves += 1;
   addCe(game, color, 1 + (move.captured ? 3 : 0));
   game.summonedThisTurn = false;
   game.selected = null;
   game.selectedSorcerer = null;
+  game.pendingPromotion = null;
   game.zones = game.zones.filter((zone) => zone.expiresAfter > game.turnMoves);
   for (const [square, frozen] of Object.entries(game.frozen)) {
     if (frozen.throughMove < game.turnMoves) delete game.frozen[square];
@@ -144,11 +172,14 @@ export function movePiece(game, from, to) {
     ? { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen" }[move.captured]
     : null;
   const captureText = capturedName ? ` captures a ${capturedName}` : "";
+  const promotionText = move.promotion
+    ? ` promotes to ${{ q: "queen", r: "rook", b: "bishop", n: "knight" }[move.promotion]}`
+    : "";
   const next = game.chess.turn() === "w" ? "White" : "Black";
   game.message = game.chess.isGameOver()
-    ? game.chess.isCheckmate() ? `${mover} wins by checkmate` : "Draw"
+    ? game.chess.isCheckmate() ? `${mover} wins by checkmate` : drawMessage(game.chess)
     : `${next} to move${game.chess.isCheck() ? " · check" : ""}`;
-  const logEntry = `${mover} ${pieceName}${captureText} · +${1 + (move.captured ? 3 : 0)} CE`;
+  const logEntry = `${mover} ${pieceName}${captureText}${promotionText} · +${1 + (move.captured ? 3 : 0)} CE`;
   game.log = [logEntry, ...game.log].slice(0, 8);
   return { ok: true, move, capturedPiece: before };
 }

@@ -1,6 +1,6 @@
 # Cursed Clash — Game Guide
 
-This guide describes the rules and controls currently implemented in this repository. 
+This guide describes the rules and controls currently implemented in this repository.
 
 ## At a glance
 
@@ -22,7 +22,11 @@ The board is controlled by clicking/tapping; drag-and-drop is not implemented.
 
 ## Chess
 
-Pieces use standard chess movement, including castling and en passant. The game prevents illegal moves and moves that leave the moving player's king in check. A pawn that reaches the last rank is automatically promoted to a queen; selecting another promotion piece is not currently supported.
+The standard 8×8 starting position is used, with White moving first. The board is oriented so each player sees a light square in the bottom-right corner. Pieces use standard chess movement, including castling and en passant. The game prevents illegal moves and moves that leave the moving player's king in check.
+
+When a pawn reaches the last rank, choose a queen, rook, bishop, or knight of the same color. The choice is required before the move is completed.
+
+`chess.js` detects stalemate, threefold repetition, the 50-move rule, and insufficient material. This prototype ends the match automatically when one of those draw conditions is detected; claim procedures and mutual draw offers are not implemented. Clocks, time forfeits, touch-move, and arbiter procedures are outside the current local-game UI.
 
 ## Cursed Energy
 
