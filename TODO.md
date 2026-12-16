@@ -31,7 +31,7 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 ### Phase 1: 2D gameplay and optional 3D presentation
 
 - [x] Keep the existing 2D board as the default gameplay view and use `chess.js` as the single source of legal move state.
-- [ ] Polish 2D board selection, legal-move/capture highlights, and responsive touch interaction.
+- [x] Polish 2D board selection, legal-move/capture highlights, and responsive touch interaction.
 - [x] Prepare `src/assets/chess_set.glb` into `src/assets/chess_pieces.glb` with split, centered piece meshes and reduced geometry.
 - [ ] Integrate the prepared piece meshes into optional cinematic scenes; generated nodes are currently arranged only for preview.
 - [ ] Prototype a 3D cinematic scene for moments such as domain casts, victory, or onboarding; do not make normal gameplay depend on WebGL.

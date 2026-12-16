@@ -12,13 +12,13 @@ This guide describes the rules and controls currently implemented in this reposi
 
 ## Controls
 
-1. Click or tap one of your pieces. Its legal destination squares are highlighted.
-2. Click or tap a highlighted square to move there. Click another friendly piece to change your selection.
+1. Click or tap one of your pieces. Its legal destinations are highlighted: dots for empty squares and rings for captures. A status hint gives the selected piece and destination count.
+2. Click or tap a highlighted square to move there. Click the selected piece again to clear it, or select another friendly piece.
 3. To summon, select a ready sorcerer from your roster, then select one of your non-king pieces as its host. Use **Cancel** to leave host selection.
 4. Click **New match** to reset the board, CE, and randomly selected rosters.
 5. Open **How to Play** in the game header for the short in-game rules summary.
 
-The board is controlled by clicking/tapping; drag-and-drop is not implemented.
+The board supports clicking/tapping and keyboard navigation: focus a square, then use the arrow keys to move focus and Enter/Space to select. Drag-and-drop is not implemented.
 
 ## Chess
 

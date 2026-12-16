@@ -49,6 +49,8 @@ function renderSquare(square, piece, row, file, destinations) {
   if (hasMove) classes.push(piece ? "capture-hint" : "move-hint");
   if (zone) classes.push("domain-square");
   if (isFrozen) classes.push("frozen");
+  const squareLabel = `${square}${piece ? `, ${piece.color === "w" ? "white" : "black"} ${PIECE_NAMES[piece.type]}` : ""}${host ? ", sorcerer hosted" : ""}${isSelected ? ", selected" : ""}${hasMove ? piece ? ", legal capture destination" : ", legal move destination" : ""}${isFrozen ? ", frozen" : ""}`;
+  const isTabStop = game.selected ? isSelected : square === (currentColor() === "w" ? "e2" : "e7");
 
   const pieceContent = piece ? renderChessPiece(piece.type, piece.color) : "";
   const hostContent = host
@@ -59,7 +61,7 @@ function renderSquare(square, piece, row, file, destinations) {
     row === 7 ? `<span class="file-label">${String.fromCharCode(97 + file)}</span>` : "",
   ].join("");
 
-  return `<button class="${classes.join(" ")}" data-square="${square}" aria-label="${square}${piece ? `, ${piece.color === "w" ? "white" : "black"} ${PIECE_NAMES[piece.type]}` : ""}${host ? ", sorcerer hosted" : ""}" type="button">${pieceContent}${hostContent}${coordinates}</button>`;
+  return `<button class="${classes.join(" ")}" data-square="${square}" aria-label="${squareLabel}" aria-pressed="${isSelected}" tabindex="${isTabStop ? "0" : "-1"}" type="button">${pieceContent}${hostContent}${coordinates}</button>`;
 }
 
 function renderBoard() {
@@ -99,9 +101,16 @@ function renderEnergy(color, label) {
   </section>`;
 }
 
-function render() {
+function render(focusSquare = null) {
   const color = currentColor();
   const player = color === "w" ? "WHITE" : "BLACK";
+  const selectedPiece = game.selected ? game.chess.get(game.selected) : null;
+  const selectedMoveCount = selectedPiece
+    ? new Set(legalMoves(game, game.selected).map((move) => move.to)).size
+    : 0;
+  const selectedPieceLabel = selectedPiece
+    ? `${selectedPiece.color === "w" ? "White" : "Black"} ${PIECE_NAMES[selectedPiece.type]} selected`
+    : "";
   const outcome = game.chess.isGameOver()
     ? game.chess.isCheckmate() ? `${game.chess.turn() === "w" ? "BLACK" : "WHITE"} WINS` : "MATCH DRAW"
     : `${player}'S TURN`;
@@ -151,6 +160,10 @@ function render() {
             <div class="board" role="group" aria-label="Chess board">${renderBoard()}</div>
           </div>
           <div class="board-footer"><span>♙  PIECES MOVE BY STANDARD CHESS RULES</span><span>FILE <b>A—H</b> <i></i> RANK <b>1—8</b></span></div>
+          ${selectedPiece ? `<div class="selection-guidance" role="status" aria-live="polite">
+            <span><strong>${selectedPieceLabel}</strong> · ${selectedMoveCount ? `${selectedMoveCount} legal destinations. Dots are moves; rings are captures.` : "No legal destinations. Select another piece or clear selection."}</span>
+            <button type="button" data-action="clear-selection">Clear</button>
+          </div>` : ""}
           ${game.selectedSorcerer ? `<div class="action-hint"><span class="hint-spark">✦</span>${selectedHint}<button type="button" data-action="cancel-summon">Cancel</button></div>` : ""}
           ${activeSorcerer && activeZone ? `<div class="active-domain" style="--sorcerer-color:${activeSorcerer.color}"><span class="domain-icon">✧</span><span><b>${activeSorcerer.domain}</b><small>DOMAIN ACTIVE · 3×3 zone</small></span><i></i></div>` : ""}
         </section>
@@ -178,7 +191,7 @@ function render() {
       <form method="dialog"><button class="dialog-close" aria-label="Close rules">×</button></form>
       <p class="eyebrow">FIELD GUIDE</p><h2 id="rules-title">How to play</h2>
       <ul>
-        <li><b>Chess first.</b> Use standard chess moves. Click a piece, then a highlighted square. When a pawn reaches the last rank, choose a queen, rook, bishop, or knight.</li>
+        <li><b>Chess first.</b> Click a piece, then a highlighted square. Dots mark moves; rings mark captures. Use arrow keys to navigate the board when it has focus. When a pawn reaches the last rank, choose a queen, rook, bishop, or knight.</li>
         <li><b>Build cursed energy.</b> Each move earns 1 CE; a capture earns 3 additional CE. The cap is 12.</li>
         <li><b>Summon a host.</b> Choose an affordable sorcerer from your roster, then select a non-king piece. Summoning costs the listed CE, does not use your move, and is limited to once per turn.</li>
         <li><b>Expand a domain.</b> A summon activates its 3×3 domain effect around the host. A domain cannot remove a king or leave its caster in check.</li>
@@ -204,6 +217,9 @@ function render() {
   promotionDialog?.addEventListener("cancel", () => {
     game.pendingPromotion = null;
   });
+  if (focusSquare) {
+    app.querySelector(`button.square[data-square="${focusSquare}"]`)?.focus({ preventScroll: true });
+  }
 }
 
 function handleSquare(square) {
@@ -211,7 +227,7 @@ function handleSquare(square) {
   if (game.selectedSorcerer) {
     const result = summonSorcerer(game, game.selectedSorcerer, square);
     if (!result.ok) game.message = result.message;
-    render();
+    render(square);
     return;
   }
   if (game.selected && selectedMoves().some((move) => move === square)) {
@@ -224,12 +240,14 @@ function handleSquare(square) {
       return;
     }
     if (!result.ok) game.message = result.message;
-    render();
+    render(square);
     return;
   }
   const piece = game.chess.get(square);
-  game.selected = piece?.color === currentColor() ? square : null;
-  render();
+  game.selected = piece?.color === currentColor()
+    ? game.selected === square ? null : square
+    : null;
+  render(square);
 }
 
 app.addEventListener("click", (event) => {
@@ -263,6 +281,10 @@ app.addEventListener("click", (event) => {
   } else if (action === "cancel-promotion") {
     game.pendingPromotion = null;
     render();
+  } else if (action === "clear-selection") {
+    const focusSquare = game.selected;
+    game.selected = null;
+    render(focusSquare);
   } else if (action === "cancel-summon") {
     game.selectedSorcerer = null;
     game.message = "Summon cancelled. Select a piece to see its legal moves.";
@@ -270,6 +292,22 @@ app.addEventListener("click", (event) => {
   } else if (action === "rules") {
     app.querySelector(".rules-dialog").showModal();
   }
+});
+
+app.addEventListener("keydown", (event) => {
+  const squareButton = event.target.closest("button.square[data-square]");
+  if (!squareButton || !event.key.startsWith("Arrow")) return;
+
+  const square = squareButton.dataset.square;
+  const file = square.charCodeAt(0) - 97;
+  const rank = Number(square[1]);
+  const nextFile = file + (event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0);
+  const nextRank = rank + (event.key === "ArrowUp" ? 1 : event.key === "ArrowDown" ? -1 : 0);
+  if (nextFile < 0 || nextFile > 7 || nextRank < 1 || nextRank > 8) return;
+
+  event.preventDefault();
+  const nextSquare = `${String.fromCharCode(97 + nextFile)}${nextRank}`;
+  app.querySelector(`button.square[data-square="${nextSquare}"]`)?.focus();
 });
 
 render();
