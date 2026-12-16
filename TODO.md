@@ -64,7 +64,8 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 
 - [x] Add local match history and saved match stats, retaining the latest 50 completed matches.
 - [x] Add browser-local profiles, achievements, and roster mastery without accounts or server services; keep the full roster unlocked.
-- [ ] Implement hidden cursed weapons and their capture effects from `src/data/cursedTools.json`.
+- [x] Add per-player cursed-tool selection, piece-hosted equipment, and supported capture/activation effects from `src/data/cursedTools.json`.
+- [ ] Implement signature charges and a signature-charge consumer before activating Sukuna's Finger effect.
 
 ## Deferred by the local-only scope
 

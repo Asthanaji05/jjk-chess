@@ -3,6 +3,7 @@
     "id": "playful-cloud",
     "name": "Playful Cloud",
     "description": "+2 CE bonus when this piece makes a capture.",
+    "implementationStatus": "active",
     "asset": "src/assets/cursed-tools/playful-cloud.png",
     "effects": [
       {
@@ -15,7 +16,8 @@
   {
     "id": "inverted-spear-of-heaven",
     "name": "Inverted Spear of Heaven",
-    "description": "Can capture immortal pieces, bypassing their shield.",
+    "description": "Suppresses a captured cursed tool's on-captured effect; immortality is not a separate mechanic here.",
+    "implementationStatus": "active",
     "asset": "src/assets/cursed-tools/inverted-spear-of-heaven.png",
     "effects": [
       {
@@ -27,7 +29,8 @@
   {
     "id": "split-soul-katana",
     "name": "Split Soul Katana",
-    "description": "Ignores tank HP — kills targets in a single hit.",
+    "description": "Chess captures already remove targets in one hit; tank HP is not a separate mechanic here.",
+    "implementationStatus": "core-rule",
     "asset": "src/assets/cursed-tools/split-soul-katana.png",
     "effects": [
       {
@@ -41,6 +44,7 @@
     "id": "chain-of-a-thousand-miles",
     "name": "Chain of a Thousand Miles",
     "description": "Pulls an enemy piece 1 square toward the wielder on capture.",
+    "implementationStatus": "active",
     "asset": "src/assets/cursed-tools/chain-of-a-thousand-miles.png",
     "effects": [
       {
@@ -54,6 +58,7 @@
     "id": "black-rope",
     "name": "Black Rope",
     "description": "Cancels an enemy sorcerer's active domain effect on capture.",
+    "implementationStatus": "active",
     "asset": "src/assets/cursed-tools/black-rope.png",
     "effects": [
       {
@@ -66,6 +71,7 @@
     "id": "dragon-bone",
     "name": "Dragon-Bone",
     "description": "+1 CE on capture; freezes adjacent enemy allies for 1 ply.",
+    "implementationStatus": "active",
     "asset": "src/assets/cursed-tools/dragon-bone.png",
     "effects": [
       {
@@ -83,7 +89,8 @@
   {
     "id": "slaughter-demon",
     "name": "Slaughter Demon",
-    "description": "+1 CE on capture; can perform a ranged capture at distance 2.",
+    "description": "+1 CE on capture; once per turn, it can capture an enemy non-king piece two clear squares away in a straight or diagonal line.",
+    "implementationStatus": "active",
     "asset": "src/assets/cursed-tools/slaughter-demon.png",
     "effects": [
       {
@@ -102,6 +109,7 @@
     "id": "zenin-cursed-tool",
     "name": "Zenin Cursed Tool",
     "description": "When captured, grants +5 CE to the capturer and blocks RCT.",
+    "implementationStatus": "active",
     "asset": "src/assets/cursed-tools/zenin-cursed-tool.png",
     "effects": [
       {
@@ -119,6 +127,7 @@
     "id": "ratio-blade",
     "name": "Ratio Blade",
     "description": "+1 CE when capturing a Pawn or Bishop (weak points).",
+    "implementationStatus": "active",
     "asset": "src/assets/cursed-tools/ratio-blade.png",
     "effects": [
       {
@@ -131,7 +140,8 @@
   {
     "id": "sukunas-finger",
     "name": "Sukuna's Finger",
-    "description": "When captured by a sorcerer-hosted piece, grants +1 signature charge.",
+    "description": "Signature charges are deferred; the current game has no signature-charge system.",
+    "implementationStatus": "deferred",
     "asset": "src/assets/cursed-tools/sukunas-finger.png",
     "effects": [
       {

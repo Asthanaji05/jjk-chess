@@ -5,7 +5,7 @@ This guide describes the rules and controls currently implemented in this reposi
 ## At a glance
 
 - Two players share one device and take turns on the same board. White moves first.
-- Before a match, each player enters a name and selects eight sorcerers, or randomizes their roster. The rosters may overlap.
+- Before a match, each player enters a name, selects eight sorcerers (or randomizes their roster), and equips one cursed tool to a starting non-king piece. The rosters may overlap.
 - Players can select saved local profiles or create profiles to preserve names and rosters on this browser.
 - The game uses standard chess movement and check rules, with chess legality handled by `chess.js`.
 - Each player starts with 0 Cursed Energy (CE), earns CE by moving, and can spend it to summon sorcerers.
@@ -18,12 +18,12 @@ This guide describes the rules and controls currently implemented in this reposi
 
 ## Controls
 
-1. Select an existing local profile or enter player names and eight-character rosters on the setup screen. **Create profile** saves that player's name and roster in this browser; **Randomize** replaces the active player's roster. Both sides may choose the same characters, but the same profile cannot be selected for both sides.
+1. Select an existing local profile or enter player names and eight-character rosters on the setup screen. Use the White/Black roster tabs to choose each side's cursed tool and a starting non-king host piece. **Create profile** saves that player's name and roster in this browser; tool choices are selected for each match. Both sides may choose the same characters, but the same profile cannot be selected for both sides.
 2. Review the player introduction, then begin. White moves first. After each move, pass the device to the named next player and choose **I'm ready** to reveal the board.
 3. Click or tap one of your pieces. Its legal destinations are highlighted: dots for empty squares and rings for captures. A status hint gives the selected piece and destination count.
 4. Click or tap a highlighted square to move there. Click the selected piece again to clear it, or select another friendly piece. If **Confirm captures** is enabled in Settings, confirm or cancel before a capture is made.
 5. To summon, select a ready sorcerer from your roster, then select one of your non-king pieces as its host. Use **Cancel** to leave host selection.
-6. After a capture, the next player's private handoff screen identifies the captured piece. Check is highlighted on the king and shown during handoff.
+6. After a chess capture, the next player's private handoff screen identifies the captured piece. Check is highlighted on the king and shown during handoff.
 7. When the game ends, review each player's moves, captures, summons, and remaining CE. If a local profile was selected, its lifetime stats, achievements, and roster-use counts are updated. Choose **Rematch** to play with the same rosters, or **Edit rosters** to change them.
 8. Open **Match history** from the landing page to review the 50 most recent completed games, including player stats and chess notation.
 9. Click **New match** to return to setup. Player names and rosters remain available to edit.
@@ -75,7 +75,28 @@ After summoning, make a chess move to pass the turn. Each player’s roster show
 
 A summoned sorcerer hosted on one of your non-king pieces unlocks their listed special moves. Select a move, then choose a highlighted target. Each special move is usable once per match, and only one special move may be used on a turn. It costs the CE shown on the move and does not replace the normal chess move.
 
-Depending on the move, techniques can strike or remove enemy pieces, affect an area, freeze, push or pull a target, swap friendly pieces, protect pieces, focus a capture, or transfigure an enemy piece into a pawn. Kings cannot be targeted. Board-changing effects are rejected when they would leave the caster’s king in check. Technique captures appear in the capture tray but do not grant the ordinary +3 capture CE; a Binding Vow or Focus bonus can still apply.
+Depending on the move, techniques can strike or remove enemy pieces, affect an area, freeze, push or pull a target, swap friendly pieces, protect pieces, focus a capture, or transfigure an enemy piece into a pawn. Kings cannot be targeted. Board-changing effects are rejected when they would leave the caster’s king in check. Technique captures appear in the capture tray but do not grant the ordinary +3 capture CE; applicable cursed-tool effects, Binding Vows, or Focus bonuses can still apply.
+
+## Cursed Tools
+
+Each player chooses one tool and one starting non-king host during setup. The tool follows its piece through chess moves, castling, technique displacement or swaps, and Reverse Cursed Technique recovery. If the host is captured or removed by a domain, the tool leaves play; RCT restores the tool with its captured host. The match HUD shows only the active player's tool. Tool choices are not saved to local profiles.
+
+On-capture effects trigger on ordinary chess captures and special-technique captures, but not on domain removals. Cursed-energy gains respect the **12 CE cap**.
+
+| Tool | Current behavior |
+|---|---|
+| Playful Cloud | The host gains 2 CE when it captures. |
+| Inverted Spear of Heaven | Suppresses the captured tool's `on-captured` effect. The game has no separate immortality status. |
+| Split Soul Katana | No extra modifier: standard chess captures already remove a target in one hit, and the game has no tank-HP system. |
+| Chain of a Thousand Miles | On capture, pulls the nearest eligible enemy non-king piece one square toward the wielder. The pull is skipped if it would leave the wielder's king in check. |
+| Black Rope | On capture, cancels the opponent's active domain zones and freezes sourced by those domains. It does not undo pieces already removed by a domain. |
+| Dragon-Bone | The host gains 1 CE on capture and freezes unguarded enemy pieces adjacent to its post-capture square until the opponent completes one move. |
+| Slaughter Demon | The host gains 1 CE on capture. Once per turn, it can capture an enemy non-king piece exactly two clear squares away on a rank, file, or diagonal. This extra capture does not move the wielder, consume the chess move, grant the standard +3 chess-capture CE, or offer RCT. |
+| Zenin Cursed Tool | When its host is captured, the capturer gains up to 5 CE and the captured player cannot use RCT for that chess capture. Inverted Spear of Heaven can suppress these on-captured effects. |
+| Ratio Blade | The host gains 1 CE when capturing a pawn or bishop. |
+| Sukuna's Finger | Its signature-charge effect is deferred until the game has a signature-charge mechanic. |
+
+Tool activations do not replace the required chess move for a turn and remain separate from Binding Vows' restrictions on summoning and special moves. A Slaughter Demon capture is counted in the capture tray and match totals; its target cannot be a king, and the activation is rejected if it would leave its owner's king in check.
 
 ## Domains
 
@@ -96,7 +117,7 @@ Kings are never domain targets. A domain cannot remove a piece if that would lea
 
 ## Reverse Cursed Technique
 
-After a chess capture, the next player is offered a chance to restore the piece that was captured. Recovery costs **5 CE**, can be used once per match, and returns the piece to an unoccupied, safe square on its home rank. A hosted sorcerer returns with its host piece. The offer is optional and applies only to the immediate next turn after a chess capture.
+After a chess capture, the next player is offered a chance to restore the piece that was captured. Recovery costs **5 CE**, can be used once per match, and returns the piece to an unoccupied, safe square on its home rank. A hosted sorcerer and cursed tool return with their host piece. The offer is optional and applies only to the immediate next turn after a chess capture. A captured Zenin Cursed Tool blocks the offer.
 
 ## Binding Vows
 
@@ -113,4 +134,4 @@ The prepared chess pieces are derived from “Chess Set” by MSEECS 298, [Sketc
 
 ## What is not playable yet
 
-Hidden cursed weapons, sorcerer X-factor capture rewards, AI opponents, and saving/resuming in-progress matches are not implemented. Resignation, draw-offer controls, clocks, and arbiter procedures are not part of this local-game interface. Use **New match** to return to setup.
+Sukuna's Finger signature charges, sorcerer X-factor capture rewards, AI opponents, and saving/resuming in-progress matches are not implemented. Resignation, draw-offer controls, clocks, and arbiter procedures are not part of this local-game interface. Use **New match** to return to setup.

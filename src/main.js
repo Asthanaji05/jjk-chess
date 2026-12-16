@@ -1,6 +1,7 @@
 import {
   RCT_COST,
   bindVow,
+  cursedToolCaptureTargets,
   createGame,
   declineReverseCursedTechnique,
   legalMoves,
@@ -10,6 +11,7 @@ import {
   specialMoveTargets,
   summonSorcerer,
   useReverseCursedTechnique,
+  useCursedToolActivation,
   useSpecialMove,
 } from "./game.js";
 import { renderChessPiece } from "./chessPieces.js";
@@ -23,6 +25,7 @@ import {
 } from "./localProfiles.js";
 import sorcerers from "./data/sorcerers.json";
 import bindingVows from "./data/bindingVows.json";
+import cursedTools from "./data/cursedTools.json";
 import "./style.css";
 
 const sorcererIcons = import.meta.glob("./assets/sorcerers-crests/*.svg", {
@@ -45,8 +48,19 @@ const mascotArt = import.meta.glob("./assets/jujutsu-mascots/*.png", {
   query: "?url",
   import: "default",
 });
+const cursedToolArt = import.meta.glob("./assets/cursed-tools/*.png", {
+  query: "?url",
+  import: "default",
+});
 const sorcererById = new Map(sorcerers.map((sorcerer) => [sorcerer.id, sorcerer]));
+const cursedToolById = new Map(cursedTools.map((tool) => [tool.id, tool]));
+const cursedToolImageSources = new Map();
+const cursedToolImageLoads = new Map();
 const PIECE_NAMES = { k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" };
+const STARTING_TOOL_HOSTS = {
+  w: ["a2", "b2", "c2", "d2", "e2", "f2", "g2", "h2", "a1", "b1", "c1", "d1", "f1", "g1", "h1"],
+  b: ["a7", "b7", "c7", "d7", "e7", "f7", "g7", "h7", "a8", "b8", "c8", "d8", "f8", "g8", "h8"],
+};
 const PROMOTION_PIECES = [
   { type: "q", name: "Queen" },
   { type: "r", name: "Rook" },
@@ -58,6 +72,7 @@ let game = createGame();
 let screen = "landing";
 let handoffColor = "w";
 let pendingCapture = null;
+let pendingToolActivation = null;
 let captureFeedback = null;
 let matchHistory = [];
 let matchHistoryError = "";
@@ -67,6 +82,7 @@ let profileCreationColor = null;
 let setup = {
   names: { w: "Player 1", b: "Player 2" },
   rosters: { w: [], b: [] },
+  tools: { w: { id: "", square: "" }, b: { id: "", square: "" } },
   profileIds: { w: null, b: null },
   activeColor: "w",
   previewId: sorcerers[0].id,
@@ -114,7 +130,9 @@ function rosterIsComplete(color) {
 }
 
 function setupIsReady() {
-  return ["w", "b"].every((color) => rosterIsComplete(color) && setupName(color));
+  return ["w", "b"].every((color) => rosterIsComplete(color) && setupName(color)
+    && cursedToolById.has(setup.tools[color].id)
+    && STARTING_TOOL_HOSTS[color].includes(setup.tools[color].square));
 }
 
 function readableError(error) {
@@ -217,8 +235,9 @@ function selectedMoves() {
   return game.selected ? legalMoves(game, game.selected).map((move) => move.to) : [];
 }
 
-function renderSquare(square, piece, row, file, destinations, specialTargets = []) {
+function renderSquare(square, piece, row, file, destinations, specialTargets = [], toolTargets = []) {
   const host = game.hosts[square];
+  const toolHost = game.toolHosts[square];
   const zone = game.zones.find((item) => {
     const df = Math.abs(item.center.charCodeAt(0) - square.charCodeAt(0));
     const dr = Math.abs(Number(item.center[1]) - Number(square[1]));
@@ -226,7 +245,8 @@ function renderSquare(square, piece, row, file, destinations, specialTargets = [
   });
   const isSelected = game.selected === square;
   const hasMove = destinations.includes(square);
-  const isSpecialTarget = specialTargets.includes(square);
+  const isToolTarget = toolTargets.includes(square);
+  const isSpecialTarget = specialTargets.includes(square) || isToolTarget;
   const isFrozen = Boolean(game.frozen[square] && game.frozen[square].color === currentColor());
   const isCheckedKing = piece?.type === "k" && piece.color === currentColor() && game.chess.isCheck();
   const light = (row + file) % 2 === 0;
@@ -234,23 +254,27 @@ function renderSquare(square, piece, row, file, destinations, specialTargets = [
   if (isSelected) classes.push("selected");
   if (hasMove) classes.push(piece ? "capture-hint" : "move-hint");
   if (isSpecialTarget) classes.push("technique-target");
+  if (isToolTarget) classes.push("tool-target");
   if (game.selectedSpecialMove?.firstTarget === square) classes.push("technique-first-target");
   if (zone) classes.push("domain-square");
   if (isFrozen) classes.push("frozen");
   if (isCheckedKing) classes.push("king-in-check");
-  const squareLabel = `${square}${piece ? `, ${piece.color === "w" ? "white" : "black"} ${PIECE_NAMES[piece.type]}` : ""}${host ? ", sorcerer hosted" : ""}${isSelected ? ", selected" : ""}${hasMove ? piece ? ", legal capture destination" : ", legal move destination" : ""}${isSpecialTarget ? ", special technique target" : ""}${isFrozen ? ", frozen" : ""}${isCheckedKing ? ", in check" : ""}`;
+  const squareLabel = `${square}${piece ? `, ${piece.color === "w" ? "white" : "black"} ${PIECE_NAMES[piece.type]}` : ""}${host ? ", sorcerer hosted" : ""}${toolHost?.color === currentColor() ? ", carries your cursed tool" : ""}${isSelected ? ", selected" : ""}${hasMove ? piece ? ", legal capture destination" : ", legal move destination" : ""}${isToolTarget ? ", cursed-tool capture target" : isSpecialTarget ? ", special technique target" : ""}${isFrozen ? ", frozen" : ""}${isCheckedKing ? ", in check" : ""}`;
   const isTabStop = game.selected ? isSelected : square === (currentColor() === "w" ? "e2" : "e7");
 
   const pieceContent = piece ? renderChessPiece(piece.type, piece.color) : "";
   const hostContent = host
     ? `<span class="host-mark" style="--sorcerer-color:${sorcererById.get(host.id).color}">${renderCrest(host.id)}</span>`
     : "";
+  const toolContent = toolHost?.color === currentColor()
+    ? `<span class="weapon-mark" title="Your hidden cursed tool">${toolImage(toolHost.id, "weapon-mark-art")}</span>`
+    : "";
   const coordinates = [
     file === 0 ? `<span class="rank-label">${8 - row}</span>` : "",
     row === 7 ? `<span class="file-label">${String.fromCharCode(97 + file)}</span>` : "",
   ].join("");
 
-  return `<button class="${classes.join(" ")}" data-square="${square}" aria-label="${squareLabel}" aria-pressed="${isSelected}" tabindex="${isTabStop ? "0" : "-1"}" type="button">${pieceContent}${hostContent}${coordinates}</button>`;
+  return `<button class="${classes.join(" ")}" data-square="${square}" aria-label="${squareLabel}" aria-pressed="${isSelected}" tabindex="${isTabStop ? "0" : "-1"}" type="button">${pieceContent}${hostContent}${toolContent}${coordinates}</button>`;
 }
 
 function renderBoard() {
@@ -260,9 +284,12 @@ function renderBoard() {
   const targets = selectedAbility
     ? specialMoveTargets(game, selectedAbility.hostSquare, selectedAbility.key, selectedAbility.firstTarget)
     : [];
+  const toolTargets = game.selectedToolHostSquare
+    ? cursedToolCaptureTargets(game, game.selectedToolHostSquare)
+    : [];
   return board.map((rank, row) => rank.map((piece, file) => {
     const square = `${String.fromCharCode(97 + file)}${8 - row}`;
-    return renderSquare(square, piece, row, file, destinations, targets);
+    return renderSquare(square, piece, row, file, destinations, targets, toolTargets);
   }).join("")).join("");
 }
 
@@ -283,6 +310,34 @@ function renderRoster() {
       <span class="card-state">${label}</span>
     </button>`;
   }).join("");
+}
+
+function renderCursedToolControls() {
+  const color = currentColor();
+  const toolId = game.weaponChoices[color];
+  if (!toolId) return "";
+  const tool = cursedToolById.get(toolId);
+  const hostSquare = Object.entries(game.toolHosts).find(([, host]) => host.color === color)?.[0];
+  const canActivate = Boolean(tool?.effects.some((effect) => effect.trigger === "on-activation"));
+  const targets = hostSquare ? cursedToolCaptureTargets(game, hostSquare) : [];
+  const active = game.selectedToolHostSquare === hostSquare;
+  const status = !hostSquare
+    ? "HOST CAPTURED · TOOL INACTIVE"
+    : tool?.implementationStatus === "deferred"
+      ? "FUTURE MECHANIC"
+      : tool?.implementationStatus === "core-rule"
+        ? "CORE CHESS RULE"
+        : game.toolUsedThisTurn && canActivate ? "USED THIS TURN" : "EQUIPPED";
+  return `<section class="cursed-tool-section">
+    <div class="section-heading"><div><p class="eyebrow">YOUR HIDDEN CURSED TOOL</p><h2>${escapeHtml(tool.name)}</h2></div><span class="roster-count">${status}</span></div>
+    <div class="cursed-tool-card">${toolImage(tool.id, "cursed-tool-art")}<p>${escapeHtml(tool.description)}</p></div>
+    ${canActivate && hostSquare ? `<button class="tool-activation-button ${active ? "is-active" : ""}" type="button"
+      data-tool-activation="${hostSquare}" aria-pressed="${active}"
+      ${game.toolUsedThisTurn || !targets.length ? "disabled" : ""}>
+      ${game.toolUsedThisTurn ? "Slaughter Demon · used" : `Activate Slaughter Demon${targets.length ? ` · ${targets.length} target${targets.length === 1 ? "" : "s"}` : ""}`}
+    </button>` : ""}
+    ${active ? `<p class="technique-hint" role="status">Choose an outlined piece two clear squares away. <button type="button" data-action="cancel-tool">Cancel</button></p>` : ""}
+  </section>`;
 }
 
 function renderSpecialMoveControls() {
@@ -395,9 +450,12 @@ function renderMatch(focusSquare = null) {
     : `${player}'S TURN`;
   const inCheck = game.chess.isCheck() && !game.chess.isGameOver();
   const checkText = inCheck ? " · CHECK" : "";
+  const captureConfirmation = pendingCapture || pendingToolActivation;
   const captureConfirmationText = pendingCapture
     ? `${PIECE_NAMES[pendingCapture.pieceType]} on ${pendingCapture.to}`
-    : "";
+    : pendingToolActivation
+      ? `${PIECE_NAMES[pendingToolActivation.pieceType]} on ${pendingToolActivation.targetSquare}`
+      : "";
   const selectedHint = game.selectedSorcerer
     ? `Choose a non-king piece to host ${game.roster[color].find((item) => item.id === game.selectedSorcerer)?.name}.`
     : game.selected ? "Choose a highlighted square, or select another piece." : "Select a piece to see its legal moves.";
@@ -461,6 +519,7 @@ function renderMatch(focusSquare = null) {
             <p class="section-description">Choose a ready sorcerer, then select one of your pieces to host them.</p>
             <div class="roster-list">${renderRoster()}</div>
           </section>
+          ${renderCursedToolControls()}
           <section class="ability-note">
             <span class="note-icon">✦</span>
             <div><strong>${activeSorcerer?.domain ? "DOMAIN EXPANSION" : "CURSED TECHNIQUES"}</strong><p>${activeSorcerer?.domain ? activeSorcerer.domain.description : activeSorcerer ? "This character has no domain expansion. Their hosted special moves remain available." : "Summoning activates a domain in the 3×3 area around its host and unlocks its special moves."}</p></div>
@@ -488,12 +547,14 @@ function renderMatch(focusSquare = null) {
         <li><b>Build cursed energy.</b> Each move earns 1 CE; a capture earns 3 additional CE. The cap is 12.</li>
         <li><b>Summon a host.</b> Choose an affordable sorcerer from your roster, then select a non-king piece. Summoning costs the listed CE, does not use your move, and is limited to once per turn.</li>
         <li><b>Expand a domain.</b> A summon activates its 3×3 domain effect around the host. A domain cannot remove a king or leave its caster in check.</li>
+        <li><b>Use a cursed tool.</b> Each player equips one tool to a starting non-king piece. Tool effects follow that piece; Slaughter Demon can make one clear two-square ranged capture per turn.</li>
+        <li><b>Recover a capture.</b> The next player may spend 5 CE once per match to restore a captured piece, unless the Zenin Cursed Tool blocks RCT.</li>
         <li><b>Win or draw.</b> Checkmate wins. Stalemate, repetition, the 50-move rule, or insufficient material can end the game in a draw. Both players take turns on this device.</li>
       </ul>
-      <p class="rules-footnote">MVP rules: draw detections end the match automatically. No clocks, draw claims/offers, hidden weapons, playable signatures, Reverse Cursed Technique, or Binding Vows yet.</p>
+      <p class="rules-footnote">Draw detections end the match automatically. Clocks, draw claims/offers, and signature charges are not implemented; Sukuna's Finger signature effect is deferred.</p>
       <form method="dialog"><button class="button button-primary">Got it</button></form>
     </dialog>
-    ${pendingCapture ? `<dialog class="capture-confirmation-dialog" aria-labelledby="capture-confirmation-title">
+    ${captureConfirmation ? `<dialog class="capture-confirmation-dialog" aria-labelledby="capture-confirmation-title">
       <p class="eyebrow">CAPTURE AVAILABLE</p>
       <h2 id="capture-confirmation-title">Confirm capture?</h2>
       <p class="capture-confirmation-copy">Capture the ${captureConfirmationText}? You can also cancel and choose another move.</p>
@@ -712,6 +773,92 @@ function renderSetupRoster(color) {
   }).join("");
 }
 
+function toolImage(id, className = "") {
+  const source = cursedToolImageSources.get(id);
+  if (source) return `<img class="${className}" src="${source}" alt="" aria-hidden="true">`;
+  return `<span class="${className} tool-image-loading" data-tool-image="${id}" aria-hidden="true"></span>`;
+}
+
+function loadCursedToolImages() {
+  for (const placeholder of app.querySelectorAll("[data-tool-image]")) {
+    const id = placeholder.dataset.toolImage;
+    if (cursedToolImageLoads.has(id)) continue;
+    const loadImage = cursedToolArt[`./assets/cursed-tools/${id}.png`];
+    if (!loadImage) throw new Error(`Missing cursed-tool art: ${id}`);
+    const loading = loadImage();
+    cursedToolImageLoads.set(id, loading);
+    loading.then((source) => {
+      cursedToolImageSources.set(id, source);
+      for (const imagePlaceholder of app.querySelectorAll("[data-tool-image]")) {
+        if (imagePlaceholder.dataset.toolImage !== id) continue;
+        const image = document.createElement("img");
+        image.className = imagePlaceholder.className.replace("tool-image-loading", "");
+        image.src = source;
+        image.alt = "";
+        image.setAttribute("aria-hidden", "true");
+        imagePlaceholder.replaceWith(image);
+      }
+    }).catch((error) => {
+      cursedToolImageLoads.delete(id);
+      for (const imagePlaceholder of app.querySelectorAll("[data-tool-image]")) {
+        if (imagePlaceholder.dataset.toolImage !== id) continue;
+        imagePlaceholder.textContent = "!";
+        imagePlaceholder.classList.add("tool-image-error");
+        imagePlaceholder.title = "Cursed-tool artwork could not be loaded.";
+      }
+      console.error(`Failed to load cursed-tool artwork for ${id}.`, error);
+    });
+  }
+}
+
+function toolHostLabel(square) {
+  const type = square[1] === "2" || square[1] === "7"
+    ? "p"
+    : ({ a: "r", b: "n", c: "b", d: "q", f: "b", g: "n", h: "r" })[square[0]];
+  return `${PIECE_NAMES[type]} · ${square.toUpperCase()}`;
+}
+
+function renderToolLoadout(color) {
+  const sideName = color === "w" ? "White" : "Black";
+  const loadout = setup.tools[color];
+  const selectedTool = cursedToolById.get(loadout.id);
+  const statusLabel = selectedTool?.implementationStatus === "deferred"
+    ? "FUTURE MECHANIC"
+    : selectedTool?.implementationStatus === "core-rule"
+      ? "BUILT INTO CHESS"
+      : selectedTool ? "ACTIVE" : "CHOOSE A TOOL";
+  return `<article class="tool-loadout-card tool-loadout-${color}">
+    <div class="tool-loadout-heading"><span class="player-dot ${color}"></span><h3>${sideName} cursed tool</h3></div>
+    ${selectedTool ? `<div class="tool-loadout-preview">${toolImage(selectedTool.id, "tool-loadout-art")}
+      <span><strong>${escapeHtml(selectedTool.name)}</strong><small>${statusLabel}</small></span></div>` : ""}
+    <label>Tool
+      <select data-setup-tool="${color}" aria-label="${sideName} cursed tool">
+        <option value="">Choose a cursed tool</option>
+        ${cursedTools.map((tool) => `<option value="${tool.id}" ${loadout.id === tool.id ? "selected" : ""}>${escapeHtml(tool.name)}</option>`).join("")}
+      </select>
+    </label>
+    <label>Host piece
+      <select data-setup-tool-host="${color}" aria-label="${sideName} cursed-tool host">
+        <option value="">Choose a starting piece</option>
+        ${STARTING_TOOL_HOSTS[color].map((square) => `<option value="${square}" ${loadout.square === square ? "selected" : ""}>${toolHostLabel(square)}</option>`).join("")}
+      </select>
+    </label>
+    ${selectedTool ? `<p class="tool-loadout-description">${escapeHtml(selectedTool.description)}</p>` : ""}
+  </article>`;
+}
+
+function setupStartLabel() {
+  const missingCharacters = Math.max(0, 8 - setup.rosters.w.length) + Math.max(0, 8 - setup.rosters.b.length);
+  if (missingCharacters) return `Choose ${missingCharacters} more characters`;
+  const missingToolLoadouts = ["w", "b"].filter((color) => !cursedToolById.has(setup.tools[color].id)
+    || !STARTING_TOOL_HOSTS[color].includes(setup.tools[color].square));
+  if (missingToolLoadouts.length === 1) {
+    return `Choose ${missingToolLoadouts[0] === "w" ? "White" : "Black"} tool and host`;
+  }
+  if (missingToolLoadouts.length) return "Choose both tools and hosts";
+  return "Meet the players";
+}
+
 function renderSetup() {
   const color = setup.activeColor;
   const activeRoster = setup.rosters[color];
@@ -740,6 +887,10 @@ function renderSetup() {
         <label><span><i class="player-dot w"></i> WHITE PLAYER</span><input type="text" maxlength="20" autocomplete="off" data-player-name="w" value="${escapeHtml(setup.names.w)}" aria-label="White player name"></label>
         <label><span><i class="player-dot b"></i> BLACK PLAYER</span><input type="text" maxlength="20" autocomplete="off" data-player-name="b" value="${escapeHtml(setup.names.b)}" aria-label="Black player name"></label>
       </div>
+      <section class="tool-loadouts" aria-label="Choose cursed tools and host pieces">
+        <div class="tool-loadouts-intro"><p class="eyebrow">HIDDEN CURSED TOOLS</p><p>Equip one tool to a starting non-king piece for ${color === "w" ? "White" : "Black"}. Switch roster tabs to edit the other side; profiles save rosters, not tool choices.</p></div>
+        ${renderToolLoadout(color)}
+      </section>
       <div class="roster-toolbar">
         <div class="roster-tabs" role="group" aria-label="Choose whose roster to edit">
           ${["w", "b"].map((side) => `<button type="button" data-roster-side="${side}" aria-pressed="${color === side}">
@@ -764,7 +915,7 @@ function renderSetup() {
       <div class="setup-bottom">
         <div class="arena-summary"><span class="arena-icon">◈</span><span><strong>Jujutsu High</strong><small>Single default arena · Standard 2D chess board</small></span></div>
         <button class="button button-primary setup-start" type="button" data-action="start-introduction" ${ready ? "" : "disabled"}>
-          ${ready ? "Meet the players" : `Choose ${Math.max(0, 8 - setup.rosters.w.length) + Math.max(0, 8 - setup.rosters.b.length)} more characters`}
+          ${setupStartLabel()}
           <span aria-hidden="true">→</span>
         </button>
       </div>
@@ -837,11 +988,13 @@ function renderHandoff() {
   const recoverySquares = isRecoveryTurn ? reverseCursedTechniqueTargets(game, handoffColor) : [];
   const recoveryUnavailable = game.rctUsed[handoffColor]
     ? "Reverse Cursed Technique has already been used this match."
+    : game.lastCapture?.blockRCT
+      ? "The captured Zenin Cursed Tool blocks Reverse Cursed Technique."
     : game.ce[handoffColor] < RCT_COST
       ? `You need ${RCT_COST} CE to recover a piece.`
       : "No safe, empty home square is available for that piece.";
   const captureNotice = captureFeedback
-    ? `<div class="handoff-capture" role="status"><span>${captureFeedback.rctMessage ? "RECOVERY" : "CAPTURE"}</span><strong>${escapeHtml(captureFeedback.rctMessage || `${setupName(captureFeedback.capturedBy)} captured a ${captureFeedback.capturedPiece.color === "w" ? "white" : "black"} ${PIECE_NAMES[captureFeedback.capturedPiece.type]}.`)}</strong></div>`
+    ? `<div class="handoff-capture" role="status"><span>${captureFeedback.rctMessage ? "RECOVERY" : "CAPTURE"}</span><strong>${escapeHtml(captureFeedback.rctMessage || captureFeedback.message || `${setupName(captureFeedback.capturedBy)} captured a ${captureFeedback.capturedPiece.color === "w" ? "white" : "black"} ${PIECE_NAMES[captureFeedback.capturedPiece.type]}.`)}</strong></div>`
     : "";
   app.innerHTML = `<div class="entry-shell handoff-screen">
     <header class="entry-header"><span class="entry-brand"><span class="brand-mark">呪</span><strong>CURSED CLASH</strong></span>
@@ -1012,6 +1165,7 @@ function render(focusSquare = null) {
     renderLanding();
   }
   if (activeCinematic) renderCinematicOverlay();
+  loadCursedToolImages();
 }
 
 function handleSpecialMoveTarget(square) {
@@ -1049,8 +1203,38 @@ function handleSpecialMoveTarget(square) {
   showCinematic(result.cinematic);
 }
 
+function attemptToolActivation(hostSquare, targetSquare) {
+  const result = useCursedToolActivation(game, hostSquare, targetSquare);
+  if (!result.ok) {
+    game.message = result.message;
+    render(targetSquare);
+    return;
+  }
+  pendingToolActivation = null;
+  render();
+}
+
 function handleSquare(square) {
   if (game.chess.isGameOver()) return;
+  if (game.selectedToolHostSquare) {
+    const hostSquare = game.selectedToolHostSquare;
+    if (!cursedToolCaptureTargets(game, hostSquare).includes(square)) {
+      game.message = "Choose one of the outlined Slaughter Demon targets.";
+      render(square);
+      return;
+    }
+    if (settings.confirmCaptures) {
+      pendingToolActivation = {
+        hostSquare,
+        targetSquare: square,
+        pieceType: game.chess.get(square).type,
+      };
+      render();
+      return;
+    }
+    attemptToolActivation(hostSquare, square);
+    return;
+  }
   if (game.selectedSpecialMove) {
     handleSpecialMoveTarget(square);
     return;
@@ -1102,9 +1286,14 @@ function attemptMove(from, to, promotion) {
     render();
     return;
   }
-  captureFeedback = result.capturedPiece
-    ? { capturedBy: result.move.color, capturedPiece: result.capturedPiece }
-    : null;
+  const feedback = [];
+  if (result.capturedPiece) {
+    feedback.push(`${setupName(result.move.color)} captured a ${result.capturedPiece.color === "w" ? "white" : "black"} ${PIECE_NAMES[result.capturedPiece.type]}`);
+  }
+  if (result.toolCapture) {
+    feedback.push(`${result.toolCapture.toolName} captured a ${result.toolCapture.capturedPiece.color === "w" ? "white" : "black"} ${PIECE_NAMES[result.toolCapture.capturedPiece.type]}`);
+  }
+  captureFeedback = feedback.length ? { message: `${feedback.join("; ")}.` } : null;
   showNextPlayerHandoff();
   if (screen === "results") {
     const winnerColor = game.chess.isCheckmate()
@@ -1207,6 +1396,20 @@ app.addEventListener("click", (event) => {
     return;
   }
 
+  const toolActivation = event.target.closest("[data-tool-activation]");
+  if (toolActivation && !toolActivation.disabled) {
+    const hostSquare = toolActivation.dataset.toolActivation;
+    game.selectedToolHostSquare = game.selectedToolHostSquare === hostSquare ? null : hostSquare;
+    game.selected = null;
+    game.selectedSorcerer = null;
+    game.selectedSpecialMove = null;
+    game.message = game.selectedToolHostSquare
+      ? "Select an outlined enemy piece for the Slaughter Demon."
+      : `${currentColor() === "w" ? "White" : "Black"} to move`;
+    render();
+    return;
+  }
+
   const vow = event.target.closest("[data-vow-id]");
   if (vow && !vow.disabled) {
     const result = bindVow(game, vow.dataset.vowId);
@@ -1267,7 +1470,7 @@ app.addEventListener("click", (event) => {
     if (!setupIsReady()) return;
     saveSelectedProfile("w");
     saveSelectedProfile("b");
-    game = createGame({ w: setup.rosters.w, b: setup.rosters.b });
+    game = createGame({ w: setup.rosters.w, b: setup.rosters.b, tools: setup.tools });
     screen = "introduction";
     render();
   } else if (action === "back-to-setup") {
@@ -1283,12 +1486,18 @@ app.addEventListener("click", (event) => {
     screen = "match";
     render();
   } else if (action === "confirm-capture") {
-    if (!pendingCapture) return;
-    const { from, to } = pendingCapture;
-    pendingCapture = null;
-    attemptMove(from, to);
+    if (pendingCapture) {
+      const { from, to } = pendingCapture;
+      pendingCapture = null;
+      attemptMove(from, to);
+    } else if (pendingToolActivation) {
+      const { hostSquare, targetSquare } = pendingToolActivation;
+      pendingToolActivation = null;
+      attemptToolActivation(hostSquare, targetSquare);
+    }
   } else if (action === "cancel-capture") {
     pendingCapture = null;
+    pendingToolActivation = null;
     render();
   } else if (action === "randomize-roster") {
     setup.rosters[setup.activeColor] = randomSorcererRoster();
@@ -1335,9 +1544,10 @@ app.addEventListener("click", (event) => {
     game.pendingPromotion = null;
     render();
   } else if (action === "rematch") {
-    game = createGame({ w: setup.rosters.w, b: setup.rosters.b });
+    game = createGame({ w: setup.rosters.w, b: setup.rosters.b, tools: setup.tools });
     captureFeedback = null;
     pendingCapture = null;
+    pendingToolActivation = null;
     screen = "introduction";
     render();
   } else if (action === "edit-rosters") {
@@ -1353,6 +1563,10 @@ app.addEventListener("click", (event) => {
     render();
   } else if (action === "cancel-special") {
     game.selectedSpecialMove = null;
+    game.message = `${currentColor() === "w" ? "White" : "Black"} to move`;
+    render();
+  } else if (action === "cancel-tool") {
+    game.selectedToolHostSquare = null;
     game.message = `${currentColor() === "w" ? "White" : "Black"} to move`;
     render();
   } else if (action === "use-rct") {
@@ -1387,6 +1601,20 @@ app.addEventListener("input", (event) => {
 });
 
 app.addEventListener("change", (event) => {
+  const toolSelect = event.target.closest("[data-setup-tool]");
+  if (toolSelect) {
+    setup.tools[toolSelect.dataset.setupTool].id = toolSelect.value;
+    render();
+    return;
+  }
+
+  const toolHostSelect = event.target.closest("[data-setup-tool-host]");
+  if (toolHostSelect) {
+    setup.tools[toolHostSelect.dataset.setupToolHost].square = toolHostSelect.value;
+    render();
+    return;
+  }
+
   const setting = event.target.closest("select[data-setting]");
   if (setting) {
     settings[setting.dataset.setting] = setting.value;
