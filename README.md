@@ -37,6 +37,7 @@ npm run build
 - `src/chessPieces.js` — individually shaped outline/solid SVG chess pieces for the board
 - `tests/` — focused game-rule tests
 - `Docs/` — design and rules documentation
+- `Docs/Game Guide.md` — current player-facing controls and rules
 - `AGENTS.md` — coding-agent guidance for this repository
 - `TODO.md` — completed work and the project backlog
 

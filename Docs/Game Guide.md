@@ -1,0 +1,69 @@
+# Cursed Clash — Game Guide
+
+This guide describes the rules and controls currently implemented in this repository. 
+
+## At a glance
+
+- Two players share one device and take turns on the same board. White moves first.
+- The game uses standard chess movement and check rules, with chess legality handled by `chess.js`.
+- Each player starts with 0 Cursed Energy (CE), earns CE by moving, and can spend it to summon sorcerers.
+- Summoning is optional and does not replace the player's chess move.
+- Checkmate wins. Chess-detected draw positions end in a draw.
+
+## Controls
+
+1. Click or tap one of your pieces. Its legal destination squares are highlighted.
+2. Click or tap a highlighted square to move there. Click another friendly piece to change your selection.
+3. To summon, select a ready sorcerer from your roster, then select one of your non-king pieces as its host. Use **Cancel** to leave host selection.
+4. Click **New match** to reset the board, CE, and randomly selected rosters.
+5. Open **How to Play** in the game header for the short in-game rules summary.
+
+The board is controlled by clicking/tapping; drag-and-drop is not implemented.
+
+## Chess
+
+Pieces use standard chess movement, including castling and en passant. The game prevents illegal moves and moves that leave the moving player's king in check. A pawn that reaches the last rank is automatically promoted to a queen; selecting another promotion piece is not currently supported.
+
+## Cursed Energy
+
+- Both players start with **0 CE**.
+- A legal chess move awards **1 CE** to the player who moved.
+- Capturing an enemy piece awards **3 additional CE**, for 4 CE total before the cap.
+- CE is capped at **12**.
+- Domain removals do not award CE.
+
+## Sorcerers and summoning
+
+At the start of each match, each player receives a random selection of **8 distinct sorcerers** from the 25-character roster. The selections are independent, so a character may appear in both players' rosters.
+
+A summon:
+
+- Costs the CE amount shown on its roster card.
+- Must be hosted by one of the active player's non-king pieces.
+- Cannot use a piece that already hosts a sorcerer.
+- Uses the player's one-summon allowance for that turn, but does **not** use their chess move.
+- Marks that sorcerer as summoned for the rest of the match; it cannot be summoned again.
+
+After summoning, make a chess move to pass the turn. Each player’s roster shows whether a character needs more CE, is ready, or has already been summoned.
+
+## Domains
+
+Summoning a character with a domain activates its effect immediately in the 3×3 area around its host, excluding the host square. The highlighted zone remains visible through the opponent's next move.
+
+The following domain effects are implemented:
+
+| Effect | Characters | Current behavior |
+|---|---|---|
+| Freeze | Gojo, Hakari | Freezes enemy pieces in the zone for the opponent's next turn. Frozen pieces cannot move, but still attack their usual squares. |
+| Remove one pawn | Yuta, Mahito, Megumi, Yorozu, Higuruma, Smallpox Deity | Removes one enemy pawn in the zone, if present. |
+| Remove one pawn or knight | Sukuna, Jogo | Removes one enemy pawn or knight in the zone, if present. |
+| Remove up to two pawns | Dagon | Removes up to two enemy pawns in the zone. |
+| Remove strongest | Kenjaku | Removes the highest-value eligible enemy piece in the zone. |
+
+Kings are never domain targets. If a domain removal would leave its caster's king in check, that removal is blocked. The summon and CE cost still apply. A character without a domain can still be summoned and hosted, but has no active domain effect.
+
+## What is not playable yet
+
+The roster lists special moves and `specialMoveEffects.json` describes their intended visuals, but special moves and their animations are not executable in the game yet. Hidden cursed tools, Reverse Cursed Technique, Binding Vows, AI opponents, and saving/resuming matches are also not implemented.
+
+The current interface has no draft screen, player-name setup, resignation or draw-offer controls. Use **New match** to start over.
