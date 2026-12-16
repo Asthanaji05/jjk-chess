@@ -23,9 +23,10 @@ npm run build
 - `src/main.js` — browser UI and event handling
 - `src/game.js` — chess integration and match rules
 - `src/data/sorcerers.json` — all 25 source characters, costs, optional domains, and special-move metadata
+- `src/data/cursedTools.json` — cursed-tool IDs, descriptions, intended effects, and artwork paths
 - `src/assets/sorcerers-crests/` — per-character SVG crests tinted from each roster entry's color
 - `src/assets/sorcerer-faces/96px/` and `src/assets/sorcerer-faces/full/` — compact and full-size portraits for roster and character-introduction UI
-- `src/assets/cursed-tools/` — cursed-tool illustrations referenced by `Docs/Weapons.md`
+- `src/assets/cursed-tools/` — cursed-tool illustrations referenced by `src/data/cursedTools.json`
 - `src/assets/chess_set.glb` — supplied 3D chess-set model; attribution: “Chess Set” by MSEECS 298, [Sketchfab](https://sketchfab.com/3d-models/chess-set-7f595dbb58cb409bbb893ad36a00381f), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - `src/chessPieces.js` — individually shaped outline/solid SVG chess pieces for the board
 - `tests/` — focused game-rule tests

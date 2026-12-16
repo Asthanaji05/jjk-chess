@@ -58,7 +58,7 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 
 ### Phase 5: pause, settings, and onboarding
 
-- [ ] Add a pause/settings overlay with graphics quality, audio, controls, camera, and board-theme options.
+- [ ] Add a pause/settings overlay with graphics quality, controls, camera, and board-theme options.
 - [ ] Add first-time onboarding/tutorial for chess, CE, summoning, and domains.
 - [ ] Improve the mobile layout and provide usable touch controls for the board.
 - [ ] Refine 3D asset contrast and readability across board themes and quality settings.
@@ -68,7 +68,7 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 - [ ] Add local match history and saved match stats.
 - [ ] Add local save and resume for matches.
 - [ ] Explore browser-local profiles, achievements, and roster progression without accounts or server services.
-- [ ] Implement hidden cursed weapons and their capture effects.
+- [ ] Implement hidden cursed weapons and their capture effects from `src/data/cursedTools.json`.
 - [ ] Add sorcerer X-factor capture rewards.
 - [ ] Consider an optional local computer opponent.
 
