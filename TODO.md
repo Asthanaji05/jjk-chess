@@ -59,21 +59,12 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 - [x] Implement Binding Vows with their selection, cost, and turn consequences.
 - [x] Expand character-specific domain effects across the roster, including Yuki's gravity effect.
 
-### Phase 5: pause, settings, and onboarding
 
-- [ ] Add a pause/settings overlay with graphics quality, controls, camera, and board-theme options.
-- [ ] Add first-time onboarding/tutorial for chess, CE, summoning, and domains.
-- [ ] Improve the mobile layout and provide usable touch controls for the board.
-- [ ] Refine 3D asset contrast and readability across board themes and quality settings.
-
-### Phase 6: local progression and expanded systems
+### Phase 5: local progression and expanded systems
 
 - [x] Add local match history and saved match stats, retaining the latest 50 completed matches.
-- [ ] Add local save and resume for matches.
 - [x] Add browser-local profiles, achievements, and roster mastery without accounts or server services; keep the full roster unlocked.
 - [ ] Implement hidden cursed weapons and their capture effects from `src/data/cursedTools.json`.
-- [ ] Add sorcerer X-factor capture rewards.
-- [ ] Consider an optional local computer opponent.
 
 ## Deferred by the local-only scope
 
