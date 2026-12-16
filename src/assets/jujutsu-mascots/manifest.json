@@ -1,58 +1,256 @@
 {
-  "mascots": [
+  "sorcerers_count": 25,
+  "total_expected": 25,
+  "sorcerers": [
     {
       "id": "gojo",
       "name": "Satoru Gojo",
-      "gender": "male",
       "file": "gojo.png",
       "width": 1752,
       "height": 2336,
-      "transparent": true
+      "transparent": true,
+      "cost": 9,
+      "color": "#63b8ff"
     },
     {
       "id": "sukuna",
       "name": "Sukuna",
-      "gender": "male",
       "file": "sukuna.png",
       "width": 1752,
       "height": 2336,
-      "transparent": true
+      "transparent": true,
+      "cost": 10,
+      "color": "#ff5d68"
     },
     {
-      "id": "toji",
-      "name": "Toji Fushiguro",
-      "gender": "male",
-      "file": "toji.png",
+      "id": "yuta",
+      "name": "Yuta Okkotsu",
+      "file": "yuta.png",
       "width": 1752,
       "height": 2336,
-      "transparent": true
+      "transparent": true,
+      "cost": 8,
+      "color": "#54d7d0"
+    },
+    {
+      "id": "kenjaku",
+      "name": "Kenjaku",
+      "file": "kenjaku.png",
+      "width": 1752,
+      "height": 2336,
+      "transparent": true,
+      "cost": 10,
+      "color": "#a88bf0"
+    },
+    {
+      "id": "hakari",
+      "name": "Kinji Hakari",
+      "file": "hakari.png",
+      "width": 1752,
+      "height": 2336,
+      "transparent": true,
+      "cost": 8,
+      "color": "#bd7dff"
+    },
+    {
+      "id": "mahito",
+      "name": "Mahito",
+      "file": "mahito.png",
+      "width": 1752,
+      "height": 2336,
+      "transparent": true,
+      "cost": 8,
+      "color": "#6dd4c4"
+    },
+    {
+      "id": "jogo",
+      "name": "Jogo",
+      "file": "jogo.png",
+      "width": 1752,
+      "height": 2336,
+      "transparent": true,
+      "cost": 7,
+      "color": "#ff8350"
+    },
+    {
+      "id": "dagon",
+      "name": "Dagon",
+      "file": "dagon.png",
+      "width": 1752,
+      "height": 2336,
+      "transparent": true,
+      "cost": 4,
+      "color": "#47cbd8"
+    },
+    {
+      "id": "hanami",
+      "name": "Hanami",
+      "file": "hanami.png",
+      "width": 1752,
+      "height": 2336,
+      "transparent": true,
+      "cost": 6,
+      "color": "#73cf83"
+    },
+    {
+      "id": "choso",
+      "name": "Choso",
+      "file": "choso.png",
+      "width": 1752,
+      "height": 2336,
+      "transparent": true,
+      "cost": 6,
+      "color": "#e35b72"
+    },
+    {
+      "id": "yuji",
+      "name": "Yuji Itadori",
+      "file": "yuji.png",
+      "width": 1752,
+      "height": 2336,
+      "transparent": true,
+      "cost": 6,
+      "color": "#ff9c5b"
     },
     {
       "id": "maki",
       "name": "Maki Zenin",
-      "gender": "female",
       "file": "maki.png",
       "width": 1752,
       "height": 2336,
-      "transparent": true
+      "transparent": true,
+      "cost": 6,
+      "color": "#55d5a1"
     },
     {
-      "id": "yuki",
-      "name": "Yuki Tsukumo",
-      "gender": "female",
-      "file": "yuki.png",
+      "id": "toji",
+      "name": "Toji Fushiguro",
+      "file": "toji.png",
       "width": 1752,
       "height": 2336,
-      "transparent": true
+      "transparent": true,
+      "cost": 7,
+      "color": "#a8b2c7"
+    },
+    {
+      "id": "megumi",
+      "name": "Megumi Fushiguro",
+      "file": "megumi.png",
+      "width": 1752,
+      "height": 2336,
+      "transparent": true,
+      "cost": 5,
+      "color": "#a78bfa"
+    },
+    {
+      "id": "todo",
+      "name": "Aoi Todo",
+      "file": "todo.png",
+      "width": 1752,
+      "height": 2336,
+      "transparent": true,
+      "cost": 5,
+      "color": "#f4c95d"
+    },
+    {
+      "id": "nanami",
+      "name": "Kento Nanami",
+      "file": "nanami.png",
+      "width": 1752,
+      "height": 2336,
+      "transparent": true,
+      "cost": 5,
+      "color": "#e8c66a"
+    },
+    {
+      "id": "yorozu",
+      "name": "Yorozu",
+      "file": "yorozu.png",
+      "width": 1752,
+      "height": 2336,
+      "transparent": true,
+      "cost": 4,
+      "color": "#ef83bd"
+    },
+    {
+      "id": "higuruma",
+      "name": "Hiromi Higuruma",
+      "file": "higuruma.png",
+      "width": 1752,
+      "height": 2336,
+      "transparent": true,
+      "cost": 3,
+      "color": "#e5c354"
     },
     {
       "id": "nobara",
       "name": "Nobara Kugisaki",
-      "gender": "female",
       "file": "nobara.png",
       "width": 1752,
       "height": 2336,
-      "transparent": true
+      "transparent": true,
+      "cost": 4,
+      "color": "#df9569"
+    },
+    {
+      "id": "inumaki",
+      "name": "Toge Inumaki",
+      "file": "inumaki.png",
+      "width": 1752,
+      "height": 2336,
+      "transparent": true,
+      "cost": 4,
+      "color": "#8ed9f3"
+    },
+    {
+      "id": "kusakabe",
+      "name": "Atsuya Kusakabe",
+      "file": "kusakabe.png",
+      "width": 1752,
+      "height": 2336,
+      "transparent": true,
+      "cost": 3,
+      "color": "#a4afbd"
+    },
+    {
+      "id": "mai",
+      "name": "Mai Zenin",
+      "file": "mai.png",
+      "width": 1752,
+      "height": 2336,
+      "transparent": true,
+      "cost": 3,
+      "color": "#77aee0"
+    },
+    {
+      "id": "smallpox",
+      "name": "Smallpox Deity",
+      "file": "smallpox.png",
+      "width": 1752,
+      "height": 2336,
+      "transparent": true,
+      "cost": 5,
+      "color": "#b2d967"
+    },
+    {
+      "id": "gakuganji",
+      "name": "Yoshinobu Gakuganji",
+      "file": "gakuganji.png",
+      "width": 1752,
+      "height": 2336,
+      "transparent": true,
+      "cost": 6,
+      "color": "#dc9a5c"
+    },
+    {
+      "id": "panda",
+      "name": "Panda",
+      "file": "panda.png",
+      "width": 1752,
+      "height": 2336,
+      "transparent": true,
+      "cost": 6,
+      "color": "#c0a789"
     }
   ]
 }
