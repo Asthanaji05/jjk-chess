@@ -2,6 +2,8 @@
 
 A client-side, two-player hot-seat chess prototype. Standard chess rules are combined with cursed energy, a draft of sorcerers, host pieces, and 3×3 domain effects. A match runs entirely in the browser; it has no account, backend, or API key.
 
+The current direction keeps regular chess gameplay on a responsive 2D board. The supplied 3D chess set is reserved for optional cinematic presentation rather than required WebGL gameplay.
+
 ## Run locally
 
 Requirements: Node.js 18 or newer.
@@ -30,6 +32,7 @@ npm run build
 - `src/assets/jujutsu-mascots/` — transparent full-body character art and a manifest matching all 25 roster entries
 - `src/assets/cursed-tools/` — cursed-tool illustrations referenced by `src/data/cursedTools.json`
 - `src/assets/chess_set.glb` — supplied 3D chess-set model; attribution: “Chess Set” by MSEECS 298, [Sketchfab](https://sketchfab.com/3d-models/chess-set-7f595dbb58cb409bbb893ad36a00381f), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- `Docs/chess_set.glb — Asset Report & 3D Integration Plan (Chess × JJK).md` — model inspection, preparation, performance, and optional cinematic integration plan
 - `src/chessPieces.js` — individually shaped outline/solid SVG chess pieces for the board
 - `tests/` — focused game-rule tests
 - `Docs/` — design and rules documentation

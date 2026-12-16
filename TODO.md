@@ -4,8 +4,9 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 
 ## Product direction
 
-- The board, pieces, arena, camera, lighting, and gameplay effects should be presented in 3D.
-- Keep menus and the match HUD as HTML/CSS overlays for readability, accessibility, and responsive layouts.
+- Keep core chess gameplay on the existing 2D board for clear, reliable, mobile-friendly interaction.
+- Use 3D selectively for optional cinematic moments such as domain casts, victory, and onboarding.
+- Keep menus and the match HUD as HTML/CSS for readability, accessibility, and responsive layouts.
 - Keep the game browser-only and local hot-seat. Do not add accounts, servers, online matchmaking, invites, remote profiles, or global leaderboards.
 
 ## Completed
@@ -27,14 +28,13 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 
 ## Planned
 
-### Phase 1: 3D gameplay vertical slice
+### Phase 1: 2D gameplay and optional 3D presentation
 
-- Available input: `src/assets/chess_set.glb` is a 4.9 MB CC BY 4.0 chess-set scene; inspect its generic mesh nodes and attribution before integration.
-- [ ] Prototype a real-time 3D board, chess pieces, camera, lighting, and arena using a JavaScript 3D renderer.
-- [ ] Connect the 3D scene to the existing `chess.js` game state without duplicating chess rules.
-- [ ] Support selecting pieces, legal-move indicators, and player moves through the 3D board.
-- [ ] Keep a readable, accessible HTML/CSS HUD layered over the scene.
-- [ ] Check performance and interaction on desktop and mobile before expanding the scene.
+- [ ] Keep the existing 2D board as the default gameplay view and use `chess.js` as the single source of legal move state.
+- [ ] Polish 2D board selection, legal-move/capture highlights, and responsive touch interaction.
+- [ ] Prepare `src/assets/chess_set.glb` for optional cinematic use by splitting/centering piece meshes and optimizing the model.
+- [ ] Prototype a 3D cinematic scene for moments such as domain casts, victory, or onboarding; do not make normal gameplay depend on WebGL.
+- [ ] Add the chess-set CC BY 4.0 credit and note modifications in an in-game credits/rules surface if the model is integrated.
 
 ### Phase 2: game entry and local setup
 
@@ -46,7 +46,7 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 ### Phase 3: core match HUD and feedback
 
 - [ ] Show player/turn status, captured pieces, move history, cursed energy, roster, and available abilities.
-- [ ] Improve piece selection and legal-move/capture highlights for the 3D board.
+- [ ] Improve piece selection and legal-move/capture highlights for the 2D board.
 - [ ] Add capture feedback and an optional capture-confirmation flow.
 - [ ] Add check and checkmate feedback, followed by a results screen with match stats and rematch action.
 
