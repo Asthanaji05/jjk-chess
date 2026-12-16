@@ -1,7 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createGame, legalMoves, movePiece, summonSorcerer } from "../src/game.js";
+import { createGame, legalMoves, movePiece, randomSorcererRoster, summonSorcerer } from "../src/game.js";
 import sorcerers from "../src/data/sorcerers.json" with { type: "json" };
+
+test("game creation uses chosen rosters and random rosters contain eight unique characters", () => {
+  const whiteRoster = sorcerers.slice(0, 8);
+  const blackRoster = sorcerers.slice(4, 12);
+  const game = createGame({ w: whiteRoster, b: blackRoster });
+
+  assert.deepEqual(game.roster.w.map(({ id }) => id), whiteRoster.map(({ id }) => id));
+  assert.deepEqual(game.roster.b.map(({ id }) => id), blackRoster.map(({ id }) => id));
+  assert.notEqual(game.roster.w, whiteRoster);
+
+  const randomRoster = randomSorcererRoster();
+  assert.equal(randomRoster.length, 8);
+  assert.equal(new Set(randomRoster.map(({ id }) => id)).size, 8);
+});
 
 test("a standard legal move advances the turn and awards one cursed energy", () => {
   const game = createGame();
@@ -124,4 +138,18 @@ test("a domain can remove a nearby non-king target without ending the turn", () 
   assert.equal(result.ok, true);
   assert.equal(game.chess.get("e3"), undefined);
   assert.equal(game.chess.turn(), "w");
+});
+
+test("an unsupported domain effect does not fall through to piece removal", () => {
+  const game = createGame();
+  const yuki = sorcerers.find((item) => item.id === "yuki");
+  game.roster.w = [yuki];
+  game.ce.w = yuki.cost;
+  game.chess.load("4k3/8/8/8/8/4p3/4P3/4K3 w - - 0 1");
+
+  const result = summonSorcerer(game, yuki.id, "e2");
+
+  assert.equal(result.ok, true);
+  assert.deepEqual(game.chess.get("e3"), { type: "p", color: "b" });
+  assert.match(game.message, /effect is not implemented yet/);
 });

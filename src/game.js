@@ -4,6 +4,13 @@ import sorcerers from "./data/sorcerers.json" with { type: "json" };
 export const MAX_CE = 12;
 export const PIECE_VALUES = { p: 1, n: 2, b: 3, r: 5, q: 9, k: 0 };
 const ROSTER_SIZE = 8;
+const SUPPORTED_DOMAIN_EFFECTS = new Set([
+  "freeze",
+  "kill-pawn",
+  "kill-two-pawns",
+  "kill-light",
+  "kill-strongest",
+]);
 
 function shuffled(items) {
   const result = [...items];
@@ -14,12 +21,18 @@ function shuffled(items) {
   return result;
 }
 
-export function createGame() {
-  const roster = shuffled(sorcerers).slice(0, ROSTER_SIZE);
+export function randomSorcererRoster() {
+  return shuffled(sorcerers).slice(0, ROSTER_SIZE);
+}
+
+export function createGame(rosters = {}) {
   return {
     chess: new Chess(),
     ce: { w: 0, b: 0 },
-    roster: { w: roster, b: shuffled(sorcerers).slice(0, ROSTER_SIZE) },
+    roster: {
+      w: rosters.w ? [...rosters.w] : randomSorcererRoster(),
+      b: rosters.b ? [...rosters.b] : randomSorcererRoster(),
+    },
     used: { w: [], b: [] },
     hosts: {},
     zones: [],
@@ -59,6 +72,7 @@ function areaSquares(center) {
 function applyDomain(game, sorcerer, center, owner) {
   if (!sorcerer.domain) return "No domain expansion; special moves are not active in this MVP.";
   const domainEffect = sorcerer.domain.effect;
+  if (!SUPPORTED_DOMAIN_EFFECTS.has(domainEffect)) return "Domain formed; this effect is not implemented yet.";
   const enemy = owner === "w" ? "b" : "w";
   const targets = areaSquares(center)
     .map((square) => ({ square, piece: game.chess.get(square) }))

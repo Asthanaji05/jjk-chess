@@ -13,6 +13,19 @@
     ]
   },
   {
+    "sourceId": 123,
+    "id": "yuki",
+    "name": "Yuki Tsukumo",
+    "cost": 8,
+    "color": "#f6d365",
+    "domain": { "name": "Star Rage Domain", "effect": "gravity", "description": "Crushes enemy pieces in the 3×3 zone with overwhelming virtual mass, reducing their movement and defense." },
+    "specialMoves": [
+      { "name": "Black Hole", "splMoveKey": "yuki-black-hole", "cost": 4, "description": "Generates an ultra-dense singularity that pulls in and destroys nearby enemy pieces." },
+      { "name": "Garuda Kick", "splMoveKey": "yuki-garuda-kick", "cost": 3, "description": "Launches the cursed tool Garuda at high velocity to pierce through an enemy line." },
+      { "name": "Mass Strike", "splMoveKey": "yuki-mass-strike", "cost": 2, "description": "Delivers a heavy close-range blow imbued with immense virtual mass, knocking back the target." }
+    ]
+  },
+  {
     "sourceId": 92,
     "id": "sukuna",
     "name": "Sukuna",

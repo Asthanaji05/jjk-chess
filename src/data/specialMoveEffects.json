@@ -457,5 +457,44 @@
       "sequence": ["energy-pulse", "core-symbols", "stance-aura"],
       "impact": "ground-ring"
     }
+  },
+  "yuki-black-hole": {
+    "animation": "projectile",
+    "params": {
+      "origin": "caster",
+      "destination": "target",
+      "durationMs": 1800,
+      "shape": "singularity",
+      "color": "#20162e",
+      "accentColor": "#f6d365",
+      "path": "slow-inward-spiral",
+      "trail": "gravitational-lensing",
+      "impact": "singularity-collapse"
+    }
+  },
+  "yuki-garuda-kick": {
+    "animation": "weapon-arc",
+    "params": {
+      "origin": "caster",
+      "destination": "target",
+      "durationMs": 680,
+      "weapon": "garuda",
+      "color": "#f6d365",
+      "accentColor": "#fff5d0",
+      "trail": "high-speed-golden-streak",
+      "impact": "piercing-burst"
+    }
+  },
+  "yuki-mass-strike": {
+    "animation": "impact-strike",
+    "params": {
+      "origin": "caster",
+      "destination": "target",
+      "durationMs": 600,
+      "color": "#f6d365",
+      "accentColor": "#fff4d2",
+      "sequence": ["mass-gather", "forward-strike", "gravity-wave"],
+      "impact": "grounding-shockwave"
+    }
   }
 }

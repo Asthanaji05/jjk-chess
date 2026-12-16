@@ -24,12 +24,12 @@ npm run build
 
 - `src/main.js` — browser UI and event handling
 - `src/game.js` — chess integration and match rules
-- `src/data/sorcerers.json` — all 25 source characters, costs, optional domains, and special-move metadata
+- `src/data/sorcerers.json` — all 26 roster characters, costs, optional domains, and special-move metadata
 - `src/data/specialMoveEffects.json` — visual animation designs keyed by each move's `splMoveKey` (configuration only; not yet executed)
 - `src/data/cursedTools.json` — cursed-tool IDs, descriptions, intended effects, and artwork paths
 - `src/assets/sorcerers-crests/` — per-character SVG crests tinted from each roster entry's color
 - `src/assets/sorcerer-faces/96px/` and `src/assets/sorcerer-faces/full/` — compact and full-size portraits for roster and character-introduction UI
-- `src/assets/jujutsu-mascots/` — transparent full-body character art and a manifest matching all 25 roster entries
+- `src/assets/jujutsu-mascots/` — transparent full-body character art and a manifest matching all 26 roster entries
 - `src/assets/cursed-tools/` — cursed-tool illustrations referenced by `src/data/cursedTools.json`
 - `src/assets/chess_set.glb` — supplied 3D chess-set model; attribution: “Chess Set” by MSEECS 298, [Sketchfab](https://sketchfab.com/3d-models/chess-set-7f595dbb58cb409bbb893ad36a00381f), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - `src/assets/chess_pieces.glb` — prepared piece-only candidate with named light/dark meshes; generated from the source model, arranged for preview, not yet integrated into gameplay
@@ -47,8 +47,10 @@ This prototype reconciles the initial README and HTML concepts as follows:
 
 - The chess board, legal moves, check, checkmate, castling, en passant, and promotion use `chess.js`; a promoting pawn can become a queen, rook, bishop, or knight. The app ends when `chess.js` detects stalemate, threefold repetition, the 50-move rule, or insufficient material.
 - Each legal move awards its player **1 CE**. A capture awards **3 additional CE**. CE is capped at **12**.
-- Each player receives a random roster of eight characters from the data file. Summoning one costs its listed CE, attaches it to one of the player's non-king pieces, and does not consume the chess move. One summon is allowed per turn; the player then makes a normal chess move.
+- Before a match, players enter names and choose eight characters each, or randomize a roster. The two rosters may overlap. Summoning one costs its listed CE, attaches it to one of the player's non-king pieces, and does not consume the chess move. One summon is allowed per turn; the player then makes a normal chess move.
+- The game opens with a CSS-led landing page, a player/roster setup, a pre-match introduction, and a private turn-handoff screen between moves. The single Jujutsu High arena keeps normal gameplay on the 2D board. Full-body mascot art is an optional presentation setting.
 - Characters may have no domain, one domain, and zero or more special moves. A domain, when present, activates its configured effect in the 3×3 area around its host. Effects cannot remove a king or leave the caster's king in check. A domain's highlighted area remains visible through the opponent's next move.
+- Yuki Tsukumo's gravity domain is listed in the roster but its gameplay effect is not implemented yet; summoning her does not remove or freeze pieces.
 - Special moves and their keyed visual-effect designs are data only in this MVP; they are not yet playable or animated actions.
 - Sorcerer costs and domain concepts are drawn from the playable HTML reference; the simpler README CE economy is used for this MVP. Capturing a hosted piece awards the usual capture CE only.
 - The client currently includes a prototype subset of the full concept. Hidden weapons, sorcerer X-factor capture rewards, signature moves, Reverse Cursed Technique, Binding Vows, AI opponents, and saving/resuming matches are not implemented yet.

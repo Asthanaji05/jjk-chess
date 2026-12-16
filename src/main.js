@@ -1,4 +1,4 @@
-import { createGame, legalMoves, movePiece, summonSorcerer } from "./game.js";
+import { createGame, legalMoves, movePiece, randomSorcererRoster, summonSorcerer } from "./game.js";
 import { renderChessPiece } from "./chessPieces.js";
 import sorcerers from "./data/sorcerers.json";
 import "./style.css";
@@ -6,6 +6,21 @@ import "./style.css";
 const sorcererIcons = import.meta.glob("./assets/sorcerers-crests/*.svg", {
   eager: true,
   query: "?raw",
+  import: "default",
+});
+const facePortraits = import.meta.glob("./assets/sorcerer-faces/96px/*.png", {
+  eager: true,
+  query: "?url",
+  import: "default",
+});
+const fullPortraits = import.meta.glob("./assets/sorcerer-faces/full/*.png", {
+  eager: true,
+  query: "?url",
+  import: "default",
+});
+const mascotArt = import.meta.glob("./assets/jujutsu-mascots/*.png", {
+  eager: true,
+  query: "?url",
   import: "default",
 });
 const sorcererById = new Map(sorcerers.map((sorcerer) => [sorcerer.id, sorcerer]));
@@ -18,6 +33,50 @@ const PROMOTION_PIECES = [
 ];
 const app = document.querySelector("#app");
 let game = createGame();
+let screen = "landing";
+let handoffColor = "w";
+let setup = {
+  names: { w: "Player 1", b: "Player 2" },
+  rosters: { w: [], b: [] },
+  activeColor: "w",
+  previewId: sorcerers[0].id,
+};
+let settings = { showMascots: false, reduceMotion: false };
+let auxiliaryReturnScreen = "landing";
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  })[character]);
+}
+
+function characterImage(id, mode = "face", className = "") {
+  const imageMap = mode === "mascot" ? mascotArt : mode === "full" ? fullPortraits : facePortraits;
+  const folder = mode === "mascot" ? "jujutsu-mascots" : `sorcerer-faces/${mode === "full" ? "full" : "96px"}`;
+  const source = imageMap[`./assets/${folder}/${id}.png`];
+  if (!source) throw new Error(`Missing ${mode} art for sorcerer: ${id}`);
+  return `<img class="${className}" src="${source}" alt="" aria-hidden="true">`;
+}
+
+function featuredCharacterArt(id, className = "") {
+  return characterImage(id, settings.showMascots ? "mascot" : "full", className);
+}
+
+function setupName(color) {
+  return setup.names[color].trim() || (color === "w" ? "Player 1" : "Player 2");
+}
+
+function rosterIsComplete(color) {
+  return setup.rosters[color].length === 8;
+}
+
+function setupIsReady() {
+  return ["w", "b"].every((color) => rosterIsComplete(color) && setupName(color));
+}
 
 function renderCrest(id) {
   const icon = sorcererIcons[`./assets/sorcerers-crests/${id}.svg`];
@@ -95,15 +154,17 @@ function renderRoster() {
 function renderEnergy(color, label) {
   const active = currentColor() === color && !game.chess.isGameOver();
   const pips = Array.from({ length: 12 }, (_, index) => `<i class="${index < game.ce[color] ? "filled" : ""}"></i>`).join("");
-  return `<section class="energy-block ${active ? "energy-active" : ""}" aria-label="${label} cursed energy">
-    <div class="energy-head"><span class="player-dot ${color}"></span><strong>${label}</strong><b>${game.ce[color]} <small>CE</small></b></div>
+  return `<section class="energy-block ${active ? "energy-active" : ""}" aria-label="${escapeHtml(label)} cursed energy">
+    <div class="energy-head"><span class="player-dot ${color}"></span><strong>${escapeHtml(label)}</strong><b>${game.ce[color]} <small>CE</small></b></div>
     <div class="energy-pips">${pips}</div>
   </section>`;
 }
 
-function render(focusSquare = null) {
+function renderMatch(focusSquare = null) {
   const color = currentColor();
-  const player = color === "w" ? "WHITE" : "BLACK";
+  const player = escapeHtml(setupName(color)).toUpperCase();
+  const whiteName = escapeHtml(setupName("w"));
+  const blackName = escapeHtml(setupName("b"));
   const selectedPiece = game.selected ? game.chess.get(game.selected) : null;
   const selectedMoveCount = selectedPiece
     ? new Set(legalMoves(game, game.selected).map((move) => move.to)).size
@@ -112,7 +173,7 @@ function render(focusSquare = null) {
     ? `${selectedPiece.color === "w" ? "White" : "Black"} ${PIECE_NAMES[selectedPiece.type]} selected`
     : "";
   const outcome = game.chess.isGameOver()
-    ? game.chess.isCheckmate() ? `${game.chess.turn() === "w" ? "BLACK" : "WHITE"} WINS` : "MATCH DRAW"
+    ? game.chess.isCheckmate() ? `${escapeHtml(setupName(game.chess.turn() === "w" ? "b" : "w")).toUpperCase()} WINS` : "MATCH DRAW"
     : `${player}'S TURN`;
   const checkText = game.chess.isCheck() && !game.chess.isGameOver() ? " · CHECK" : "";
   const selectedHint = game.selectedSorcerer
@@ -137,21 +198,24 @@ function render(focusSquare = null) {
           <span><strong>CURSED CLASH</strong><small>CHESS × JUJUTSU KAISEN</small></span>
         </a>
         <div class="topbar-meta"><span class="online-dot"></span> LOCAL MATCH <span class="meta-divider"></span> HOT-SEAT</div>
-        <button class="text-button" type="button" data-action="rules">HOW TO PLAY <span aria-hidden="true">↗</span></button>
+        <div class="match-nav">
+          <button class="text-button" type="button" data-action="rules">HOW TO PLAY <span aria-hidden="true">↗</span></button>
+          <button class="text-button" type="button" data-action="new-match">NEW MATCH</button>
+        </div>
       </header>
 
       <main class="layout">
         <section class="play-area" aria-label="Chess game">
           <div class="match-heading">
             <div><p class="eyebrow">THE BATTLEFIELD</p><h1>One board. <em>Two curses.</em></h1></div>
-            <button class="button button-quiet" data-action="new-game" type="button"><span aria-hidden="true">↻</span> New match</button>
+            <button class="button button-quiet" data-action="new-match" type="button"><span aria-hidden="true">↻</span> New match</button>
           </div>
           <div class="player-strip">
-            <div class="player-label"><span class="player-dot w"></span><strong>JUJUTSU HIGH</strong><small>WHITE</small></div>
-            ${renderEnergy("w", "White")}
+            <div class="player-label"><span class="player-dot w"></span><strong title="${whiteName}">${whiteName}</strong><small>WHITE · JUJUTSU HIGH</small></div>
+            ${renderEnergy("w", setupName("w"))}
             <span class="vs">VS</span>
-            ${renderEnergy("b", "Black")}
-            <div class="player-label right"><span class="player-dot b"></span><strong>CURSED SPIRITS</strong><small>BLACK</small></div>
+            ${renderEnergy("b", setupName("b"))}
+            <div class="player-label right"><span class="player-dot b"></span><strong title="${blackName}">${blackName}</strong><small>BLACK · CURSED SPIRITS</small></div>
           </div>
           <div class="turn-banner ${color === "b" ? "black-turn" : ""}" role="status" aria-live="polite">
             <span class="turn-indicator"></span><strong>${outcome}${checkText}</strong><span>${game.message}</span>
@@ -222,6 +286,245 @@ function render(focusSquare = null) {
   }
 }
 
+function entryHeader(section, backAction = "back-home", backLabel = "Back to title") {
+  return `<header class="entry-header">
+    <a class="entry-brand" href="#" data-action="back-home" aria-label="Cursed Clash home">
+      <span class="brand-mark">呪</span><strong>CURSED CLASH</strong>
+    </a>
+    <span class="entry-header-section">${section}</span>
+    <button class="button button-quiet" type="button" data-action="${backAction}">${backLabel}</button>
+  </header>`;
+}
+
+function renderLanding() {
+  app.innerHTML = `<div class="entry-shell landing-screen">
+    <header class="entry-header">
+      <a class="entry-brand" href="#" data-action="back-home" aria-label="Cursed Clash home">
+        <span class="brand-mark">呪</span><strong>CURSED CLASH</strong>
+      </a>
+      <span class="entry-header-section">LOCAL HOT-SEAT · TWO PLAYERS · ONE DEVICE</span>
+      <button class="text-button" type="button" data-action="settings">SETTINGS</button>
+    </header>
+    <main class="landing-hero">
+      <section class="landing-copy">
+        <p class="eyebrow">A JUJUTSU KAISEN CHESS BATTLE</p>
+        <h1>CURSED<br><em>CLASH</em></h1>
+        <p class="landing-description">Command a roster of sorcerers. Shape the battlefield. Checkmate your rival.</p>
+        <div class="landing-actions">
+          <button class="button button-primary landing-primary" type="button" data-action="begin-setup">Local play <span aria-hidden="true">→</span></button>
+          <button class="button landing-secondary" type="button" data-action="rules">How to play</button>
+        </div>
+        <p class="landing-local-note"><i></i> No account. No network. Just pass the device.</p>
+      </section>
+      <section class="hero-stage" aria-label="Sorcerers facing off">
+        <div class="hero-grid" aria-hidden="true"></div>
+        <div class="hero-stage-label"><span>THE CURSED BATTLEFIELD</span><span>01 — 08</span></div>
+        <div class="hero-board" aria-hidden="true"></div>
+        <div class="hero-character hero-gojo">${featuredCharacterArt("gojo", "hero-mascot")}</div>
+        <div class="hero-character hero-sukuna">${featuredCharacterArt("sukuna", "hero-mascot")}</div>
+        <div class="hero-vs" aria-hidden="true">VS</div>
+        <div class="hero-caption"><span>JUJUTSU HIGH</span><i></i><span>CURSED SPIRITS</span></div>
+      </section>
+    </main>
+    <footer class="entry-footer"><span>CHESS × JUJUTSU KAISEN</span><span>BUILT FOR TWO PLAYERS, ONE SCREEN</span></footer>
+  </div>`;
+}
+
+function renderHowToPlay() {
+  app.innerHTML = `<div class="entry-shell content-screen">
+    ${entryHeader("FIELD GUIDE", "close-auxiliary", "Back")}
+    <main class="content-panel">
+      <p class="eyebrow">THE RULES OF ENGAGEMENT</p>
+      <h1>How to play</h1>
+      <p class="content-lede">Classic chess, with cursed energy and sorcerer domains layered on top.</p>
+      <div class="guide-grid">
+        <article class="guide-card"><span>01</span><h2>Choose your side</h2><p>Each player picks eight characters from the roster. You may share characters. White moves first.</p></article>
+        <article class="guide-card"><span>02</span><h2>Play chess</h2><p>Select a piece, then a highlighted square. Dots are moves; rings are captures. Standard chess rules and checkmate apply.</p></article>
+        <article class="guide-card"><span>03</span><h2>Build cursed energy</h2><p>Gain 1 CE for a move and 3 extra CE for a capture. Spend the listed cost to summon a sorcerer onto a non-king piece.</p></article>
+        <article class="guide-card"><span>04</span><h2>Expand a domain</h2><p>A summon can activate its domain around the host. Domain effects cannot remove a king or leave their caster in check.</p></article>
+        <article class="guide-card"><span>05</span><h2>Pass the device</h2><p>After each move, hand the device to the other player. Checkmate wins; supported chess draw conditions end the game.</p></article>
+        <article class="guide-card"><span>06</span><h2>Keep it local</h2><p>There are no accounts or online matches. Names and rosters only set up this browser-based hot-seat game.</p></article>
+      </div>
+      <button class="button button-primary content-cta" type="button" data-action="begin-setup">Set up a match</button>
+    </main>
+  </div>`;
+}
+
+function renderSettings() {
+  app.innerHTML = `<div class="entry-shell content-screen">
+    ${entryHeader("PREFERENCES", "close-auxiliary", "Back")}
+    <main class="content-panel settings-panel">
+      <p class="eyebrow">MAKE IT YOURS</p>
+      <h1>Settings</h1>
+      <p class="content-lede">Presentation options for this device. These do not change game rules.</p>
+      <label class="setting-row">
+        <span><strong>Full-body character art</strong><small>Use roster mascots for character presentation. This is visual only, not a player identity.</small></span>
+        <input type="checkbox" data-setting="showMascots" ${settings.showMascots ? "checked" : ""}>
+      </label>
+      <label class="setting-row">
+        <span><strong>Reduce motion</strong><small>Minimize landing-page transitions and decorative movement.</small></span>
+        <input type="checkbox" data-setting="reduceMotion" ${settings.reduceMotion ? "checked" : ""}>
+      </label>
+      <div class="setting-row arena-setting">
+        <span><strong>Battlefield</strong><small>The current single arena and board style.</small></span>
+        <span class="arena-chip"><i></i> JUJUTSU HIGH · STANDARD</span>
+      </div>
+    </main>
+  </div>`;
+}
+
+function renderSetupRoster(color) {
+  const selectedIds = new Set(setup.rosters[color].map((sorcerer) => sorcerer.id));
+  const isFull = rosterIsComplete(color);
+  return sorcerers.map((sorcerer) => {
+    const selected = selectedIds.has(sorcerer.id);
+    const disabled = isFull && !selected;
+    const domain = sorcerer.domain?.name || "No domain";
+    return `<button class="setup-character ${selected ? "is-selected" : ""}" type="button"
+      data-setup-sorcerer="${sorcerer.id}" aria-pressed="${selected}" ${disabled ? "disabled" : ""}
+      style="--sorcerer-color:${sorcerer.color}" title="${escapeHtml(sorcerer.name)} · ${escapeHtml(domain)}">
+      ${characterImage(sorcerer.id, "face", "setup-face")}
+      <span class="setup-character-copy"><strong>${escapeHtml(sorcerer.name)}</strong><small>${escapeHtml(domain)}</small></span>
+      <span class="setup-cost">${sorcerer.cost} <small>CE</small></span>
+      <span class="setup-check" aria-hidden="true">${selected ? "✓" : "+"}</span>
+    </button>`;
+  }).join("");
+}
+
+function renderSetup() {
+  const color = setup.activeColor;
+  const activeRoster = setup.rosters[color];
+  const preview = sorcererById.get(setup.previewId) || sorcerers[0];
+  const ready = setupIsReady();
+  app.innerHTML = `<div class="entry-shell content-screen setup-screen">
+    <header class="entry-header">
+      <a class="entry-brand" href="#" data-action="back-home" aria-label="Cursed Clash home">
+        <span class="brand-mark">呪</span><strong>CURSED CLASH</strong>
+      </a>
+      <span class="entry-header-section">MATCH SETUP · 1 / 2</span>
+      <div class="setup-header-actions">
+        <button class="text-button" type="button" data-action="settings">SETTINGS</button>
+        <button class="button button-quiet" type="button" data-action="back-home">Back</button>
+      </div>
+    </header>
+    <main class="setup-main">
+      <div class="setup-title-row">
+        <div><p class="eyebrow">PREPARE YOUR BATTLE</p><h1>Choose your roster</h1>
+          <p class="content-lede">Name both players and choose eight sorcerers per side. Roster overlap is allowed.</p></div>
+        <span class="setup-step">01 <i></i> 02</span>
+      </div>
+      <div class="player-name-fields">
+        <label><span><i class="player-dot w"></i> WHITE PLAYER</span><input type="text" maxlength="20" autocomplete="off" data-player-name="w" value="${escapeHtml(setup.names.w)}" aria-label="White player name"></label>
+        <label><span><i class="player-dot b"></i> BLACK PLAYER</span><input type="text" maxlength="20" autocomplete="off" data-player-name="b" value="${escapeHtml(setup.names.b)}" aria-label="Black player name"></label>
+      </div>
+      <div class="roster-toolbar">
+        <div class="roster-tabs" role="group" aria-label="Choose whose roster to edit">
+          ${["w", "b"].map((side) => `<button type="button" data-roster-side="${side}" aria-pressed="${color === side}">
+            <span class="player-dot ${side}"></span>${side === "w" ? "White" : "Black"} <b>${setup.rosters[side].length}/8</b>
+          </button>`).join("")}
+        </div>
+        <button class="button randomize-button" type="button" data-action="randomize-roster">↻ Randomize ${color === "w" ? "White" : "Black"}</button>
+      </div>
+      <div class="setup-workspace">
+        <section class="setup-roster-grid" aria-label="${color === "w" ? "White" : "Black"} roster selection">
+          ${renderSetupRoster(color)}
+        </section>
+        <aside class="setup-preview">
+          <div class="preview-art" style="--sorcerer-color:${preview.color}">${featuredCharacterArt(preview.id, "preview-character")}</div>
+          <p class="eyebrow">CHARACTER PREVIEW</p><h2>${escapeHtml(preview.name)}</h2>
+          <p class="preview-domain">${escapeHtml(preview.domain?.name || "No domain expansion")}</p>
+          <p class="preview-description">${escapeHtml(preview.domain?.description || preview.specialMoves[0]?.description || "A member of your available roster.")}</p>
+          <div class="preview-roster-count"><span>Selected for ${color === "w" ? "White" : "Black"}</span><b>${activeRoster.length} / 8</b></div>
+          <div class="preview-meter" aria-hidden="true"><i style="width:${activeRoster.length * 12.5}%"></i></div>
+        </aside>
+      </div>
+      <div class="setup-bottom">
+        <div class="arena-summary"><span class="arena-icon">◈</span><span><strong>Jujutsu High</strong><small>Single default arena · Standard 2D chess board</small></span></div>
+        <button class="button button-primary setup-start" type="button" data-action="start-introduction" ${ready ? "" : "disabled"}>
+          ${ready ? "Meet the players" : `Choose ${Math.max(0, 8 - setup.rosters.w.length) + Math.max(0, 8 - setup.rosters.b.length)} more characters`}
+          <span aria-hidden="true">→</span>
+        </button>
+      </div>
+      <p class="setup-footnote">Both players may select the same characters. The roster pick does not change standard chess pieces or their moves.</p>
+    </main>
+  </div>`;
+}
+
+function renderIntroRoster(color) {
+  return setup.rosters[color].map((sorcerer) => `
+    <span class="intro-roster-character" title="${escapeHtml(sorcerer.name)}" style="--sorcerer-color:${sorcerer.color}">
+      ${characterImage(sorcerer.id, "face", "")}
+    </span>`).join("");
+}
+
+function renderIntroduction() {
+  const playerCard = (color) => {
+    const featured = setup.rosters[color][0];
+    const label = color === "w" ? "WHITE · JUJUTSU HIGH" : "BLACK · CURSED SPIRITS";
+    return `<article class="intro-player intro-${color}">
+      <div class="intro-art">${featuredCharacterArt(featured.id, "intro-character")}</div>
+      <div class="intro-player-copy"><p class="eyebrow">${label}</p><h2>${escapeHtml(setupName(color))}</h2>
+        <p>Commands ${setup.rosters[color].length} selected sorcerers. Featured character: <strong>${escapeHtml(featured.name)}</strong>.</p>
+        <div class="intro-roster">${renderIntroRoster(color)}</div>
+      </div>
+    </article>`;
+  };
+  app.innerHTML = `<div class="entry-shell content-screen introduction-screen">
+    ${entryHeader("BEFORE THE FIRST MOVE", "back-to-setup", "Edit setup")}
+    <main class="introduction-main">
+      <p class="eyebrow">TWO PLAYERS · ONE BATTLEFIELD</p>
+      <h1>Meet the players</h1>
+      <p class="content-lede">White moves first. After every move, pass the device to your opponent.</p>
+      <div class="intro-versus">
+        ${playerCard("w")}
+        <span class="intro-vs">VS</span>
+        ${playerCard("b")}
+      </div>
+      <div class="intro-footer"><span>JUJUTSU HIGH · STANDARD ARENA</span>
+        <button class="button button-primary" type="button" data-action="begin-match">Enter the battlefield <span aria-hidden="true">→</span></button>
+      </div>
+    </main>
+  </div>`;
+}
+
+function renderHandoff() {
+  const name = setupName(handoffColor);
+  const featured = setup.rosters[handoffColor][0];
+  const sideName = handoffColor === "w" ? "WHITE" : "BLACK";
+  app.innerHTML = `<div class="entry-shell handoff-screen">
+    <header class="entry-header"><span class="entry-brand"><span class="brand-mark">呪</span><strong>CURSED CLASH</strong></span>
+      <span class="entry-header-section">LOCAL HOT-SEAT · DEVICE HANDOFF</span><span></span></header>
+    <main class="handoff-main">
+      <div class="handoff-orbit" aria-hidden="true"></div>
+      <div class="handoff-art">${featuredCharacterArt(featured.id, "handoff-character")}</div>
+      <p class="eyebrow">${sideName} TO MOVE · ${handoffColor === "w" ? "JUJUTSU HIGH" : "CURSED SPIRITS"}</p>
+      <h1>Pass the device to<br><em>${escapeHtml(name)}</em></h1>
+      <p class="content-lede">Ready when you are. The board stays hidden until you take over.</p>
+      <button class="button button-primary handoff-ready" type="button" data-action="ready-turn">I'm ready <span aria-hidden="true">→</span></button>
+      <span class="handoff-caption">FEATURED SORCERER · ${escapeHtml(featured.name.toUpperCase())}</span>
+    </main>
+  </div>`;
+}
+
+function render(focusSquare = null) {
+  app.classList.toggle("reduce-motion", settings.reduceMotion);
+  if (screen === "match") {
+    renderMatch(focusSquare);
+  } else if (screen === "setup") {
+    renderSetup();
+  } else if (screen === "introduction") {
+    renderIntroduction();
+  } else if (screen === "handoff") {
+    renderHandoff();
+  } else if (screen === "how-to-play") {
+    renderHowToPlay();
+  } else if (screen === "settings") {
+    renderSettings();
+  } else {
+    renderLanding();
+  }
+}
+
 function handleSquare(square) {
   if (game.chess.isGameOver()) return;
   if (game.selectedSorcerer) {
@@ -240,6 +543,7 @@ function handleSquare(square) {
       return;
     }
     if (!result.ok) game.message = result.message;
+    else showNextPlayerHandoff();
     render(square);
     return;
   }
@@ -248,6 +552,15 @@ function handleSquare(square) {
     ? game.selected === square ? null : square
     : null;
   render(square);
+}
+
+function showNextPlayerHandoff() {
+  if (game.chess.isGameOver()) {
+    screen = "match";
+    return;
+  }
+  handoffColor = currentColor();
+  screen = "handoff";
 }
 
 app.addEventListener("click", (event) => {
@@ -268,15 +581,73 @@ app.addEventListener("click", (event) => {
     return;
   }
 
+  const setupCharacter = event.target.closest("[data-setup-sorcerer]");
+  if (setupCharacter && !setupCharacter.disabled) {
+    const roster = setup.rosters[setup.activeColor];
+    const id = setupCharacter.dataset.setupSorcerer;
+    const selectedIndex = roster.findIndex((sorcerer) => sorcerer.id === id);
+    if (selectedIndex >= 0) roster.splice(selectedIndex, 1);
+    else if (roster.length < 8) roster.push(sorcererById.get(id));
+    setup.previewId = id;
+    render();
+    return;
+  }
+
+  const rosterSide = event.target.closest("[data-roster-side]");
+  if (rosterSide) {
+    setup.activeColor = rosterSide.dataset.rosterSide;
+    setup.previewId = setup.rosters[setup.activeColor][0]?.id || sorcerers[0].id;
+    render();
+    return;
+  }
+
   const action = event.target.closest("[data-action]")?.dataset.action;
-  if (action === "new-game") {
-    game = createGame();
+  if (action === "begin-setup" || action === "new-match") {
+    screen = "setup";
+    render();
+  } else if (action === "back-home") {
+    screen = "landing";
+    render();
+  } else if (action === "settings") {
+    auxiliaryReturnScreen = screen;
+    screen = "settings";
+    render();
+  } else if (action === "close-auxiliary") {
+    screen = auxiliaryReturnScreen;
+    render();
+  } else if (action === "rules") {
+    if (screen === "match") {
+      app.querySelector(".rules-dialog").showModal();
+    } else {
+      auxiliaryReturnScreen = screen;
+      screen = "how-to-play";
+      render();
+    }
+  } else if (action === "start-introduction") {
+    if (!setupIsReady()) return;
+    game = createGame({ w: setup.rosters.w, b: setup.rosters.b });
+    screen = "introduction";
+    render();
+  } else if (action === "back-to-setup") {
+    screen = "setup";
+    render();
+  } else if (action === "begin-match") {
+    handoffColor = "w";
+    screen = "handoff";
+    render();
+  } else if (action === "ready-turn") {
+    screen = "match";
+    render();
+  } else if (action === "randomize-roster") {
+    setup.rosters[setup.activeColor] = randomSorcererRoster();
+    setup.previewId = setup.rosters[setup.activeColor][0].id;
     render();
   } else if (action === "promote") {
     const pending = game.pendingPromotion;
     if (!pending) return;
     const result = movePiece(game, pending.from, pending.to, event.target.closest("[data-action]").dataset.piece);
     if (!result.ok) game.message = result.message;
+    else showNextPlayerHandoff();
     render();
   } else if (action === "cancel-promotion") {
     game.pendingPromotion = null;
@@ -289,9 +660,20 @@ app.addEventListener("click", (event) => {
     game.selectedSorcerer = null;
     game.message = "Summon cancelled. Select a piece to see its legal moves.";
     render();
-  } else if (action === "rules") {
-    app.querySelector(".rules-dialog").showModal();
   }
+});
+
+app.addEventListener("input", (event) => {
+  const nameInput = event.target.closest("[data-player-name]");
+  if (nameInput) {
+    setup.names[nameInput.dataset.playerName] = nameInput.value.slice(0, 20);
+    return;
+  }
+
+  const setting = event.target.closest("[data-setting]");
+  if (!setting) return;
+  settings[setting.dataset.setting] = setting.checked;
+  render();
 });
 
 app.addEventListener("keydown", (event) => {

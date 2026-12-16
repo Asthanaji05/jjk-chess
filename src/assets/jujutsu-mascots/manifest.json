@@ -1,6 +1,6 @@
 {
-  "sorcerers_count": 25,
-  "total_expected": 25,
+  "sorcerers_count": 26,
+  "total_expected": 26,
   "sorcerers": [
     {
       "id": "gojo",
@@ -251,6 +251,16 @@
       "transparent": true,
       "cost": 6,
       "color": "#c0a789"
+    },
+    {
+      "id": "yuki",
+      "name": "Yuki Tsukumo",
+      "file": "yuki.png",
+      "width": 1752,
+      "height": 2336,
+      "transparent": true,
+      "cost": 8,
+      "color": "#f6d365"
     }
   ]
 }

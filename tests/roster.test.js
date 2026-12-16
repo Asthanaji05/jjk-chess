@@ -28,6 +28,7 @@ const expectedCharacters = [
   [120, "Atsuya Kusakabe"],
   [121, "Megumi Fushiguro"],
   [122, "Satoru Gojo"],
+  [123, "Yuki Tsukumo"]
 ];
 
 test("the game roster includes every character from the source character data", () => {

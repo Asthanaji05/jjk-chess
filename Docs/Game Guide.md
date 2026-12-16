@@ -5,6 +5,7 @@ This guide describes the rules and controls currently implemented in this reposi
 ## At a glance
 
 - Two players share one device and take turns on the same board. White moves first.
+- Before a match, each player enters a name and selects eight sorcerers, or randomizes their roster. The rosters may overlap.
 - The game uses standard chess movement and check rules, with chess legality handled by `chess.js`.
 - Each player starts with 0 Cursed Energy (CE), earns CE by moving, and can spend it to summon sorcerers.
 - Summoning is optional and does not replace the player's chess move.
@@ -12,13 +13,15 @@ This guide describes the rules and controls currently implemented in this reposi
 
 ## Controls
 
-1. Click or tap one of your pieces. Its legal destinations are highlighted: dots for empty squares and rings for captures. A status hint gives the selected piece and destination count.
-2. Click or tap a highlighted square to move there. Click the selected piece again to clear it, or select another friendly piece.
-3. To summon, select a ready sorcerer from your roster, then select one of your non-king pieces as its host. Use **Cancel** to leave host selection.
-4. Click **New match** to reset the board, CE, and randomly selected rosters.
-5. Open **How to Play** in the game header for the short in-game rules summary.
+1. Select both player names and eight-character rosters on the setup screen. **Randomize** replaces the active player's roster; both sides may choose the same characters.
+2. Review the player introduction, then begin. White moves first. After each move, pass the device to the named next player and choose **I'm ready** to reveal the board.
+3. Click or tap one of your pieces. Its legal destinations are highlighted: dots for empty squares and rings for captures. A status hint gives the selected piece and destination count.
+4. Click or tap a highlighted square to move there. Click the selected piece again to clear it, or select another friendly piece.
+5. To summon, select a ready sorcerer from your roster, then select one of your non-king pieces as its host. Use **Cancel** to leave host selection.
+6. Click **New match** to return to setup. Player names and rosters remain available to edit.
+7. Open **How to Play** from the landing page for the quick rules guide. **Settings** can switch between face portraits and optional full-body mascot art, or reduce motion.
 
-The board supports clicking/tapping and keyboard navigation: focus a square, then use the arrow keys to move focus and Enter/Space to select. Drag-and-drop is not implemented.
+The single Jujutsu High arena uses the existing 2D board. The board supports clicking/tapping and keyboard navigation: focus a square, then use the arrow keys to move focus and Enter/Space to select. Drag-and-drop is not implemented.
 
 ## Chess
 
@@ -38,7 +41,7 @@ When a pawn reaches the last rank, choose a queen, rook, bishop, or knight of th
 
 ## Sorcerers and summoning
 
-At the start of each match, each player receives a random selection of **8 distinct sorcerers** from the 25-character roster. The selections are independent, so a character may appear in both players' rosters.
+Each player selects **8 distinct sorcerers** from the 26-character roster before a match, or can randomize their selection. The two selections are independent, so a character may appear in both players' rosters. Character portraits and optional full-body mascot art are presentation only; they do not assign player identity or change gameplay.
 
 A summon:
 
@@ -52,7 +55,7 @@ After summoning, make a chess move to pass the turn. Each player’s roster show
 
 ## Domains
 
-Summoning a character with a domain activates its effect immediately in the 3×3 area around its host, excluding the host square. The highlighted zone remains visible through the opponent's next move.
+Summoning a character with a supported domain activates its effect immediately in the 3×3 area around its host, excluding the host square. The highlighted zone remains visible through the opponent's next move.
 
 The following domain effects are implemented:
 
@@ -63,11 +66,12 @@ The following domain effects are implemented:
 | Remove one pawn or knight | Sukuna, Jogo | Removes one enemy pawn or knight in the zone, if present. |
 | Remove up to two pawns | Dagon | Removes up to two enemy pawns in the zone. |
 | Remove strongest | Kenjaku | Removes the highest-value eligible enemy piece in the zone. |
+| Gravity | Yuki Tsukumo | Not implemented yet; summoning Yuki does not remove or freeze enemy pieces. |
 
-Kings are never domain targets. If a domain removal would leave its caster's king in check, that removal is blocked. The summon and CE cost still apply. A character without a domain can still be summoned and hosted, but has no active domain effect.
+Kings are never domain targets. If a domain removal would leave its caster's king in check, that removal is blocked. The summon and CE cost still apply. A character without a domain can still be summoned and hosted, but has no active domain effect. Unsupported domain effects likewise do not alter gameplay.
 
 ## What is not playable yet
 
 The roster lists special moves and `specialMoveEffects.json` describes their intended visuals, but special moves and their animations are not executable in the game yet. Hidden cursed tools, Reverse Cursed Technique, Binding Vows, AI opponents, and saving/resuming matches are also not implemented.
 
-The current interface has no draft screen, player-name setup, resignation or draw-offer controls. Use **New match** to start over.
+Resignation, draw-offer controls, clocks, and arbiter procedures are not part of this local-game interface. Use **New match** to return to setup.

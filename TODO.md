@@ -14,12 +14,12 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 - [x] Set up a browser-only Vite app using plain JavaScript, HTML, and CSS.
 - [x] Use `chess.js` for legal chess moves, check/checkmate, castling, en passant, all four promotion choices, and supported draw detection.
 - [x] Implement hot-seat turns and the cursed energy economy: +1 per move, +3 per capture, capped at 12 CE.
-- [x] Draft eight characters per player from the complete 25-character roster.
+- [x] Let each player choose or randomize eight characters from the complete 26-character roster.
 - [x] Add sorcerer hosting, CE costs, one summon per turn, and 3×3 domain effects.
 - [x] Keep domain effects from removing kings or leaving the caster's king in check.
 - [x] Add one SVG crest per roster entry and tint SVG fills from roster colors.
 - [x] Add 96px and full-size face portraits for every roster character.
-- [x] Add transparent full-body mascot art and a manifest for all 25 roster characters.
+- [x] Add transparent full-body mascot art and a manifest for all 26 roster characters.
 - [x] Add named cursed-tool artwork for the ten weapons in `Docs/Weapons.md`.
 - [x] Add stable `splMoveKey` identifiers and keyed visual-effect design data for every listed special move.
 - [x] Add outline/solid SVG chess-piece artwork and prototype board perspective styling.
@@ -39,10 +39,10 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 
 ### Phase 2: game entry and local setup
 
-- [ ] Add a cinematic landing page with local play, how-to-play, and settings options.
-- [ ] Add local hot-seat match setup for player names, rosters, and arena/board choice.
-- [ ] Use face portraits and full-body mascot art in character selection and pre-match introductions; keep mascot selection optional.
-- [ ] Add a pre-match player introduction and turn handoff.
+- [x] Add a CSS-led cinematic landing page with local play, how-to-play, and settings options.
+- [x] Add local hot-seat setup for player names and rosters, with the single Jujutsu High arena.
+- [x] Use face portraits and optional full-body mascot art in character selection and pre-match introductions.
+- [x] Add a pre-match player introduction and private turn handoff.
 
 ### Phase 3: core match HUD and feedback
 
