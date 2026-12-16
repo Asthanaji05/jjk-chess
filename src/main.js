@@ -35,13 +35,15 @@ const app = document.querySelector("#app");
 let game = createGame();
 let screen = "landing";
 let handoffColor = "w";
+let pendingCapture = null;
+let captureFeedback = null;
 let setup = {
   names: { w: "Player 1", b: "Player 2" },
   rosters: { w: [], b: [] },
   activeColor: "w",
   previewId: sorcerers[0].id,
 };
-let settings = { showMascots: false, reduceMotion: false };
+let settings = { showMascots: false, reduceMotion: false, confirmCaptures: false };
 let auxiliaryReturnScreen = "landing";
 
 function escapeHtml(value) {
@@ -102,13 +104,15 @@ function renderSquare(square, piece, row, file, destinations) {
   const isSelected = game.selected === square;
   const hasMove = destinations.includes(square);
   const isFrozen = Boolean(game.frozen[square] && game.frozen[square].color === currentColor());
+  const isCheckedKing = piece?.type === "k" && piece.color === currentColor() && game.chess.isCheck();
   const light = (row + file) % 2 === 0;
   const classes = ["square", light ? "light" : "dark"];
   if (isSelected) classes.push("selected");
   if (hasMove) classes.push(piece ? "capture-hint" : "move-hint");
   if (zone) classes.push("domain-square");
   if (isFrozen) classes.push("frozen");
-  const squareLabel = `${square}${piece ? `, ${piece.color === "w" ? "white" : "black"} ${PIECE_NAMES[piece.type]}` : ""}${host ? ", sorcerer hosted" : ""}${isSelected ? ", selected" : ""}${hasMove ? piece ? ", legal capture destination" : ", legal move destination" : ""}${isFrozen ? ", frozen" : ""}`;
+  if (isCheckedKing) classes.push("king-in-check");
+  const squareLabel = `${square}${piece ? `, ${piece.color === "w" ? "white" : "black"} ${PIECE_NAMES[piece.type]}` : ""}${host ? ", sorcerer hosted" : ""}${isSelected ? ", selected" : ""}${hasMove ? piece ? ", legal capture destination" : ", legal move destination" : ""}${isFrozen ? ", frozen" : ""}${isCheckedKing ? ", in check" : ""}`;
   const isTabStop = game.selected ? isSelected : square === (currentColor() === "w" ? "e2" : "e7");
 
   const pieceContent = piece ? renderChessPiece(piece.type, piece.color) : "";
@@ -160,6 +164,40 @@ function renderEnergy(color, label) {
   </section>`;
 }
 
+function renderCapturedTray(color) {
+  const pieces = game.capturedPieces[color];
+  const capturedColor = color === "w" ? "b" : "w";
+  const counts = pieces.reduce((totals, piece) => {
+    totals[piece.type] = (totals[piece.type] || 0) + 1;
+    return totals;
+  }, {});
+  const icons = ["q", "r", "b", "n", "p"]
+    .filter((type) => counts[type])
+    .map((type) => `<span class="captured-piece" title="${counts[type]} ${capturedColor === "w" ? "white" : "black"} ${PIECE_NAMES[type]}${counts[type] === 1 ? "" : "s"}">
+      ${renderChessPiece(type, capturedColor)}${counts[type] > 1 ? `<b>${counts[type]}</b>` : ""}
+    </span>`).join("");
+  return `<section class="captured-tray ${color === "b" ? "captured-tray-right" : ""}" aria-label="${escapeHtml(setupName(color))} captures">
+    <span class="captured-tray-label"><strong>${escapeHtml(setupName(color))}</strong><small>${pieces.length} captured</small></span>
+    <div class="captured-icons" aria-live="polite">${icons || '<span class="capture-empty">—</span>'}</div>
+  </section>`;
+}
+
+function renderMoveHistory() {
+  const moves = game.chess.history({ verbose: true });
+  if (!moves.length) return `<li class="history-empty">No moves yet</li>`;
+  const turns = Array.from({ length: Math.ceil(moves.length / 2) }, (_, index) => {
+    const whiteMove = moves[index * 2];
+    const blackMove = moves[index * 2 + 1];
+    const isLatest = index === Math.floor((moves.length - 1) / 2);
+    return `<li class="${isLatest ? "history-latest" : ""}">
+      <span class="move-number">${index + 1}.</span>
+      <span class="history-white">${whiteMove.san}</span>
+      <span class="history-black">${blackMove?.san || "—"}</span>
+    </li>`;
+  }).join("");
+  return turns;
+}
+
 function renderMatch(focusSquare = null) {
   const color = currentColor();
   const player = escapeHtml(setupName(color)).toUpperCase();
@@ -175,7 +213,11 @@ function renderMatch(focusSquare = null) {
   const outcome = game.chess.isGameOver()
     ? game.chess.isCheckmate() ? `${escapeHtml(setupName(game.chess.turn() === "w" ? "b" : "w")).toUpperCase()} WINS` : "MATCH DRAW"
     : `${player}'S TURN`;
-  const checkText = game.chess.isCheck() && !game.chess.isGameOver() ? " · CHECK" : "";
+  const inCheck = game.chess.isCheck() && !game.chess.isGameOver();
+  const checkText = inCheck ? " · CHECK" : "";
+  const captureConfirmationText = pendingCapture
+    ? `${PIECE_NAMES[pendingCapture.pieceType]} on ${pendingCapture.to}`
+    : "";
   const selectedHint = game.selectedSorcerer
     ? `Choose a non-king piece to host ${game.roster[color].find((item) => item.id === game.selectedSorcerer)?.name}.`
     : game.selected ? "Choose a highlighted square, or select another piece." : "Select a piece to see its legal moves.";
@@ -217,7 +259,8 @@ function renderMatch(focusSquare = null) {
             ${renderEnergy("b", setupName("b"))}
             <div class="player-label right"><span class="player-dot b"></span><strong title="${blackName}">${blackName}</strong><small>BLACK · CURSED SPIRITS</small></div>
           </div>
-          <div class="turn-banner ${color === "b" ? "black-turn" : ""}" role="status" aria-live="polite">
+          <div class="captured-trays">${renderCapturedTray("w")}<span class="captures-divider">CAPTURES</span>${renderCapturedTray("b")}</div>
+          <div class="turn-banner ${color === "b" ? "black-turn" : ""} ${inCheck ? "check-active" : ""}" role="status" aria-live="polite">
             <span class="turn-indicator"></span><strong>${outcome}${checkText}</strong><span>${game.message}</span>
           </div>
           <div class="board-frame">
@@ -243,8 +286,12 @@ function renderMatch(focusSquare = null) {
             <div><strong>${activeSorcerer?.domain ? "DOMAIN EXPANSION" : "SPECIAL MOVES"}</strong><p>${activeSorcerer?.domain ? activeSorcerer.domain.description : activeSorcerer ? "This character has no domain expansion in the current rules." : "Summoning activates a domain in the 3×3 area around its host. Special moves are documented in the roster data."}</p></div>
           </section>
           <section class="match-log">
-            <div class="section-heading"><div><p class="eyebrow">MATCH FEED</p><h2>Battle log</h2></div><span class="live-label"><i></i> LIVE</span></div>
+            <div class="section-heading"><div><p class="eyebrow">MATCH FEED</p><h2>Recent actions</h2></div><span class="live-label"><i></i> LIVE</span></div>
             <ol>${game.log.map((entry, index) => `<li class="${index === 0 ? "latest" : ""}"><span class="log-index">${String(game.log.length - index).padStart(2, "0")}</span><span>${entry}</span></li>`).join("")}</ol>
+          </section>
+          <section class="move-history">
+            <div class="section-heading"><div><p class="eyebrow">CHESS NOTATION</p><h2>Move history</h2></div><span class="move-total">${game.chess.history().length} ply</span></div>
+            <ol>${renderMoveHistory()}</ol>
           </section>
           <div class="local-note"><span aria-hidden="true">◈</span> Your match stays in this browser. No account or server.</div>
         </aside>
@@ -264,6 +311,15 @@ function renderMatch(focusSquare = null) {
       <p class="rules-footnote">MVP rules: draw detections end the match automatically. No clocks, draw claims/offers, hidden weapons, playable signatures, Reverse Cursed Technique, or Binding Vows yet.</p>
       <form method="dialog"><button class="button button-primary">Got it</button></form>
     </dialog>
+    ${pendingCapture ? `<dialog class="capture-confirmation-dialog" aria-labelledby="capture-confirmation-title">
+      <p class="eyebrow">CAPTURE AVAILABLE</p>
+      <h2 id="capture-confirmation-title">Confirm capture?</h2>
+      <p class="capture-confirmation-copy">Capture the ${captureConfirmationText}? You can also cancel and choose another move.</p>
+      <div class="capture-confirmation-actions">
+        <button class="button button-primary" type="button" data-action="confirm-capture">Capture piece</button>
+        <button class="button" type="button" data-action="cancel-capture">Cancel</button>
+      </div>
+    </dialog>` : ""}
     ${pendingPromotion ? `<dialog class="promotion-dialog" aria-labelledby="promotion-title">
       <p class="eyebrow">PAWN PROMOTION</p>
       <h2 id="promotion-title">Choose a piece</h2>
@@ -278,6 +334,13 @@ function renderMatch(focusSquare = null) {
     </dialog>` : ""}`;
 
   const promotionDialog = app.querySelector(".promotion-dialog");
+  const captureDialog = app.querySelector(".capture-confirmation-dialog");
+  captureDialog?.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    pendingCapture = null;
+    render();
+  });
+  if (captureDialog) captureDialog.showModal();
   promotionDialog?.addEventListener("cancel", () => {
     game.pendingPromotion = null;
   });
@@ -364,6 +427,10 @@ function renderSettings() {
       <label class="setting-row">
         <span><strong>Reduce motion</strong><small>Minimize landing-page transitions and decorative movement.</small></span>
         <input type="checkbox" data-setting="reduceMotion" ${settings.reduceMotion ? "checked" : ""}>
+      </label>
+      <label class="setting-row">
+        <span><strong>Confirm captures</strong><small>Ask before moving onto a capture square. Off by default to keep moves quick.</small></span>
+        <input type="checkbox" data-setting="confirmCaptures" ${settings.confirmCaptures ? "checked" : ""}>
       </label>
       <div class="setting-row arena-setting">
         <span><strong>Battlefield</strong><small>The current single arena and board style.</small></span>
@@ -491,17 +558,61 @@ function renderHandoff() {
   const name = setupName(handoffColor);
   const featured = setup.rosters[handoffColor][0];
   const sideName = handoffColor === "w" ? "WHITE" : "BLACK";
+  const inCheck = game.chess.isCheck();
+  const captureNotice = captureFeedback
+    ? `<div class="handoff-capture" role="status"><span>CAPTURE</span><strong>${escapeHtml(setupName(captureFeedback.capturedBy))} captured a ${captureFeedback.capturedPiece.color === "w" ? "white" : "black"} ${PIECE_NAMES[captureFeedback.capturedPiece.type]}.</strong></div>`
+    : "";
   app.innerHTML = `<div class="entry-shell handoff-screen">
     <header class="entry-header"><span class="entry-brand"><span class="brand-mark">呪</span><strong>CURSED CLASH</strong></span>
       <span class="entry-header-section">LOCAL HOT-SEAT · DEVICE HANDOFF</span><span></span></header>
     <main class="handoff-main">
       <div class="handoff-orbit" aria-hidden="true"></div>
       <div class="handoff-art">${featuredCharacterArt(featured.id, "handoff-character")}</div>
-      <p class="eyebrow">${sideName} TO MOVE · ${handoffColor === "w" ? "JUJUTSU HIGH" : "CURSED SPIRITS"}</p>
+      <p class="eyebrow ${inCheck ? "check-warning" : ""}">${sideName} TO MOVE${inCheck ? " · CHECK" : ""} · ${handoffColor === "w" ? "JUJUTSU HIGH" : "CURSED SPIRITS"}</p>
       <h1>Pass the device to<br><em>${escapeHtml(name)}</em></h1>
       <p class="content-lede">Ready when you are. The board stays hidden until you take over.</p>
+      ${captureNotice}
       <button class="button button-primary handoff-ready" type="button" data-action="ready-turn">I'm ready <span aria-hidden="true">→</span></button>
       <span class="handoff-caption">FEATURED SORCERER · ${escapeHtml(featured.name.toUpperCase())}</span>
+    </main>
+  </div>`;
+}
+
+function renderResults() {
+  const history = game.chess.history({ verbose: true });
+  const winnerColor = game.chess.isCheckmate()
+    ? game.chess.turn() === "w" ? "b" : "w"
+    : null;
+  const headline = winnerColor ? "Checkmate" : "Match drawn";
+  const summary = winnerColor
+    ? `${escapeHtml(setupName(winnerColor))} wins`
+    : escapeHtml(game.message);
+  const playerStats = (color) => {
+    const side = color === "w" ? "White" : "Black";
+    const moves = history.filter((move) => move.color === color).length;
+    return `<article class="result-player ${winnerColor === color ? "result-winner" : ""}">
+      <div class="result-player-heading"><span class="player-dot ${color}"></span><span><small>${side.toUpperCase()}</small><strong>${escapeHtml(setupName(color))}</strong></span>${winnerColor === color ? '<b class="winner-mark">WINNER</b>' : ""}</div>
+      <dl class="result-stats">
+        <div><dt>Moves</dt><dd>${moves}</dd></div>
+        <div><dt>Captures</dt><dd>${game.capturedPieces[color].length}</dd></div>
+        <div><dt>Summons</dt><dd>${game.used[color].length}</dd></div>
+        <div><dt>CE remaining</dt><dd>${game.ce[color]}</dd></div>
+      </dl>
+    </article>`;
+  };
+  app.innerHTML = `<div class="entry-shell results-screen">
+    <header class="entry-header"><span class="entry-brand"><span class="brand-mark">呪</span><strong>CURSED CLASH</strong></span>
+      <span class="entry-header-section">MATCH COMPLETE</span><span></span></header>
+    <main class="results-main">
+      <p class="eyebrow">THE BATTLEFIELD FALLS SILENT</p>
+      <h1>${headline}</h1>
+      <p class="results-summary">${summary}</p>
+      <div class="results-meta"><span>${history.length} half-moves</span><i></i><span>${game.capturedPieces.w.length + game.capturedPieces.b.length} captures</span></div>
+      <div class="results-players">${playerStats("w")}${playerStats("b")}</div>
+      <div class="results-actions">
+        <button class="button button-primary" type="button" data-action="rematch">Rematch <span aria-hidden="true">↻</span></button>
+        <button class="button" type="button" data-action="edit-rosters">Edit rosters</button>
+      </div>
     </main>
   </div>`;
 }
@@ -516,6 +627,8 @@ function render(focusSquare = null) {
     renderIntroduction();
   } else if (screen === "handoff") {
     renderHandoff();
+  } else if (screen === "results") {
+    renderResults();
   } else if (screen === "how-to-play") {
     renderHowToPlay();
   } else if (screen === "settings") {
@@ -533,18 +646,21 @@ function handleSquare(square) {
     render(square);
     return;
   }
-  if (game.selected && selectedMoves().some((move) => move === square)) {
+  const candidate = game.selected
+    ? legalMoves(game, game.selected).find((move) => move.to === square)
+    : null;
+  if (candidate) {
     const from = game.selected;
-    const result = movePiece(game, from, square);
-    if (result.promotionRequired) {
-      game.pendingPromotion = { from, to: square };
+    if (candidate.captured && settings.confirmCaptures) {
+      pendingCapture = {
+        from,
+        to: square,
+        pieceType: candidate.captured,
+      };
       render();
-      app.querySelector(".promotion-dialog").showModal();
       return;
     }
-    if (!result.ok) game.message = result.message;
-    else showNextPlayerHandoff();
-    render(square);
+    attemptMove(from, square);
     return;
   }
   const piece = game.chess.get(square);
@@ -554,9 +670,30 @@ function handleSquare(square) {
   render(square);
 }
 
+function attemptMove(from, to, promotion) {
+  const result = movePiece(game, from, to, promotion);
+  if (result.promotionRequired) {
+    game.pendingPromotion = { from, to };
+    render();
+    app.querySelector(".promotion-dialog").showModal();
+    return;
+  }
+  if (!result.ok) {
+    game.message = result.message;
+    render();
+    return;
+  }
+  captureFeedback = result.capturedPiece
+    ? { capturedBy: result.move.color, capturedPiece: result.capturedPiece }
+    : null;
+  showNextPlayerHandoff();
+  render();
+}
+
 function showNextPlayerHandoff() {
   if (game.chess.isGameOver()) {
-    screen = "match";
+    captureFeedback = null;
+    screen = "results";
     return;
   }
   handoffColor = currentColor();
@@ -636,7 +773,16 @@ app.addEventListener("click", (event) => {
     screen = "handoff";
     render();
   } else if (action === "ready-turn") {
+    captureFeedback = null;
     screen = "match";
+    render();
+  } else if (action === "confirm-capture") {
+    if (!pendingCapture) return;
+    const { from, to } = pendingCapture;
+    pendingCapture = null;
+    attemptMove(from, to);
+  } else if (action === "cancel-capture") {
+    pendingCapture = null;
     render();
   } else if (action === "randomize-roster") {
     setup.rosters[setup.activeColor] = randomSorcererRoster();
@@ -645,12 +791,18 @@ app.addEventListener("click", (event) => {
   } else if (action === "promote") {
     const pending = game.pendingPromotion;
     if (!pending) return;
-    const result = movePiece(game, pending.from, pending.to, event.target.closest("[data-action]").dataset.piece);
-    if (!result.ok) game.message = result.message;
-    else showNextPlayerHandoff();
-    render();
+    attemptMove(pending.from, pending.to, event.target.closest("[data-action]").dataset.piece);
   } else if (action === "cancel-promotion") {
     game.pendingPromotion = null;
+    render();
+  } else if (action === "rematch") {
+    game = createGame({ w: setup.rosters.w, b: setup.rosters.b });
+    captureFeedback = null;
+    pendingCapture = null;
+    screen = "introduction";
+    render();
+  } else if (action === "edit-rosters") {
+    screen = "setup";
     render();
   } else if (action === "clear-selection") {
     const focusSquare = game.selected;

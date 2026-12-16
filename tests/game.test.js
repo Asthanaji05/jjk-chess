@@ -78,6 +78,19 @@ test("insufficient material after a capture is reported as a draw", () => {
   assert.equal(result.ok, true);
   assert.equal(game.chess.isInsufficientMaterial(), true);
   assert.equal(game.message, "Draw by insufficient material");
+  assert.deepEqual(game.capturedPieces.w, [{ type: "n", color: "b" }]);
+});
+
+test("en passant captures are attributed and recorded for the moving player", () => {
+  const game = createGame();
+  game.chess.load("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1");
+
+  const result = movePiece(game, "e5", "d6");
+
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.capturedPiece, { type: "p", color: "b" });
+  assert.deepEqual(game.capturedPieces.w, [{ type: "p", color: "b" }]);
+  assert.equal(game.chess.get("d5"), undefined);
 });
 
 test("stalemate and threefold repetition are reported as draws", () => {

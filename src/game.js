@@ -33,6 +33,7 @@ export function createGame(rosters = {}) {
       w: rosters.w ? [...rosters.w] : randomSorcererRoster(),
       b: rosters.b ? [...rosters.b] : randomSorcererRoster(),
     },
+    capturedPieces: { w: [], b: [] },
     used: { w: [], b: [] },
     hosts: {},
     zones: [],
@@ -165,9 +166,16 @@ export function movePiece(game, from, to, promotion) {
     return { ok: false, message: "This move does not promote a pawn." };
   }
 
-  const before = game.chess.get(to);
+  const candidate = destinationMoves[0];
+  const capturedSquare = candidate.captured && candidate.flags.includes("e")
+    ? `${to[0]}${from[1]}`
+    : to;
+  const capturedPiece = candidate.captured ? game.chess.get(capturedSquare) : null;
   const color = game.chess.turn();
   const move = game.chess.move({ from, to, ...(promotion ? { promotion } : {}) });
+  if (capturedPiece) {
+    game.capturedPieces[color].push({ type: capturedPiece.type, color: capturedPiece.color });
+  }
   relocateHost(game, move);
   game.turnMoves += 1;
   addCe(game, color, 1 + (move.captured ? 3 : 0));
@@ -195,7 +203,7 @@ export function movePiece(game, from, to, promotion) {
     : `${next} to move${game.chess.isCheck() ? " · check" : ""}`;
   const logEntry = `${mover} ${pieceName}${captureText}${promotionText} · +${1 + (move.captured ? 3 : 0)} CE`;
   game.log = [logEntry, ...game.log].slice(0, 8);
-  return { ok: true, move, capturedPiece: before };
+  return { ok: true, move, capturedPiece };
 }
 
 export function summonSorcerer(game, id, square) {

@@ -46,10 +46,10 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 
 ### Phase 3: core match HUD and feedback
 
-- [ ] Show player/turn status, captured pieces, move history, cursed energy, roster, and available abilities.
-- [ ] Improve piece selection and legal-move/capture highlights for the 2D board.
-- [ ] Add capture feedback and an optional capture-confirmation flow.
-- [ ] Add check and checkmate feedback, followed by a results screen with match stats and rematch action.
+- [x] Show player/turn status, captured pieces, move history, cursed energy, roster, and character ability references.
+- [x] Improve piece selection and legal-move/capture highlights for the 2D board.
+- [x] Add capture feedback and an optional capture-confirmation flow.
+- [x] Add check and checkmate feedback, followed by a results screen with match stats and rematch action.
 
 ### Phase 4: cursed techniques and cinematic moments
 

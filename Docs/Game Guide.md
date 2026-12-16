@@ -9,17 +9,20 @@ This guide describes the rules and controls currently implemented in this reposi
 - The game uses standard chess movement and check rules, with chess legality handled by `chess.js`.
 - Each player starts with 0 Cursed Energy (CE), earns CE by moving, and can spend it to summon sorcerers.
 - Summoning is optional and does not replace the player's chess move.
-- Checkmate wins. Chess-detected draw positions end in a draw.
+- Captures, the move history, recent actions, cursed energy, and character references are visible in the match HUD.
+- Checkmate wins. Chess-detected draw positions end in a results screen with match statistics and a rematch option.
 
 ## Controls
 
 1. Select both player names and eight-character rosters on the setup screen. **Randomize** replaces the active player's roster; both sides may choose the same characters.
 2. Review the player introduction, then begin. White moves first. After each move, pass the device to the named next player and choose **I'm ready** to reveal the board.
 3. Click or tap one of your pieces. Its legal destinations are highlighted: dots for empty squares and rings for captures. A status hint gives the selected piece and destination count.
-4. Click or tap a highlighted square to move there. Click the selected piece again to clear it, or select another friendly piece.
+4. Click or tap a highlighted square to move there. Click the selected piece again to clear it, or select another friendly piece. If **Confirm captures** is enabled in Settings, confirm or cancel before a capture is made.
 5. To summon, select a ready sorcerer from your roster, then select one of your non-king pieces as its host. Use **Cancel** to leave host selection.
-6. Click **New match** to return to setup. Player names and rosters remain available to edit.
-7. Open **How to Play** from the landing page for the quick rules guide. **Settings** can switch between face portraits and optional full-body mascot art, or reduce motion.
+6. After a capture, the next player's private handoff screen identifies the captured piece. Check is highlighted on the king and shown during handoff.
+7. When the game ends, review each player's moves, captures, summons, and remaining CE. Choose **Rematch** to play with the same rosters, or **Edit rosters** to change them.
+8. Click **New match** to return to setup. Player names and rosters remain available to edit.
+9. Open **How to Play** from the landing page for the quick rules guide. **Settings** can switch between face portraits and optional full-body mascot art, reduce motion, or enable capture confirmation.
 
 The single Jujutsu High arena uses the existing 2D board. The board supports clicking/tapping and keyboard navigation: focus a square, then use the arrow keys to move focus and Enter/Space to select. Drag-and-drop is not implemented.
 
@@ -31,6 +34,8 @@ When a pawn reaches the last rank, choose a queen, rook, bishop, or knight of th
 
 `chess.js` detects stalemate, threefold repetition, the 50-move rule, and insufficient material. This prototype ends the match automatically when one of those draw conditions is detected; claim procedures and mutual draw offers are not implemented. Clocks, time forfeits, touch-move, and arbiter procedures are outside the current local-game UI.
 
+The HUD groups captured pieces by type and records chess moves in algebraic notation. Captures are attributed to the player who made them, including en passant. The optional capture-confirmation setting is off by default. Check is highlighted on the threatened king; checkmate and draws lead to a results screen with both players' move counts, captures, summons, and remaining CE. A rematch starts a new game with the same rosters.
+
 ## Cursed Energy
 
 - Both players start with **0 CE**.
@@ -41,7 +46,7 @@ When a pawn reaches the last rank, choose a queen, rook, bishop, or knight of th
 
 ## Sorcerers and summoning
 
-Each player selects **8 distinct sorcerers** from the 26-character roster before a match, or can randomize their selection. The two selections are independent, so a character may appear in both players' rosters. Character portraits and optional full-body mascot art are presentation only; they do not assign player identity or change gameplay.
+Each player selects **8 distinct sorcerers** from the 26-character roster before a match, or can randomize their selection. The two selections are independent, so a character may appear in both players' rosters. The match roster shows domain or special-move references, but special moves are not playable. Character portraits and optional full-body mascot art are presentation only; they do not assign player identity or change gameplay.
 
 A summon:
 
