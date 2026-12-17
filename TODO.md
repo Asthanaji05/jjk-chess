@@ -54,7 +54,9 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 - [x] Add check and checkmate feedback, followed by a results screen with match stats and rematch action.
 - [x] Feature the winner's full-body sorcerer mascot and roster color on the results screen.
 - [x] Prioritize the gameplay board and reorganize the sidebar around sorcerers, move history, and match actions.
-- [x] Fit the desktop match to the viewport without page/sidebar scrolling, remove the match footer, support player-at-bottom board flipping, and collapse secondary sidebar systems.
+- [x] Fit the desktop match to the viewport without page/sidebar scrolling, remove redundant turn/capture banners and the match footer, move captures and optional RCT into the sidebar, show the active turn with a CE-bar glow, and maximize the board area.
+- [x] Let players choose board flipping before the match and keep an in-match orientation toggle.
+- [x] Remove the redundant gold selected-square and selection-guidance highlights; legal destination markers show available moves.
 
 ### Phase 4: cursed techniques and visual feedback
 

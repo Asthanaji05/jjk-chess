@@ -523,7 +523,8 @@ function renderBindingVows() {
 function renderEnergy(color, label) {
   const active = currentColor() === color && !game.chess.isGameOver();
   const pips = Array.from({ length: 12 }, (_, index) => `<i class="${index < game.ce[color] ? "filled" : ""}"></i>`).join("");
-  return `<section class="energy-block ${active ? "energy-active" : ""}" aria-label="${escapeHtml(label)} cursed energy">
+  const inCheck = active && !manualResult && game.chess.isCheck();
+  return `<section class="energy-block ${active ? `energy-active energy-active-${color}` : ""} ${inCheck ? "energy-check" : ""}" aria-label="${escapeHtml(label)} cursed energy${inCheck ? ", in check" : ""}">
     <div class="energy-head"><span class="player-dot ${color}"></span><strong>${escapeHtml(label)}</strong><b>${game.ce[color]} <small>CE</small></b></div>
     <div class="energy-pips">${pips}</div>
     <div class="energy-clock"><span>TIME</span><time data-player-clock="${color}">${formatPlayerTime(color)}</time></div>
@@ -572,27 +573,11 @@ function renderPlayerDock(color) {
   const label = `${setupName(color)} · ${isWhite ? "WHITE · JUJUTSU HIGH" : "BLACK · CURSED SPIRITS"}`;
   return `<div class="player-dock ${currentColor() === color ? "player-dock-active" : ""}" aria-label="${escapeHtml(label)}">
     ${renderEnergy(color, setupName(color))}
-    ${renderCapturedTray(color)}
   </div>`;
 }
 
 function renderMatch(focusSquare = null) {
   const color = currentColor();
-  const player = escapeHtml(setupName(color)).toUpperCase();
-  const selectedPiece = game.selected ? game.chess.get(game.selected) : null;
-  const selectedMoveCount = selectedPiece
-    ? new Set(legalMoves(game, game.selected).map((move) => move.to)).size
-    : 0;
-  const selectedPieceLabel = selectedPiece
-    ? `${selectedPiece.color === "w" ? "White" : "Black"} ${PIECE_NAMES[selectedPiece.type]} selected`
-    : "";
-  const outcome = manualResult
-    ? manualResult.winnerColor ? `${escapeHtml(setupName(manualResult.winnerColor)).toUpperCase()} WINS` : "AGREED DRAW"
-    : game.chess.isGameOver()
-      ? game.chess.isCheckmate() ? `${escapeHtml(setupName(game.chess.turn() === "w" ? "b" : "w")).toUpperCase()} WINS` : "MATCH DRAW"
-    : `${player}'S TURN`;
-  const inCheck = game.chess.isCheck() && !game.chess.isGameOver() && !manualResult;
-  const checkText = inCheck ? " · CHECK" : "";
   const captureConfirmation = pendingCapture || pendingToolActivation;
   const captureConfirmationText = pendingCapture
     ? `${PIECE_NAMES[pendingCapture.pieceType]} on ${pendingCapture.to}`
@@ -636,9 +621,6 @@ function renderMatch(focusSquare = null) {
             <button class="button button-quiet" data-action="new-match" type="button"><span aria-hidden="true">↻</span> New match</button>
           </div>
           ${renderPlayerDock(settings.flipBoardWithTurns && color === "b" ? "w" : "b")}
-          <div class="turn-banner ${color === "b" ? "black-turn" : ""} ${inCheck ? "check-active" : ""}" role="status" aria-live="polite">
-            <span class="turn-indicator"></span><strong>${outcome}${checkText}</strong><span>${game.message}</span>
-          </div>
           ${summonCard ? `<article class="summon-reveal domain-${summonCard.sorcerer.id}" style="--sorcerer-color:${summonCard.sorcerer.color}" role="status" aria-live="polite">
             <div class="summon-reveal-art">${characterImage(summonCard.sorcerer.id, "mascot", "summon-mascot")}${renderMomentPiece(summonCard.piece.type, summonCard.piece.color, "summon-host-piece")}</div>
             <div class="summon-reveal-copy"><p class="eyebrow">SORCERER SUMMONED · HOST ${summonCard.square.toUpperCase()}</p><h2>${escapeHtml(summonCard.sorcerer.name)}</h2>
@@ -646,21 +628,11 @@ function renderMatch(focusSquare = null) {
               ${summonCard.sorcerer.specialMoves.length ? `<div class="summon-moves"><b>SPECIAL MOVES</b><ul>${summonCard.sorcerer.specialMoves.map((move) => `<li><strong>${escapeHtml(move.name)}</strong> · ${escapeHtml(move.description)} <small>${move.cost} CE</small></li>`).join("")}</ul></div>` : `<p class="summon-no-moves">No special moves.</p>`}
             </div><span class="summon-timer" aria-hidden="true"></span>
           </article>` : ""}
-          ${captureFeedback ? `<div class="capture-feedback ${captureFeedback.toolReveal ? "tool-reveal-feedback" : captureFeedback.kind === "technique" ? "technique-feedback" : captureFeedback.kind === "check" ? "check-feedback" : ""}" role="status">${captureFeedback.toolReveal ? toolImage(captureFeedback.toolReveal.id, "moment-tool") : captureFeedback.piece ? renderMomentPiece(captureFeedback.piece.type, captureFeedback.piece.color) : ""}<div><span>${captureFeedback.title || (captureFeedback.toolReveal ? "CURSED TOOL DISCOVERED" : captureFeedback.kind === "technique" ? "TECHNIQUE RESULT" : captureFeedback.kind === "check" ? "CHECK" : captureFeedback.rctMessage ? "RECOVERY" : "CAPTURE")}</span><strong>${escapeHtml(captureFeedback.toolReveal ? `${captureFeedback.toolReveal.name} revealed · +${captureFeedback.toolReveal.gainedCe} CE` : captureFeedback.rctMessage || captureFeedback.message || "")}</strong></div></div>` : ""}
-          ${rctSquares.length ? `<details class="rct-quick-action">
-            <summary>Optional recovery · Reverse Cursed Technique <small>${game.rctUses[color]}/2 used · ${RCT_COST} CE</small></summary>
-            <label>Recovery square <select data-rct-square>${rctSquares.map((square) => `<option value="${square}">${square.toUpperCase()}</option>`).join("")}</select></label>
-            <button class="button button-primary" type="button" data-action="use-rct">Restore captured ${PIECE_NAMES[game.lastCapture.piece.type]}</button>
-          </details>` : ""}
           <div class="board-frame ${specialEvent3D ? "special-event-board" : ""}">
             <div class="board" role="group" aria-label="Chess board">${renderBoard()}</div>
           </div>
           <div class="board-footer"><span>♙  PIECES MOVE BY STANDARD CHESS RULES</span><span>FILE <b>A—H</b> <i></i> RANK <b>1—8</b></span></div>
           ${renderPlayerDock(settings.flipBoardWithTurns ? color : "w")}
-          ${selectedPiece ? `<div class="selection-guidance" role="status" aria-live="polite">
-            <span><strong>${selectedPieceLabel}</strong> · ${selectedMoveCount ? `${selectedMoveCount} legal destinations. Dots are moves; rings are captures.` : "No legal destinations. Select another piece or clear selection."}</span>
-            <button type="button" data-action="clear-selection">Clear</button>
-          </div>` : ""}
           ${game.selectedSorcerer ? `<div class="action-hint"><span class="hint-spark">✦</span>${selectedHint}<button type="button" data-action="cancel-summon">Cancel</button></div>` : ""}
           ${activeSorcerer?.domain && activeZone ? `<div class="active-domain domain-${activeSorcerer.id}" style="--sorcerer-color:${activeSorcerer.color}"><span class="domain-icon" aria-hidden="true">${DOMAIN_MARKS[activeSorcerer.id] || "✧"}</span><span><b>${escapeHtml(activeSorcerer.domain.name)}</b><small>DOMAIN ACTIVE · 3×3 zone · ${escapeHtml(activeSorcerer.domain.description)}</small></span><i></i></div>` : ""}
         </section>
@@ -674,6 +646,12 @@ function renderMatch(focusSquare = null) {
             <div class="section-heading"><div><p class="eyebrow">CHESS NOTATION</p><h2>Move history</h2></div><span class="move-total">${game.chess.history().length} ply</span></div>
             <ol>${renderMoveHistory()}</ol>
           </section>
+          <details class="sidebar-foldout captured-foldout"><summary><span class="foldout-label"><small>MATERIAL</small><strong>Captured pieces</strong></span><span class="foldout-count">${game.capturedPieces.w.length + game.capturedPieces.b.length}</span></summary><div class="foldout-body captured-foldout-body">${renderCapturedTray("w")}${renderCapturedTray("b")}</div></details>
+          ${rctSquares.length ? `<details class="rct-quick-action sidebar-foldout">
+            <summary><span class="foldout-label"><small>OPTIONAL RECOVERY</small><strong>Reverse Cursed Technique</strong></span><small>${game.rctUses[color]}/2 used · ${RCT_COST} CE</small></summary>
+            <label>Recovery square <select data-rct-square>${rctSquares.map((square) => `<option value="${square}">${square.toUpperCase()}</option>`).join("")}</select></label>
+            <button class="button button-primary" type="button" data-action="use-rct">Restore captured ${PIECE_NAMES[game.lastCapture.piece.type]}</button>
+          </details>` : ""}
           <section class="match-actions">
             <div class="section-heading"><div><p class="eyebrow">MATCH OPTIONS</p><h2>Game actions</h2></div></div>
             <div class="match-action-buttons"><button type="button" data-action="agree-draw" ${game.chess.isGameOver() || manualResult ? "disabled" : ""}>Agree to draw</button><button type="button" class="resign-action" data-action="resign" ${game.chess.isGameOver() || manualResult ? "disabled" : ""}>Resign</button></div>
@@ -1686,10 +1664,6 @@ app.addEventListener("click", (event) => {
   } else if (action === "edit-rosters") {
     screen = "setup";
     render();
-  } else if (action === "clear-selection") {
-    const focusSquare = game.selected;
-    game.selected = null;
-    render(focusSquare);
   } else if (action === "cancel-summon") {
     game.selectedSorcerer = null;
     game.message = "Summon cancelled. Select a piece to see its legal moves.";
