@@ -41,13 +41,18 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 - [x] Add local hot-seat setup for player names and rosters, with the single Jujutsu High arena.
 - [x] Use face portraits in setup and full-body mascot art in three-second summon cards.
 - [x] Add a pre-match player introduction and private turn handoff.
+- [x] Show both featured sorcerers' full-body mascots clearly in their pre-match player cards.
 
 ### Phase 3: core match HUD and feedback
 
 - [x] Show player/turn status, captured pieces, move history, cursed energy, roster, and character ability references.
+- [x] Start both players with 3 CE and show live per-player turn clocks to hundredths of a second.
+- [x] Add a three-second CSS perspective view for summons, domains, techniques, tool events, checks, and match endings.
 - [x] Improve piece selection and legal-move/capture highlights for the 2D board.
 - [x] Add capture feedback and an optional capture-confirmation flow.
 - [x] Add check and checkmate feedback, followed by a results screen with match stats and rematch action.
+- [x] Feature the winner's full-body sorcerer mascot and roster color on the results screen.
+- [x] Prioritize the gameplay board and reorganize the sidebar around sorcerers, move history, and match actions.
 
 ### Phase 4: cursed techniques and visual feedback
 

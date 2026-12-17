@@ -108,6 +108,11 @@ let lastRenderedScreen = null;
 let summonCard = null;
 let summonCardTimer = null;
 let gameEndingFeedback = null;
+let manualResult = null;
+let specialEvent3D = null;
+let specialEvent3DTimer = null;
+let playerElapsedMs = { w: 0, b: 0 };
+let turnStartedAt = null;
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (character) => ({
@@ -167,6 +172,7 @@ function randomToolLoadout(color) {
 function showSummonCard(sorcerer, square, result) {
   if (summonCardTimer) clearTimeout(summonCardTimer);
   summonCard = { sorcerer, square, result, piece: game.chess.get(square) };
+  showSpecialEvent3D(sorcerer.domain ? "domain" : "summon", sorcerer.color);
   render();
   summonCardTimer = setTimeout(() => {
     summonCard = null;
@@ -175,8 +181,45 @@ function showSummonCard(sorcerer, square, result) {
   }, 3000);
 }
 
+function showSpecialEvent3D(kind, color = "#37d9b0") {
+  if (specialEvent3DTimer) clearTimeout(specialEvent3DTimer);
+  specialEvent3D = { kind, color };
+  specialEvent3DTimer = setTimeout(() => {
+    specialEvent3D = null;
+    specialEvent3DTimer = null;
+    if (screen === "match" || screen === "results") render();
+  }, 3000);
+}
+
+function formatPlayerTime(color, now = performance.now()) {
+  const runningTime = screen === "match" && turnStartedAt !== null && currentColor() === color
+    ? Math.max(0, now - turnStartedAt)
+    : 0;
+  return `${((playerElapsedMs[color] + runningTime) / 1000).toFixed(2)} s`;
+}
+
+function updatePlayerClocks() {
+  const now = performance.now();
+  for (const color of ["w", "b"]) {
+    const clock = app.querySelector(`[data-player-clock="${color}"]`);
+    if (clock) clock.textContent = formatPlayerTime(color, now);
+  }
+}
+
+function finishPlayerTurnClock(color) {
+  if (turnStartedAt === null) return;
+  playerElapsedMs[color] += Math.max(0, performance.now() - turnStartedAt);
+  turnStartedAt = game.chess.isGameOver() ? null : performance.now();
+}
+
 function resetSetup() {
   gameEndingFeedback = null;
+  manualResult = null;
+  specialEvent3D = null;
+  if (specialEvent3DTimer) clearTimeout(specialEvent3DTimer);
+  specialEvent3DTimer = null;
+  playerElapsedMs = { w: 0, b: 0 };
+  turnStartedAt = null;
   if (summonCardTimer) clearTimeout(summonCardTimer);
   summonCardTimer = null;
   summonCard = null;
@@ -361,15 +404,13 @@ function renderRoster() {
     const used = game.used[color].includes(sorcerer.id);
     const affordable = game.ce[color] >= sorcerer.cost;
     const active = game.selectedSorcerer === sorcerer.id;
-    const disabled = used || !affordable || game.summonedThisTurn || game.chess.isGameOver();
+    const disabled = used || !affordable || game.summonedThisTurn || game.chess.isGameOver() || manualResult;
     const label = used ? "SUMMONED" : affordable ? "READY" : `${sorcerer.cost - game.ce[color]} CE NEEDED`;
-      const subline = sorcerer.domain?.name || sorcerer.specialMoves[0]?.name || "No domain or special moves";
-      const details = sorcerer.specialMoves.map((move) => `${move.name}: ${move.description}`).join(" · ");
-      return `<button class="roster-card ${active ? "card-active" : ""}" data-summon="${sorcerer.id}" style="--sorcerer-color:${sorcerer.color}" type="button" ${disabled ? "disabled" : ""} aria-pressed="${active}" title="${details || "No special moves listed"}">
-      <span class="sorcerer-avatar" style="--sorcerer-color:${sorcerer.color}">${renderCrest(sorcerer.id)}</span>
-        <span class="sorcerer-info"><strong>${sorcerer.name}</strong><small>${subline}</small></span>
-      <span class="sorcerer-cost">${sorcerer.cost}<small>CE</small></span>
-      <span class="card-state">${label}</span>
+    const details = sorcerer.specialMoves.map((move) => `${move.name}: ${move.description}`).join(" · ");
+    const title = escapeHtml(`${sorcerer.name} · ${sorcerer.domain?.name || "No domain"} · ${label} · ${details}`);
+    return `<button class="roster-card ${active ? "card-active" : ""}" data-summon="${sorcerer.id}" style="--sorcerer-color:${sorcerer.color}" type="button" ${disabled ? "disabled" : ""} aria-pressed="${active}" title="${title}">
+      ${characterImage(sorcerer.id, "face", "roster-face")}
+      <span class="roster-overlay"><strong>${escapeHtml(sorcerer.name)}</strong><small>${label}</small></span>
     </button>`;
   }).join("");
 }
@@ -420,12 +461,17 @@ function renderSpecialMoveControls() {
         const active = game.selectedSpecialMove?.key === move.splMoveKey
           && game.selectedSpecialMove.hostSquare === square;
         const noTargets = !specialMoveTargets(game, square, move.splMoveKey).length;
+        const availability = used ? "Already used this match"
+          : game.actionsSealed ? "Locked by Binding Vow"
+            : game.specialMoveUsedThisTurn ? "Already used this turn"
+              : game.ce[color] < move.cost ? `${move.cost - game.ce[color]} more CE needed`
+                : noTargets ? "No valid target right now" : "Select to show targets";
         const disabled = used || game.ce[color] < move.cost || game.actionsSealed
           || game.specialMoveUsedThisTurn || noTargets;
         return `<button class="special-move-button ${active ? "is-active" : ""}" type="button"
           data-special-move="${escapeHtml(move.splMoveKey)}" data-host-square="${square}"
           aria-pressed="${active}" title="${escapeHtml(move.description)}" ${disabled ? "disabled" : ""}>
-          <span>${escapeHtml(move.name)}</span><b>${used ? "USED" : `${move.cost} CE`}</b>
+          <span class="special-move-copy"><strong>${escapeHtml(move.name)}</strong><small>${escapeHtml(move.description)}</small><small class="special-move-state">${escapeHtml(availability)}</small></span><b>${used ? "USED" : `${move.cost} CE`}</b>
         </button>`;
       }).join("")}</div>
     </div>`).join("");
@@ -433,7 +479,20 @@ function renderSpecialMoveControls() {
     <div class="section-heading"><div><p class="eyebrow">HOSTED TECHNIQUES</p><h2>Special moves</h2></div><span class="roster-count">${game.specialMoveUsedThisTurn ? "1/1" : "0/1"}</span></div>
     <p class="section-description">Choose a technique, then select its highlighted target. Each move can be used once per match.</p>
     ${hostControls}
-    ${game.selectedSpecialMove ? `<p class="technique-hint" role="status">Select a highlighted square${game.selectedSpecialMove.firstTarget ? " to complete the swap" : ""}. <button type="button" data-action="cancel-special">Cancel</button></p>` : ""}
+    ${game.selectedSpecialMove ? (() => {
+      const selectedHost = hosted.find(({ square }) => square === game.selectedSpecialMove.hostSquare);
+      const selectedMove = selectedHost?.sorcerer.specialMoves.find(({ splMoveKey }) => splMoveKey === game.selectedSpecialMove.key);
+      const hint = selectedMove?.effect === "area-strike"
+        ? "Choose a highlighted enemy square as the center. Up to two highest-value enemy pieces in its 3×3 impact area will be removed."
+        : selectedMove?.effect === "area-freeze"
+          ? "Choose a highlighted enemy square as the center of the 3×3 freeze area."
+          : selectedMove?.effect === "strike"
+            ? "Choose an enemy piece anywhere on the board to remove."
+            : game.selectedSpecialMove.firstTarget
+              ? "Select a highlighted square to complete the swap."
+              : "Select a highlighted square to use this special move.";
+      return `<p class="technique-hint" role="status">${escapeHtml(hint)} <button type="button" data-action="cancel-special">Cancel</button></p>`;
+    })() : ""}
   </section>`;
 }
 
@@ -458,6 +517,7 @@ function renderEnergy(color, label) {
   return `<section class="energy-block ${active ? "energy-active" : ""}" aria-label="${escapeHtml(label)} cursed energy">
     <div class="energy-head"><span class="player-dot ${color}"></span><strong>${escapeHtml(label)}</strong><b>${game.ce[color]} <small>CE</small></b></div>
     <div class="energy-pips">${pips}</div>
+    <div class="energy-clock"><span>TIME</span><time data-player-clock="${color}">${formatPlayerTime(color)}</time></div>
   </section>`;
 }
 
@@ -507,10 +567,12 @@ function renderMatch(focusSquare = null) {
   const selectedPieceLabel = selectedPiece
     ? `${selectedPiece.color === "w" ? "White" : "Black"} ${PIECE_NAMES[selectedPiece.type]} selected`
     : "";
-  const outcome = game.chess.isGameOver()
-    ? game.chess.isCheckmate() ? `${escapeHtml(setupName(game.chess.turn() === "w" ? "b" : "w")).toUpperCase()} WINS` : "MATCH DRAW"
+  const outcome = manualResult
+    ? manualResult.winnerColor ? `${escapeHtml(setupName(manualResult.winnerColor)).toUpperCase()} WINS` : "AGREED DRAW"
+    : game.chess.isGameOver()
+      ? game.chess.isCheckmate() ? `${escapeHtml(setupName(game.chess.turn() === "w" ? "b" : "w")).toUpperCase()} WINS` : "MATCH DRAW"
     : `${player}'S TURN`;
-  const inCheck = game.chess.isCheck() && !game.chess.isGameOver();
+  const inCheck = game.chess.isCheck() && !game.chess.isGameOver() && !manualResult;
   const checkText = inCheck ? " · CHECK" : "";
   const captureConfirmation = pendingCapture || pendingToolActivation;
   const captureConfirmationText = pendingCapture
@@ -534,7 +596,7 @@ function renderMatch(focusSquare = null) {
     : new Set();
 
   app.innerHTML = `
-    <div class="app-shell">
+    <div class="app-shell ${specialEvent3D ? `special-event-3d event-${specialEvent3D.kind}` : ""}" ${specialEvent3D ? `style="--event-color:${specialEvent3D.color}"` : ""}>
       <header class="topbar">
         <a class="brand" href="#" aria-label="Cursed Clash home">
           <span class="brand-mark">呪</span>
@@ -577,7 +639,7 @@ function renderMatch(focusSquare = null) {
             <label>Recovery square <select data-rct-square>${rctSquares.map((square) => `<option value="${square}">${square.toUpperCase()}</option>`).join("")}</select></label>
             <button class="button button-primary" type="button" data-action="use-rct">Restore captured ${PIECE_NAMES[game.lastCapture.piece.type]}</button>
           </details>` : ""}
-          <div class="board-frame">
+          <div class="board-frame ${specialEvent3D ? "special-event-board" : ""}">
             <div class="board" role="group" aria-label="Chess board">${renderBoard()}</div>
           </div>
           <div class="board-footer"><span>♙  PIECES MOVE BY STANDARD CHESS RULES</span><span>FILE <b>A—H</b> <i></i> RANK <b>1—8</b></span></div>
@@ -591,24 +653,27 @@ function renderMatch(focusSquare = null) {
 
         <aside class="side-panel">
           <section class="roster-section">
-            <div class="section-heading"><div><p class="eyebrow">YOUR CURSED TECHNIQUES</p><h2>Summon a sorcerer</h2></div><span class="roster-count">${game.used[color].length}/8</span></div>
-            <p class="section-description">Choose a ready sorcerer, then select one of your pieces to host them.</p>
+            <div class="section-heading"><div><p class="eyebrow">SORCERER ROSTER</p><h2>Choose a summon</h2></div><span class="roster-count">${game.used[color].length}/8</span></div>
             <div class="roster-list">${renderRoster()}</div>
           </section>
+          <section class="move-history">
+            <div class="section-heading"><div><p class="eyebrow">CHESS NOTATION</p><h2>Move history</h2></div><span class="move-total">${game.chess.history().length} ply</span></div>
+            <ol>${renderMoveHistory()}</ol>
+          </section>
+          <section class="match-actions">
+            <div class="section-heading"><div><p class="eyebrow">MATCH OPTIONS</p><h2>Game actions</h2></div></div>
+            <div class="match-action-buttons"><button type="button" data-action="agree-draw" ${game.chess.isGameOver() || manualResult ? "disabled" : ""}>Agree to draw</button><button type="button" class="resign-action" data-action="resign" ${game.chess.isGameOver() || manualResult ? "disabled" : ""}>Resign</button></div>
+          </section>
+          ${renderSpecialMoveControls()}
           ${renderCursedToolControls()}
           <section class="ability-note">
             <span class="note-icon">✦</span>
             <div><strong>${activeSorcerer?.domain ? "DOMAIN EXPANSION" : "CURSED TECHNIQUES"}</strong><p>${activeSorcerer?.domain ? activeSorcerer.domain.description : activeSorcerer ? "This character has no domain expansion. Their hosted special moves remain available." : "Summoning activates a domain in the 3×3 area around its host and unlocks its special moves."}</p></div>
           </section>
-          ${renderSpecialMoveControls()}
           ${renderBindingVows()}
           <section class="match-log">
             <div class="section-heading"><div><p class="eyebrow">MATCH FEED</p><h2>Recent actions</h2></div><span class="live-label"><i></i> LIVE</span></div>
             <ol>${game.log.map((entry, index) => `<li class="${index === 0 ? "latest" : ""}"><span class="log-index">${String(game.log.length - index).padStart(2, "0")}</span><span>${entry}</span></li>`).join("")}</ol>
-          </section>
-          <section class="move-history">
-            <div class="section-heading"><div><p class="eyebrow">CHESS NOTATION</p><h2>Move history</h2></div><span class="move-total">${game.chess.history().length} ply</span></div>
-            <ol>${renderMoveHistory()}</ol>
           </section>
           <div class="local-note"><span aria-hidden="true">◈</span> Your match stays in this browser. No account or server.</div>
         </aside>
@@ -620,14 +685,14 @@ function renderMatch(focusSquare = null) {
       <p class="eyebrow">FIELD GUIDE</p><h2 id="rules-title">How to play</h2>
       <ul>
         <li><b>Chess first.</b> Click a piece, then a highlighted square. Dots mark moves; rings mark captures. Use arrow keys to navigate the board when it has focus. When a pawn reaches the last rank, choose a queen, rook, bishop, or knight.</li>
-        <li><b>Build cursed energy.</b> Each move earns 1 CE; a capture earns 3 additional CE. The cap is 12.</li>
+        <li><b>Build cursed energy.</b> Both players start with 3 CE. Each move earns 1 CE; a capture earns 3 additional CE. The cap is 12.</li>
         <li><b>Summon a host.</b> Choose an affordable sorcerer from your roster, then select a non-king piece. Summoning costs the listed CE, does not use your move, and is limited to once per turn.</li>
         <li><b>Expand a domain.</b> A summon activates its 3×3 domain effect around the host. A domain cannot remove a king or leave its caster in check.</li>
         <li><b>Use a cursed tool.</b> Each player equips one tool to a starting non-king piece. Tool effects follow that piece; Slaughter Demon can make one clear two-square ranged capture per turn.</li>
         <li><b>Recover a piece (optional).</b> After a non-pawn capture, spend 5 CE to restore it to a safe home square. Each player may do this twice; pawns cannot be restored.</li>
         <li><b>Win or draw.</b> Checkmate wins. Stalemate, repetition, the 50-move rule, or insufficient material can end the game in a draw. Both players take turns on this device.</li>
       </ul>
-      <p class="rules-footnote">Draw detections end the match automatically. Clocks, draw claims/offers, and signature charges are not implemented; Sukuna's Finger signature effect is deferred.</p>
+      <p class="rules-footnote">Draw detections end the match automatically. Players can also agree to a draw at any time. The timers show elapsed turn time only; there is no time limit or claim procedure. Signature charges are not implemented; Sukuna's Finger signature effect is deferred.</p>
       <form method="dialog"><button class="button button-primary">Got it</button></form>
     </dialog>
     ${captureConfirmation ? `<dialog class="capture-confirmation-dialog" aria-labelledby="capture-confirmation-title">
@@ -744,7 +809,7 @@ function renderHistoryRecord(record) {
     : escapeHtml(record.result);
   return `<article class="saved-match">
     <div class="saved-match-heading">
-      <div><p class="eyebrow">${record.outcome === "checkmate" ? "CHECKMATE" : "DRAW"}</p><h2>${result}</h2></div>
+      <div><p class="eyebrow">${record.outcome === "checkmate" ? "CHECKMATE" : record.outcome === "resignation" ? "RESIGNATION" : "DRAW"}</p><h2>${result}</h2></div>
       <time datetime="${escapeHtml(record.completedAt)}">${escapeHtml(new Date(record.completedAt).toLocaleString())}</time>
     </div>
     <p class="saved-match-summary">${record.totalPlies} half-moves · ${record.captureCount} captures</p>
@@ -1001,7 +1066,9 @@ function renderIntroduction() {
   const playerCard = (color) => {
     const avatarId = setup.avatars[color] || setup.rosters[color][0]?.id;
     const sideName = color === "w" ? "WHITE · JUJUTSU HIGH" : "BLACK · CURSED SPIRITS";
-    return `<article class="intro-player intro-${color}">
+    const featuredSorcerer = sorcererById.get(avatarId);
+    return `<article class="intro-player intro-${color}" style="--featured-color:${featuredSorcerer?.color || "#37d9b0"}">
+      ${characterImage(avatarId, "mascot", "intro-mascot-bg")}
       <div class="intro-portrait" style="--sorcerer-color:${sorcererById.get(avatarId)?.color || "#37d9b0"}">${characterImage(avatarId, "face", "intro-avatar")}</div>
       <div class="intro-player-copy"><p class="eyebrow">${sideName}</p><h2>${escapeHtml(setupName(color))}</h2>
         <p>8 randomized sorcerers · hidden cursed tool equipped.</p>
@@ -1029,12 +1096,21 @@ function renderIntroduction() {
 
 function renderResults() {
   const history = game.chess.history({ verbose: true });
-  const winnerColor = game.chess.isCheckmate()
-    ? game.chess.turn() === "w" ? "b" : "w"
+  const winnerColor = manualResult
+    ? manualResult.winnerColor
+    : game.chess.isCheckmate()
+      ? game.chess.turn() === "w" ? "b" : "w"
     : null;
-  const headline = winnerColor ? "Checkmate" : "Match drawn";
+  const winnerRoster = winnerColor ? game.roster[winnerColor] : [];
+  const winnerMascot = winnerColor
+    ? [...game.used[winnerColor]].reverse().map((id) => winnerRoster.find((sorcerer) => sorcerer.id === id)).find(Boolean)
+      || winnerRoster[0]
+    : null;
+  const headline = manualResult?.type === "resignation" ? "Resignation"
+    : manualResult?.type === "agreed-draw" ? "Draw agreed"
+      : winnerColor ? "Checkmate" : "Match drawn";
   const summary = winnerColor
-    ? `${escapeHtml(setupName(winnerColor))} wins`
+    ? `${escapeHtml(setupName(winnerColor))} wins${manualResult?.type === "resignation" ? " by resignation" : ""}`
     : escapeHtml(game.message);
   const playerStats = (color) => {
     const side = color === "w" ? "White" : "Black";
@@ -1046,10 +1122,11 @@ function renderResults() {
         <div><dt>Captures</dt><dd>${game.capturedPieces[color].length}</dd></div>
         <div><dt>Summons</dt><dd>${game.used[color].length}</dd></div>
         <div><dt>CE remaining</dt><dd>${game.ce[color]}</dd></div>
+        <div><dt>Time</dt><dd>${(playerElapsedMs[color] / 1000).toFixed(2)}s</dd></div>
       </dl>
     </article>`;
   };
-  app.innerHTML = `<div class="entry-shell results-screen">
+  app.innerHTML = `<div class="entry-shell results-screen ${winnerMascot ? "has-winner" : ""} ${specialEvent3D ? "special-event-3d" : ""}" style="--winner-color:${winnerMascot?.color || "#37d9b0"};--event-color:${specialEvent3D?.color || "#37d9b0"}">
     <header class="entry-header"><span class="entry-brand"><span class="brand-mark">呪</span><strong>CURSED CLASH</strong></span>
       <span class="entry-header-section">MATCH COMPLETE</span><span></span></header>
     <main class="results-main">
@@ -1057,7 +1134,13 @@ function renderResults() {
       <h1>${headline}</h1>
       <p class="results-summary">${summary}</p>
       <div class="results-meta"><span>${history.length} half-moves</span><i></i><span>${game.capturedPieces.w.length + game.capturedPieces.b.length} captures</span></div>
-      ${gameEndingFeedback ? `<div class="game-ending-reveal">${gameEndingFeedback.kind === "checkmate" ? renderMomentPiece("k", gameEndingFeedback.color, "ending-piece") : `${renderMomentPiece("k", "w", "ending-piece")}${renderMomentPiece("k", "b", "ending-piece")}`}<div><b>${escapeHtml(gameEndingFeedback.title)}</b><p>${escapeHtml(gameEndingFeedback.message)}</p></div></div>` : ""}
+      ${winnerMascot ? `<section class="winner-showcase" aria-label="Winning sorcerer">
+        <div class="winner-mascot-stage">${characterImage(winnerMascot.id, "mascot", "winner-mascot")}</div>
+        <div class="winner-showcase-copy"><p class="eyebrow">VICTORIOUS SORCERER</p><h2>${escapeHtml(winnerMascot.name)}</h2>
+          <p>${escapeHtml(winnerMascot.domain?.name || "The final move sealed the match.")}</p>
+          <span>${escapeHtml(setupName(winnerColor))} · ${winnerColor === "w" ? "WHITE" : "BLACK"} SIDE</span>
+        </div><i class="winner-showcase-glow" aria-hidden="true"></i>
+      </section>` : gameEndingFeedback ? `<div class="game-ending-reveal">${`${renderMomentPiece("k", "w", "ending-piece")}${renderMomentPiece("k", "b", "ending-piece")}`}<div><b>${escapeHtml(gameEndingFeedback.title)}</b><p>${escapeHtml(gameEndingFeedback.message)}</p></div></div>` : ""}
       ${matchHistoryError ? `<p class="history-storage-error" role="alert">Match ended, but history could not be saved: ${escapeHtml(matchHistoryError)}</p>` : ""}
       ${profileError ? `<p class="history-storage-error" role="alert">Profile progress could not be saved: ${escapeHtml(profileError)}</p>` : ""}
       <div class="results-players">${playerStats("w")}${playerStats("b")}</div>
@@ -1076,6 +1159,8 @@ function render(focusSquare = null) {
   lastRenderedScreen = screen;
   if (screen === "match") {
     renderMatch(focusSquare);
+    const moveList = app.querySelector(".move-history ol");
+    if (moveList) moveList.scrollTop = moveList.scrollHeight;
   } else if (screen === "setup") {
     renderSetup();
   } else if (screen === "introduction") {
@@ -1095,6 +1180,7 @@ function render(focusSquare = null) {
   if (screen === "results" && screenChanged) {
     app.querySelector(".results-screen")?.insertAdjacentHTML("beforeend", '<div class="victory-flash" aria-hidden="true"></div>');
   }
+  updatePlayerClocks();
   if (screenChanged && !settings.reduceMotion) {
     app.firstElementChild?.classList.add("screen-enter");
   }
@@ -1135,6 +1221,7 @@ function handleSpecialMoveTarget(square) {
   captureFeedback = result.toolReveals?.length
     ? { toolReveal: result.toolReveals[0], piece: result.toolReveals[0].piece }
     : { kind: "technique", message: result.effectResult, piece: game.chess.get(selected.hostSquare) };
+  showSpecialEvent3D("technique", sorcerer.color);
   render(square);
 }
 
@@ -1146,6 +1233,7 @@ function attemptToolActivation(hostSquare, targetSquare) {
     return;
   }
   pendingToolActivation = null;
+  showSpecialEvent3D("cursed-tool", "#e8bd6a");
   render();
 }
 
@@ -1222,6 +1310,14 @@ function attemptMove(from, to, promotion) {
     render();
     return;
   }
+  finishPlayerTurnClock(result.move.color);
+  if (game.chess.isCheckmate() || game.chess.isStalemate() || game.chess.isDraw()) {
+    showSpecialEvent3D("match-ending", game.chess.isCheckmate() ? "#e8bd6a" : "#6fd8f2");
+  } else if (result.toolReveal) {
+    showSpecialEvent3D("cursed-tool", "#e8bd6a");
+  } else if (game.chess.isCheck()) {
+    showSpecialEvent3D("check", "#e5484d");
+  }
   const feedback = [];
   if (result.capturedPiece) {
     feedback.push(`${setupName(result.move.color)} captured a ${result.capturedPiece.color === "w" ? "white" : "black"} ${PIECE_NAMES[result.capturedPiece.type]}`);
@@ -1256,8 +1352,10 @@ function attemptMove(from, to, promotion) {
 
 function buildMatchRecord() {
   const moves = game.chess.history({ verbose: true });
-  const winnerColor = game.chess.isCheckmate()
-    ? game.chess.turn() === "w" ? "b" : "w"
+  const winnerColor = manualResult
+    ? manualResult.winnerColor
+    : game.chess.isCheckmate()
+      ? game.chess.turn() === "w" ? "b" : "w"
     : null;
   const playerStats = (color) => ({
     profileId: setup.profileIds[color],
@@ -1270,8 +1368,8 @@ function buildMatchRecord() {
   return {
     id: `match-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`,
     completedAt: new Date().toISOString(),
-    outcome: winnerColor ? "checkmate" : "draw",
-    result: game.message,
+    outcome: manualResult?.type === "resignation" ? "resignation" : winnerColor ? "checkmate" : "draw",
+    result: manualResult?.label || game.message,
     winnerColor,
     totalPlies: moves.length,
     captureCount: game.capturedPieces.w.length + game.capturedPieces.b.length,
@@ -1300,7 +1398,7 @@ function saveCompletedMatch() {
 }
 
 function finishMove() {
-  if (game.chess.isGameOver()) {
+  if (game.chess.isGameOver() || manualResult) {
     saveCompletedMatch();
     screen = "results";
     return;
@@ -1361,6 +1459,7 @@ app.addEventListener("click", (event) => {
   if (vow && !vow.disabled) {
     const result = bindVow(game, vow.dataset.vowId);
     game.message = result.message;
+    if (result.ok) showSpecialEvent3D("technique", "#a88bf0");
     render();
     return;
   }
@@ -1417,8 +1516,35 @@ app.addEventListener("click", (event) => {
     screen = "setup";
     render();
   } else if (action === "begin-match") {
+    playerElapsedMs = { w: 0, b: 0 };
+    manualResult = null;
+    turnStartedAt = performance.now();
     screen = "match";
     render();
+  } else if (action === "agree-draw" && !game.chess.isGameOver() && !manualResult) {
+    if (window.confirm("Both players agree to end this match as a draw?")) {
+      finishPlayerTurnClock(currentColor());
+      turnStartedAt = null;
+      manualResult = { type: "agreed-draw", winnerColor: null, label: "Draw agreed by both players" };
+      game.message = manualResult.label;
+      gameEndingFeedback = { title: "DRAW AGREED", message: manualResult.label };
+      showSpecialEvent3D("match-ending", "#6fd8f2");
+      finishMove();
+      render();
+    }
+  } else if (action === "resign" && !game.chess.isGameOver() && !manualResult) {
+    const resigningColor = currentColor();
+    if (window.confirm(`${setupName(resigningColor)}, resign this match?`)) {
+      finishPlayerTurnClock(resigningColor);
+      turnStartedAt = null;
+      const winnerColor = resigningColor === "w" ? "b" : "w";
+      manualResult = { type: "resignation", winnerColor, label: `${setupName(resigningColor)} resigned` };
+      game.message = manualResult.label;
+      gameEndingFeedback = { title: "RESIGNATION", message: manualResult.label };
+      showSpecialEvent3D("match-ending", "#e8bd6a");
+      finishMove();
+      render();
+    }
   } else if (action === "confirm-capture") {
     if (pendingCapture) {
       const { from, to } = pendingCapture;
@@ -1479,6 +1605,10 @@ app.addEventListener("click", (event) => {
     render();
   } else if (action === "rematch") {
     game = createGame({ w: setup.rosters.w, b: setup.rosters.b, tools: setup.tools });
+    manualResult = null;
+    specialEvent3D = null;
+    if (specialEvent3DTimer) clearTimeout(specialEvent3DTimer);
+    specialEvent3DTimer = null;
     captureFeedback = null;
     gameEndingFeedback = null;
     pendingCapture = null;
@@ -1512,6 +1642,7 @@ app.addEventListener("click", (event) => {
       render();
     } else {
       captureFeedback = { rctMessage: game.message, piece: result.piece };
+      showSpecialEvent3D("technique", "#a88bf0");
       render();
     }
   }
@@ -1598,3 +1729,4 @@ app.addEventListener("keydown", (event) => {
 
 refreshLocalData();
 render();
+setInterval(updatePlayerClocks, 50);

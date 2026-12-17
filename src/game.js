@@ -67,7 +67,7 @@ export function createGame(rosters = {}) {
 
   return {
     chess,
-    ce: { w: 0, b: 0 },
+    ce: { w: 3, b: 3 },
     roster: {
       w: rosters.w ? [...rosters.w] : randomSorcererRoster(),
       b: rosters.b ? [...rosters.b] : randomSorcererRoster(),
@@ -173,7 +173,9 @@ function applyDomain(game, sorcerer, center, owner) {
   const protectedTargets = targets.filter(({ square }) => isGuarded(game, square));
   const valueOrder = [...eligible].sort((a, b) => PIECE_VALUES[b.piece.type] - PIECE_VALUES[a.piece.type]);
   const limit = domainEffect === "kill-two-pawns" ? 2 : 1;
-  const victims = domainEffect === "kill-strongest" ? valueOrder.slice(0, 1) : eligible.slice(0, limit);
+  const victims = domainEffect === "kill-strongest" ? valueOrder.slice(0, 1)
+    : domainEffect === "kill-light" ? eligible
+      : eligible.slice(0, limit);
 
   if (!victims.length) {
     protectedTargets.forEach(({ square }) => consumeGuard(game, square));

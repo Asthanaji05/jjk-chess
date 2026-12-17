@@ -16,7 +16,7 @@
         "splMoveKey": "gojo-hollow-purple",
         "cost": 3,
         "effect": "strike",
-        "description": "Remove one enemy piece with a long-range attack."
+        "description": "Remove one enemy piece anywhere on the board."
       },
       {
         "name": "Blue",
@@ -43,7 +43,7 @@
     "domain": {
       "name": "Time Cell Moon Palace",
       "effect": "freeze",
-      "description": "Freezes enemy pieces inside the 3×3 zone that attempt to move out of turn order or violate the 24-FPS rule."
+      "description": "Freezes enemy pieces in the 3×3 zone for their next turn."
     },
     "specialMoves": [
       {
@@ -51,7 +51,7 @@
         "splMoveKey": "naoya-projection-blitz",
         "cost": 3,
         "effect": "strike",
-        "description": "Dash along a clear path at supersonic speed to remove an enemy piece."
+        "description": "Remove one enemy piece anywhere on the board."
       },
       {
         "name": "Frame Freeze",
@@ -93,7 +93,7 @@
         "splMoveKey": "yuki-garuda-kick",
         "cost": 3,
         "effect": "strike",
-        "description": "Remove one enemy piece with a long-range attack."
+        "description": "Remove one enemy piece anywhere on the board."
       },
       {
         "name": "Mass Strike",
@@ -128,7 +128,7 @@
         "splMoveKey": "sukuna-flame-arrow",
         "cost": 3,
         "effect": "strike",
-        "description": "Remove one enemy piece with a long-range attack."
+        "description": "Remove one enemy piece anywhere on the board."
       }
     ]
   },
@@ -170,7 +170,7 @@
         "splMoveKey": "kenjaku-uzumaki",
         "cost": 3,
         "effect": "strike",
-        "description": "Remove one enemy piece with a long-range attack."
+        "description": "Remove one enemy piece anywhere on the board."
       }
     ]
   },
@@ -300,7 +300,7 @@
         "splMoveKey": "choso-piercing-blood",
         "cost": 3,
         "effect": "strike",
-        "description": "Remove one enemy piece with a long-range attack."
+        "description": "Remove one enemy piece anywhere on the board."
       },
       {
         "name": "Supernova",
@@ -464,7 +464,7 @@
         "splMoveKey": "yorozu-perfect-sphere",
         "cost": 3,
         "effect": "strike",
-        "description": "Remove one enemy piece with a long-range attack."
+        "description": "Remove one enemy piece anywhere on the board."
       }
     ]
   },

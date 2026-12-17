@@ -46,6 +46,18 @@ test("match history persists completed records and reads an empty archive", () =
   assert.deepEqual(readMatchHistory(storage), [createRecord(1)]);
 });
 
+test("match history accepts a resignation result with a winner", () => {
+  const storage = createStorage();
+  const resignation = {
+    ...createRecord(9),
+    outcome: "resignation",
+    result: "Beta resigned",
+    winnerColor: "w",
+  };
+
+  assert.deepEqual(saveMatchRecord(resignation, storage), [resignation]);
+});
+
 test("match history retains only the newest 50 records", () => {
   const storage = createStorage();
 

@@ -57,7 +57,7 @@ test("a cursed tool follows its host and grants Playful Cloud CE on a chess capt
   assert.equal(result.ok, true);
   assert.deepEqual(game.toolHosts.a3, { id: "playful-cloud", color: "w" });
   assert.equal(game.toolHosts.a1, undefined);
-  assert.equal(game.ce.w, 6);
+  assert.equal(game.ce.w, 9);
 });
 
 test("cursed tools follow a rook through castling", () => {
@@ -74,12 +74,12 @@ test("Ratio Blade grants its bonus only for pawn and bishop captures", () => {
   const pawnCapture = createGame({ tools: { w: { id: "ratio-blade", square: "a1" } } });
   pawnCapture.chess.load("7k/8/8/8/8/p7/8/R3K3 w - - 0 1");
   assert.equal(movePiece(pawnCapture, "a1", "a3").ok, true);
-  assert.equal(pawnCapture.ce.w, 5);
+  assert.equal(pawnCapture.ce.w, 8);
 
   const knightCapture = createGame({ tools: { w: { id: "ratio-blade", square: "a1" } } });
   knightCapture.chess.load("7k/8/8/8/8/n7/8/R3K3 w - - 0 1");
   assert.equal(movePiece(knightCapture, "a1", "a3").ok, true);
-  assert.equal(knightCapture.ce.w, 4);
+  assert.equal(knightCapture.ce.w, 7);
 });
 
 test("Chain of a Thousand Miles pulls a safe nearby enemy piece toward its wielder", () => {
@@ -113,7 +113,7 @@ test("Dragon-Bone adds CE and freezes adjacent enemy pieces for one opposing ply
 
   assert.equal(movePiece(game, "a1", "a3").ok, true);
 
-  assert.equal(game.ce.w, 5);
+  assert.equal(game.ce.w, 8);
   assert.equal(game.frozen.b4?.throughMove, game.turnMoves);
   assert.deepEqual(legalMoves(game, "b4"), []);
   assert.equal(movePiece(game, "h8", "g8").ok, true);
@@ -146,7 +146,7 @@ test("Slaughter Demon captures only clear two-square enemy non-king targets, onc
   assert.equal(activation.ok, true);
   assert.equal(game.chess.get("e4"), undefined);
   assert.equal(game.chess.turn(), "w");
-  assert.equal(game.ce.w, 1);
+  assert.equal(game.ce.w, 4);
   assert.equal(game.toolUsedThisTurn, true);
   assert.equal(useCursedToolActivation(game, "e2", "e4").ok, false);
 
@@ -184,7 +184,7 @@ test("capturing a hidden cursed tool reveals it for +2 CE, blocks Zenin RCT, and
 
   const capture = movePiece(game, "a1", "a3");
   assert.equal(capture.ok, true);
-  assert.equal(game.ce.w, 6);
+  assert.equal(game.ce.w, 9);
   assert.deepEqual(capture.toolReveal, { id: "zenin-cursed-tool", name: "Zenin Cursed Tool", gainedCe: 2, piece: { type: "p", color: "b" } });
   assert.equal(game.lastCapture.blockRCT, true);
   assert.deepEqual(reverseCursedTechniqueTargets(game, "b"), []);
@@ -209,7 +209,7 @@ test("Inverted Spear of Heaven bypasses the Zenin RCT effect but not the +2 CE r
   const capture = movePiece(game, "a1", "a3");
   assert.equal(capture.ok, true);
 
-  assert.equal(game.ce.w, 6);
+  assert.equal(game.ce.w, 9);
   assert.deepEqual(capture.toolReveal, { id: "zenin-cursed-tool", name: "Zenin Cursed Tool", gainedCe: 2, piece: { type: "p", color: "b" } });
   assert.equal(game.lastCapture.blockRCT, false);
 });

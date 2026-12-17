@@ -8,12 +8,13 @@ This guide describes the rules and controls currently implemented in this reposi
 - Before a match, each player enters a name, selects eight sorcerers (or randomizes their roster), and equips one cursed tool to a starting non-king piece. The rosters may overlap.
 - Players can select saved local profiles or create profiles to preserve names and rosters on this browser.
 - The game uses standard chess movement and check rules, with chess legality handled by `chess.js`.
-- Each player starts with 0 Cursed Energy (CE), earns CE by moving, and can spend it to summon sorcerers.
+- The match view prioritizes a large board; the current player's sorcerers, move history, and match actions sit in the sidebar.
+- Each player starts with 3 Cursed Energy (CE), earns 1 CE per move and 3 extra CE for a capture, and can spend it to summon sorcerers.
 - Summoning is optional and does not replace the player's chess move.
 - Summoned sorcerers can use their rostered special moves; Binding Vows and Reverse Cursed Technique add optional turn actions.
 - Summons show a short mascot card with the character's domain and special moves. Domains and special moves report their effects and affected squares in the match HUD.
 - Captures, the move history, recent actions, cursed energy, and character references are visible in the match HUD.
-- Checkmate wins. Chess-detected draw positions end in a results screen with match statistics and a rematch option.
+- Checkmate wins. Chess-detected draw positions end in a results screen with match statistics and a rematch option. A winner's sorcerer mascot appears with their domain and team-color accent.
 - The landing page's **Match history** contains up to 50 completed games and their saved stats.
 
 ## Controls
@@ -37,9 +38,11 @@ The standard 8×8 starting position is used, with White moving first. The board 
 
 When a pawn reaches the last rank, choose a queen, rook, bishop, or knight of the same color. The choice is required before the move is completed.
 
-`chess.js` detects stalemate, threefold repetition, the 50-move rule, and insufficient material. This prototype ends the match automatically when one of those draw conditions is detected; claim procedures and mutual draw offers are not implemented. Clocks, time forfeits, touch-move, and arbiter procedures are outside the current local-game UI.
+`chess.js` detects stalemate, threefold repetition, the 50-move rule, and insufficient material. This prototype ends the match automatically when one of those draw conditions is detected; claim procedures and mutual draw offers are not implemented. The HUD shows each player's accumulated active-turn time, but there is no time limit or time forfeit. Touch-move and arbiter procedures are outside the current local-game UI.
 
-The HUD groups captured pieces by type and records chess moves in algebraic notation. Captures are attributed to the player who made them, including en passant. The optional capture-confirmation setting is off by default. Check is highlighted on the threatened king; checkmate and draws lead to a results screen with both players' move counts, captures, summons, and remaining CE. A rematch starts a new game with the same rosters.
+Players may agree to a draw at any time or resign from the match using the sidebar actions. Both actions end the match immediately after confirmation; resignation awards the win to the other player.
+
+The HUD groups captured pieces by type and records chess moves in algebraic notation. Captures are attributed to the player who made them, including en passant. Each player's active-turn time is shown in seconds to two decimal places. Major events briefly tilt the board with a CSS perspective effect. The optional capture-confirmation setting is off by default. Check is highlighted on the threatened king; checkmate and draws lead to a results screen with both players' move counts, captures, summons, remaining CE, and elapsed time. A winner's full-body mascot and sorcerer color headline victories. A rematch starts a new game with the same rosters.
 
 Completed matches are saved locally, newest first, with the final result, player stats, and move notation. The archive is limited to the latest 50 matches. It does not save or resume an unfinished game.
 
@@ -51,7 +54,7 @@ Achievements are awarded automatically for a first completed match, first win, f
 
 ## Cursed Energy
 
-- Both players start with **0 CE**.
+- Both players start with **3 CE**.
 - A legal chess move awards **1 CE** to the player who moved.
 - Capturing an enemy piece awards **3 additional CE**, for 4 CE total before the cap.
 - CE is capped at **12**.
@@ -109,11 +112,13 @@ The following domain effects are implemented:
 | Freeze | Satoru Gojo, Kinji Hakari | Freezes enemy non-king pieces in the zone for their next turn. Frozen pieces cannot move, but still attack their usual squares. |
 | Gravity | Yuki Tsukumo | Freezes the strongest enemy non-king piece in the zone for its next turn. |
 | Remove one pawn | Yuta Okkotsu, Mahito, Megumi Fushiguro, Yorozu, Hiromi Higuruma, Smallpox Deity | Removes one enemy pawn in the zone, if present. |
-| Remove one pawn or knight | Sukuna, Jogo | Removes one enemy pawn or knight in the zone, if present. |
+| Remove pawns and knights | Sukuna, Jogo | Removes every unguarded enemy pawn and knight in the zone, if present. |
 | Remove up to two pawns | Dagon | Removes up to two enemy pawns in the zone. |
 | Remove strongest | Kenjaku | Removes the highest-value eligible enemy piece in the zone. |
 
 Kings are never domain targets. A domain cannot remove a piece if that would leave its caster's king in check. A guarded piece can absorb a domain effect. The summon and CE cost still apply if a domain has no eligible targets or its effect is blocked. A character without a domain can still be summoned and hosted, but has no active domain effect.
+
+For area special moves, choose a highlighted enemy square as the center of the 3×3 area. Area strikes remove up to two highest-value eligible pieces in that area; area freezes affect eligible enemy pieces there for their next turn. A single-target strike can select any enemy non-king piece on the board; it does not follow chess movement or require a clear line.
 
 ## Reverse Cursed Technique
 

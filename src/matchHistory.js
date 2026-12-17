@@ -12,7 +12,7 @@ function isMatchRecord(value) {
     && typeof value.id === "string"
     && typeof value.completedAt === "string"
     && Number.isFinite(Date.parse(value.completedAt))
-    && ["checkmate", "draw"].includes(value.outcome)
+    && ["checkmate", "resignation", "draw"].includes(value.outcome)
     && typeof value.result === "string"
     && (value.winnerColor === "w" || value.winnerColor === "b" || value.winnerColor === null)
     && Number.isInteger(value.totalPlies)
@@ -26,7 +26,7 @@ function isMatchRecord(value) {
     && value.moves.length === value.totalPlies
     && value.captureCount === value.players.w.captures + value.players.b.captures
     && value.players.w.moves + value.players.b.moves === value.totalPlies
-    && (value.outcome === "checkmate" ? value.winnerColor !== null : value.winnerColor === null);
+    && (value.outcome === "draw" ? value.winnerColor === null : value.winnerColor !== null);
 }
 
 function assertStorage(storage) {

@@ -21,6 +21,7 @@ test("game creation uses chosen rosters and random rosters contain eight unique 
   assert.deepEqual(game.roster.w.map(({ id }) => id), whiteRoster.map(({ id }) => id));
   assert.deepEqual(game.roster.b.map(({ id }) => id), blackRoster.map(({ id }) => id));
   assert.notEqual(game.roster.w, whiteRoster);
+  assert.deepEqual(game.ce, { w: 3, b: 3 });
 
   const randomRoster = randomSorcererRoster();
   assert.equal(randomRoster.length, 8);
@@ -34,7 +35,7 @@ test("a standard legal move advances the turn and awards one cursed energy", () 
   const result = movePiece(game, "e2", "e4");
 
   assert.equal(result.ok, true);
-  assert.equal(game.ce.w, 1);
+  assert.equal(game.ce.w, 4);
   assert.equal(game.chess.turn(), "b");
 });
 
@@ -44,7 +45,7 @@ test("an illegal move does not change the board or energy", () => {
   const result = movePiece(game, "e2", "e5");
 
   assert.equal(result.ok, false);
-  assert.equal(game.ce.w, 0);
+  assert.equal(game.ce.w, 3);
   assert.equal(game.chess.turn(), "w");
 });
 
@@ -200,7 +201,7 @@ test("freeze, selective, multi-target, and strongest-piece domains resolve as co
 
   const selective = castDomain("sukuna", "4k3/8/8/8/8/3np3/4P3/4K3 w - - 0 1");
   assert.equal(selective.chess.get("d3"), undefined);
-  assert.deepEqual(selective.chess.get("e3"), { type: "p", color: "b" });
+  assert.equal(selective.chess.get("e3"), undefined);
 
   const strongest = castDomain("kenjaku", "4k3/8/8/8/8/3rqp2/4P3/4K3 w - - 0 1");
   assert.equal(strongest.chess.get("e3"), undefined);
