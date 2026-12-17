@@ -102,7 +102,7 @@ let setup = {
 let settings = {
   reduceMotion: false,
   confirmCaptures: false,
-  pieceStyle: "neo",
+  pieceStyle: "3d-staunton",
   flipBoardWithTurns: true,
 };
 let auxiliaryReturnScreen = "landing";
@@ -373,7 +373,7 @@ function renderSquare(square, piece, row, file, destinations, specialTargets = [
   const squareLabel = `${square}${piece ? `, ${piece.color === "w" ? "white" : "black"} ${PIECE_NAMES[piece.type]}` : ""}${host ? ", sorcerer hosted" : ""}${isSelected ? ", selected" : ""}${hasMove ? piece ? ", legal capture destination" : ", legal move destination" : ""}${isToolTarget ? ", cursed-tool capture target" : isSpecialTarget ? ", special technique target" : ""}${isFrozen ? ", frozen" : ""}${isCheckedKing ? ", in check" : ""}`;
   const isTabStop = game.selected ? isSelected : square === (currentColor() === "w" ? "e2" : "e7");
 
-  const pieceContent = piece ? renderChessPiece(piece.type, piece.color, settings.pieceStyle) : "";
+  const pieceContent = piece ? renderChessPiece(piece.type, piece.color, specialEvent3D ? "3d-staunton" : settings.pieceStyle) : "";
   const hostContent = host
     ? `<span class="host-mark" style="--sorcerer-color:${sorcererById.get(host.id).color}">${renderCrest(host.id)}</span>`
     : "";
@@ -862,9 +862,9 @@ function renderSettings() {
         <input type="checkbox" data-setting="flipBoardWithTurns" ${settings.flipBoardWithTurns ? "checked" : ""}>
       </label>
       <label class="setting-row">
-        <span><strong>Chess piece style</strong><small>Switch the board pieces between Neo and Wood. This changes artwork only.</small></span>
+        <span><strong>Chess piece style</strong><small>Switch the board pieces between 3D Staunton, Neo, and Wood. This changes artwork only.</small></span>
         <select data-setting="pieceStyle" aria-label="Chess piece style">
-          ${[["neo", "Neo (ejgfv)"], ["wood", "Wood"]].map(([value, label]) => `<option value="${value}" ${settings.pieceStyle === value ? "selected" : ""}>${label}</option>`).join("")}
+          ${[["3d-staunton", "3D Staunton (default)"], ["neo", "Neo (ejgfv)"], ["wood", "Wood"]].map(([value, label]) => `<option value="${value}" ${settings.pieceStyle === value ? "selected" : ""}>${label}</option>`).join("")}
         </select>
       </label>
       <div class="setting-row arena-setting">
@@ -1144,6 +1144,7 @@ function renderResults() {
     </article>`;
   };
   app.innerHTML = `<div class="entry-shell results-screen ${winnerMascot ? "has-winner" : ""} ${specialEvent3D ? "special-event-3d" : ""}" style="--winner-color:${winnerMascot?.color || "#37d9b0"};--event-color:${specialEvent3D?.color || "#37d9b0"}">
+    ${winnerMascot ? `<div class="winner-background-art" aria-hidden="true">${characterImage(winnerMascot.id, "mascot", "winner-background-mascot")}</div>` : ""}
     <header class="entry-header"><span class="entry-brand"><span class="brand-mark">呪</span><strong>CURSED CLASH</strong></span>
       <span class="entry-header-section">MATCH COMPLETE</span><span></span></header>
     <main class="results-main">
@@ -1152,11 +1153,9 @@ function renderResults() {
       <p class="results-summary">${summary}</p>
       <div class="results-meta"><span>${history.length} half-moves</span><i></i><span>${game.capturedPieces.w.length + game.capturedPieces.b.length} captures</span></div>
       ${winnerMascot ? `<section class="winner-showcase" aria-label="Winning sorcerer">
-        <div class="winner-mascot-stage">${characterImage(winnerMascot.id, "mascot", "winner-mascot")}</div>
-        <div class="winner-showcase-copy"><p class="eyebrow">VICTORIOUS SORCERER</p><h2>${escapeHtml(winnerMascot.name)}</h2>
-          <p>${escapeHtml(winnerMascot.domain?.name || "The final move sealed the match.")}</p>
-          <span>${escapeHtml(setupName(winnerColor))} · ${winnerColor === "w" ? "WHITE" : "BLACK"} SIDE</span>
-        </div><i class="winner-showcase-glow" aria-hidden="true"></i>
+        <p class="eyebrow">VICTORIOUS SORCERER · ${winnerColor === "w" ? "WHITE" : "BLACK"} SIDE</p>
+        <h2>${escapeHtml(winnerMascot.name)}</h2>
+        <p>${escapeHtml(winnerMascot.domain?.name || "The final move sealed the match.")}</p>
       </section>` : gameEndingFeedback ? `<div class="game-ending-reveal">${`${renderMomentPiece("k", "w", "ending-piece")}${renderMomentPiece("k", "b", "ending-piece")}`}<div><b>${escapeHtml(gameEndingFeedback.title)}</b><p>${escapeHtml(gameEndingFeedback.message)}</p></div></div>` : ""}
       ${matchHistoryError ? `<p class="history-storage-error" role="alert">Match ended, but history could not be saved: ${escapeHtml(matchHistoryError)}</p>` : ""}
       ${profileError ? `<p class="history-storage-error" role="alert">Profile progress could not be saved: ${escapeHtml(profileError)}</p>` : ""}

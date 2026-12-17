@@ -15,7 +15,7 @@ This guide describes the rules and controls currently implemented in this reposi
 - Summoned sorcerers can use their rostered special moves; Binding Vows and Reverse Cursed Technique add optional turn actions.
 - Summons show a short mascot card with the character's domain and special moves. The pre-match introduction places both featured full-body mascots in the page background. Domains and special moves report their effects and affected squares in the match HUD.
 - Captures, the move history, recent actions, cursed energy, and character references are visible in the match HUD.
-- Checkmate wins. Chess-detected draw positions end in a results screen with match statistics and a rematch option. A winner's sorcerer mascot appears with their domain and team-color accent.
+- Checkmate wins. Chess-detected draw positions end in a results screen with match statistics and a rematch option. A winner's full-body sorcerer mascot appears softly in the background with their domain and team-color accent.
 - The landing page's **Match history** contains up to 50 completed games and their saved stats.
 
 ## Controls
@@ -29,7 +29,7 @@ This guide describes the rules and controls currently implemented in this reposi
 7. When the game ends, review each player's moves, captures, summons, and remaining CE. If a local profile was selected, its lifetime stats, achievements, and roster-use counts are updated. Choose **Rematch** to play with the same rosters, or **Edit rosters** to change them.
 8. Open **Match history** from the landing page to review the 50 most recent completed games, including player stats and chess notation.
 9. Click **New match** to return to setup. Player names and rosters remain available to edit.
-10. Open **How to Play** from the landing page for the rules guide and asset credits. **Settings** can reduce motion, enable capture confirmation, and switch chess-piece styles.
+10. Open **How to Play** from the landing page for the rules guide and asset credits. **Settings** can reduce motion, enable capture confirmation, and switch chess-piece styles. 3D Staunton is the default board set.
 
 The single Jujutsu High arena uses the existing 2D board. The board supports clicking/tapping and keyboard navigation: focus a square, then use the arrow keys to move focus and Enter/Space to select. Drag-and-drop is not implemented.
 
@@ -43,7 +43,7 @@ When a pawn reaches the last rank, choose a queen, rook, bishop, or knight of th
 
 Players may agree to a draw at any time or resign from the match using the sidebar actions. Both actions end the match immediately after confirmation; resignation awards the win to the other player.
 
-The active player's CE bar glows to show whose turn it is, with a red glow when that king is in check. Each player's active-turn time is shown in seconds to two decimal places. Captured pieces are available in the sidebar and recorded in the match feed; move history uses algebraic notation. Major events briefly tilt the board with a CSS perspective effect. The optional capture-confirmation setting is off by default. Check is highlighted on the threatened king; checkmate and draws lead to a results screen with both players' move counts, captures, summons, remaining CE, and elapsed time. A winner's full-body mascot and sorcerer color headline victories. A rematch starts a new game with the same rosters.
+The active player's CE bar glows to show whose turn it is, with a red glow when that king is in check. Each player's active-turn time is shown in seconds to two decimal places. Captured pieces are available in the sidebar and recorded in the match feed; move history uses algebraic notation. For three seconds after a major event, the board briefly switches to the locally bundled 3D Staunton piece artwork and glows in the event color; the board itself stays flat. The optional capture-confirmation setting is off by default. Check is highlighted on the threatened king; checkmate and draws lead to a results screen with both players' move counts, captures, summons, remaining CE, and elapsed time. A winner's full-body mascot appears in the background with a color tint that matches the sorcerer. A rematch starts a new game with the same rosters.
 
 Completed matches are saved locally, newest first, with the final result, player stats, and move notation. The archive is limited to the latest 50 matches. It does not save or resume an unfinished game.
 
@@ -134,7 +134,7 @@ You may bind one vow per turn before making your chess move:
 
 ## Visual effects
 
-Summoning displays the sorcerer's full-body mascot and their domain and special-move reference for three seconds. Each sorcerer’s 3×3 domain zone has its own color and visual motif, with a matching domain mark in the HUD; the match HUD also names what a domain or technique did and which squares it affected. Lightweight CSS transitions and locally bundled chess-piece artwork provide feedback for captures, checks, and game endings; the game does not use a 3D renderer. The 3D Staunton art comes from [chess.com-boards-and-pieces](https://github.com/GiorgioMegrelli/chess.com-boards-and-pieces/tree/v2.x/pieces/3d_staunton), which attributes the image set to Chess.com; the source repository does not declare a license.
+Summoning displays the sorcerer's full-body mascot and their domain and special-move reference for three seconds. Each sorcerer’s 3×3 domain zone has its own color and visual motif, with a matching domain mark in the HUD; the match HUD also names what a domain or technique did and which squares it affected. For three seconds after summons, domains, techniques, cursed-tool captures, checks, and match endings, board pieces switch to the locally bundled 3D Staunton artwork while the board remains flat. The art comes from [chess.com-boards-and-pieces](https://github.com/GiorgioMegrelli/chess.com-boards-and-pieces/tree/v2.x/pieces/3d_staunton), which attributes the image set to Chess.com; the source repository does not declare a license.
 
 ## What is not playable yet
 

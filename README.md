@@ -34,7 +34,7 @@ npm run build
 - `src/assets/jujutsu-mascots/` — transparent full-body character art and a manifest matching all 26 roster entries
 - `src/assets/cursed-tools/` — cursed-tool illustrations referenced by `src/data/cursedTools.json`
 - `src/assets/chess-pieces/3d-staunton/` — locally bundled 3D Staunton piece artwork from [chess.com-boards-and-pieces](https://github.com/GiorgioMegrelli/chess.com-boards-and-pieces/tree/v2.x/pieces/3d_staunton); the source repository attributes the images to Chess.com but does not declare a license
-- `src/assets/chess-pieces/neo/` and `src/assets/chess-pieces/wood/` — local PNGs for both board piece styles, sourced from [GiorgioMegrelli/chess.com-boards-and-pieces](https://github.com/GiorgioMegrelli/chess.com-boards-and-pieces); Neo (`ejgfv`) is the default, and the style can be changed in Settings. The source repository attributes the images to Chess.com but does not declare a license.
+- `src/assets/chess-pieces/3d-staunton/`, `neo/`, and `wood/` — local PNG board piece styles, sourced from [GiorgioMegrelli/chess.com-boards-and-pieces](https://github.com/GiorgioMegrelli/chess.com-boards-and-pieces); 3D Staunton is the default, and the style can be changed in Settings. The source repository attributes the images to Chess.com but does not declare a license.
 - `src/chessPieces.js` — maps chess piece/color codes to the bundled PNG artwork
 - `tests/` — focused game-rule tests
 - `Docs/` — design and rules documentation

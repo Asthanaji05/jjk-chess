@@ -4,7 +4,7 @@ const pieceArt = import.meta.glob("./assets/chess-pieces/*/*.png", {
   import: "default",
 });
 const pieceTypes = new Set(["p", "r", "n", "b", "q", "k"]);
-const pieceStyles = new Set(["neo", "wood"]);
+const pieceStyles = new Set(["neo", "wood", "3d-staunton"]);
 
 export function renderChessPiece(type, color, style = "neo") {
   if (!pieceTypes.has(type)) {
@@ -15,5 +15,5 @@ export function renderChessPiece(type, color, style = "neo") {
 
   const source = pieceArt[`./assets/chess-pieces/${style}/${color}${type}.png`];
   if (!source) throw new Error(`Missing ${color === "w" ? "white" : "black"} ${type} image.`);
-  return `<img class="piece ${color === "w" ? "white-piece" : "black-piece"}" src="${source}" alt="" aria-hidden="true" draggable="false">`;
+  return `<img class="piece ${style === "3d-staunton" ? "piece-three-d" : ""} ${color === "w" ? "white-piece" : "black-piece"}" src="${source}" alt="" aria-hidden="true" draggable="false">`;
 }

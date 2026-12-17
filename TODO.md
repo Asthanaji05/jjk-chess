@@ -23,7 +23,7 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 - [x] Add transparent full-body mascot art and a manifest for all 26 roster characters.
 - [x] Add named cursed-tool artwork for the ten weapons in `Docs/Weapons.md`.
 - [x] Add stable `splMoveKey` identifiers and keyed visual-effect design data for every listed special move.
-- [x] Replace inline board piece SVGs with locally bundled Neo (default) and Wood chess-piece PNG sets, selectable in Settings.
+- [x] Replace inline board piece SVGs with locally bundled 3D Staunton (default), Neo, and Wood chess-piece PNG sets, selectable in Settings.
 - [x] Add focused tests for chess moves, CE, summoning, domain safety, roster coverage, and crests.
 - [x] Add project guidance in `AGENTS.md` and setup/rules documentation in `README.md`.
 
@@ -33,7 +33,8 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 
 - [x] Keep the existing 2D board as the default gameplay view and use `chess.js` as the single source of legal move state.
 - [x] Polish 2D board selection, legal-move/capture highlights, and responsive touch interaction.
-- [x] Remove the WebGL renderer and GLB assets; use lightweight CSS effects and local 3D Staunton piece artwork.
+- [x] Remove the WebGL renderer and GLB assets; use the local 3D Staunton pieces by default and keep the board flat during special events.
+- [x] Keep the board inside the gameplay layout while the three-second summon card is visible.
 
 ### Phase 2: game entry and local setup
 
@@ -52,7 +53,7 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 - [x] Improve piece selection and legal-move/capture highlights for the 2D board.
 - [x] Add capture feedback and an optional capture-confirmation flow.
 - [x] Add check and checkmate feedback, followed by a results screen with match stats and rematch action.
-- [x] Feature the winner's full-body sorcerer mascot and roster color on the results screen.
+- [x] Feature the winner's full-body sorcerer mascot as a softly tinted results-screen background.
 - [x] Prioritize the gameplay board and reorganize the sidebar around sorcerers, move history, and match actions.
 - [x] Fit the desktop match to the viewport without page/sidebar scrolling, remove redundant turn/capture banners and the match footer, move captures and optional RCT into the sidebar, show the active turn with a CE-bar glow, and maximize the board area.
 - [x] Let players choose board flipping before the match and keep an in-match orientation toggle.
