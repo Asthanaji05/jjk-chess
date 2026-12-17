@@ -84,17 +84,12 @@ let setup = {
   tools: { w: { id: "", square: "" }, b: { id: "", square: "" } },
   avatars: { w: null, b: null },
   profileIds: { w: null, b: null },
-  activeColor: "w",
-  previewId: sorcerers[0].id,
   // Multi-step, privacy-first flow: only the active player may see their
-  // roster and hidden tool. The other side is configured after a handoff.
+  // roster and hidden tool. The other side configures after a device pass.
   stage: "white-config",
-  randomizeOnly: true,
 };
 
-const SETUP_STAGES = ["white-config", "white-handoff", "black-config", "ready"];
 let settings = {
-  showMascots: false,
   reduceMotion: false,
   confirmCaptures: false,
   showCinematics: true,
@@ -1000,48 +995,6 @@ function renderIntroduction() {
       <div class="intro-footer"><span>JUJUTSU HIGH · STANDARD ARENA</span>
         <button class="button button-primary" type="button" data-action="begin-match">Enter the battlefield <span aria-hidden="true">→</span></button>
       </div>
-    </main>
-  </div>`;
-}
-
-function renderHandoff() {
-  const name = setupName(handoffColor);
-  const featured = setup.rosters[handoffColor][0];
-  const sideName = handoffColor === "w" ? "WHITE" : "BLACK";
-  const inCheck = game.chess.isCheck();
-  const isRecoveryTurn = game.lastCapture?.capturedColor === handoffColor;
-  const recoverySquares = isRecoveryTurn ? reverseCursedTechniqueTargets(game, handoffColor) : [];
-  const recoveryUnavailable = game.rctUsed[handoffColor]
-    ? "Reverse Cursed Technique has already been used this match."
-    : game.lastCapture?.blockRCT
-      ? "The captured Zenin Cursed Tool blocks Reverse Cursed Technique."
-    : game.ce[handoffColor] < RCT_COST
-      ? `You need ${RCT_COST} CE to recover a piece.`
-      : "No safe, empty home square is available for that piece.";
-  const captureNotice = captureFeedback
-    ? `<div class="handoff-capture" role="status"><span>${captureFeedback.rctMessage ? "RECOVERY" : "CAPTURE"}</span><strong>${escapeHtml(captureFeedback.rctMessage || captureFeedback.message || `${setupName(captureFeedback.capturedBy)} captured a ${captureFeedback.capturedPiece.color === "w" ? "white" : "black"} ${PIECE_NAMES[captureFeedback.capturedPiece.type]}.`)}</strong></div>`
-    : "";
-  app.innerHTML = `<div class="entry-shell handoff-screen">
-    <header class="entry-header"><span class="entry-brand"><span class="brand-mark">呪</span><strong>CURSED CLASH</strong></span>
-      <span class="entry-header-section">LOCAL HOT-SEAT · DEVICE HANDOFF</span><span></span></header>
-    <main class="handoff-main">
-      <div class="handoff-orbit" aria-hidden="true"></div>
-      <div class="handoff-art">${featuredCharacterArt(featured.id, "handoff-character")}</div>
-      <p class="eyebrow ${inCheck ? "check-warning" : ""}">${sideName} TO MOVE${inCheck ? " · CHECK" : ""} · ${handoffColor === "w" ? "JUJUTSU HIGH" : "CURSED SPIRITS"}</p>
-      <h1>Pass the device to<br><em>${escapeHtml(name)}</em></h1>
-      <p class="content-lede">Ready when you are. The board stays hidden until you take over.</p>
-      ${captureNotice}
-      ${isRecoveryTurn && !captureFeedback?.rctMessage ? `<section class="rct-offer" aria-label="Reverse Cursed Technique">
-        <p class="eyebrow">REVERSE CURSED TECHNIQUE</p>
-        <h2>Restore your captured ${PIECE_NAMES[game.lastCapture.piece.type]}?</h2>
-        ${recoverySquares.length ? `<p>Spend ${RCT_COST} CE to return it to an empty home square. You can use this once per match.</p>
-          <label>Recovery square <select data-rct-square>${recoverySquares.map((square) => `<option value="${square}">${square.toUpperCase()}</option>`).join("")}</select></label>
-          <div class="rct-actions"><button class="button button-primary" type="button" data-action="use-rct">Restore piece · ${RCT_COST} CE</button>
-            <button class="button" type="button" data-action="decline-rct">Decline</button></div>`
-          : `<p>${recoveryUnavailable} Your turn can continue normally.</p>`}
-      </section>` : ""}
-      <button class="button button-primary handoff-ready" type="button" data-action="ready-turn">I'm ready <span aria-hidden="true">→</span></button>
-      <span class="handoff-caption">FEATURED SORCERER · ${escapeHtml(featured.name.toUpperCase())}</span>
     </main>
   </div>`;
 }
