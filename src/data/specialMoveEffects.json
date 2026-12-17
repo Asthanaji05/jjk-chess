@@ -498,7 +498,7 @@
     }
   },
   "naoya-projection-blitz": {
-    "animation": "projectile",
+    "animation": "projection-blitz",
     "params": {
       "origin": "caster",
       "destination": "target",
@@ -512,7 +512,7 @@
     }
   },
   "naoya-frame-freeze": {
-    "animation": "projectile",
+    "animation": "frame-freeze",
     "params": {
       "origin": "caster",
       "destination": "target",
@@ -526,7 +526,7 @@
     }
   },
   "naoya-mach-3-charge": {
-    "animation": "projectile",
+    "animation": "mach-3-charge",
     "params": {
       "origin": "caster",
       "destination": "target",
