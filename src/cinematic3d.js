@@ -299,6 +299,40 @@ function addEventEffect(scene, event, quality) {
     );
     scene.add(arc);
     rings.push(arc);
+  } else if (["projection-blitz", "frame-freeze", "mach-3-charge"].includes(animation)) {
+    const streakCount = animation === "frame-freeze" ? 3 : animation === "mach-3-charge" ? 5 : 4;
+    for (let index = 0; index < streakCount; index += 1) {
+      const streak = new THREE.Mesh(
+        animation === "frame-freeze"
+          ? new THREE.BoxGeometry(0.62, 0.035, 0.035)
+          : new THREE.BoxGeometry(animation === "mach-3-charge" ? 0.9 : 0.68, 0.045, 0.045),
+        new THREE.MeshBasicMaterial({ color: index % 2 ? accent : color, transparent: true, opacity: 0.88 }),
+      );
+      streak.position.copy(origin);
+      streak.rotation.y = (index - streakCount / 2) * 0.13;
+      scene.add(streak);
+      particles.push(streak);
+    }
+    if (animation === "frame-freeze") {
+      const frame = new THREE.Mesh(
+        new THREE.BoxGeometry(0.78, 0.08, 0.78),
+        new THREE.MeshBasicMaterial({ color: accent, wireframe: true, transparent: true, opacity: 0.9 }),
+      );
+      frame.position.copy(target);
+      scene.add(frame);
+      rings.push(frame);
+    } else if (animation === "mach-3-charge") {
+      for (let index = 0; index < 3; index += 1) {
+        const shockRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.28 + index * 0.16, 0.025, 6, 28),
+          new THREE.MeshBasicMaterial({ color: index % 2 ? accent : color, transparent: true, opacity: 0.85 }),
+        );
+        shockRing.position.copy(origin);
+        shockRing.rotation.x = Math.PI / 2;
+        scene.add(shockRing);
+        rings.push(shockRing);
+      }
+    }
   } else if (["swarm", "projectile-burst", "materialize", "weapon-manifest", "shikigami-rush", "technique-copy"].includes(animation)) {
     const count = animation === "shikigami-rush"
       ? Math.min(params.summonCount || 2, quality === "low" ? 2 : 4)
@@ -478,6 +512,12 @@ export function createCinematic(canvas, position, event, quality = "balanced") {
             particle.position.lerpVectors(effect.origin, effect.target, progress);
             particle.position.y += Math.sin(progress * Math.PI * 2 + index) * 0.14;
             particle.rotation.y = elapsed / 160 + index;
+          } else if (["projection-blitz", "frame-freeze", "mach-3-charge"].includes(effect.animation)) {
+            const offset = effect.animation === "frame-freeze" ? 0.13 : 0.07;
+            particle.position.lerpVectors(effect.origin, effect.target, Math.max(0, progress - index * offset));
+            particle.position.y += effect.animation === "mach-3-charge" ? 0.08 + index * 0.035 : 0.11;
+            particle.rotation.y = Math.atan2(effect.target.x - effect.origin.x, effect.target.z - effect.origin.z) + (index - 2) * 0.12;
+            if (effect.animation === "frame-freeze") particle.scale.setScalar(0.35 + Math.sin(elapsed / 65 + index) * 0.16);
           } else if (effect.animation === "swap-burst") {
             particle.rotation.y += 0.04;
             particle.scale.setScalar(0.7 + Math.sin(elapsed / 90 + index) * 0.3);

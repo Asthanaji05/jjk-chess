@@ -114,7 +114,10 @@ function escapeHtml(value) {
 function characterImage(id, mode = "face", className = "") {
   const imageMap = mode === "mascot" ? mascotArt : mode === "full" ? fullPortraits : facePortraits;
   const folder = mode === "mascot" ? "jujutsu-mascots" : `sorcerer-faces/${mode === "full" ? "full" : "96px"}`;
-  const source = imageMap[`./assets/${folder}/${id}.png`];
+  const lookup = (assets, assetFolder) => assets[`./assets/${assetFolder}/${id}.png`]
+    || Object.entries(assets).find(([path]) => path.toLowerCase() === `./assets/${assetFolder}/${id}.png`)?.[1];
+  const source = lookup(imageMap, folder)
+    || (mode !== "mascot" ? lookup(mascotArt, "jujutsu-mascots") : null);
   if (!source) throw new Error(`Missing ${mode} art for sorcerer: ${id}`);
   return `<img class="${className}" src="${source}" alt="" aria-hidden="true">`;
 }
@@ -800,6 +803,7 @@ function renderSetupRoster(color) {
   return setup.rosters[color].map((sorcerer, index) => `
     <span class="setup-roster-slot" style="--sorcerer-color:${sorcerer.color}" title="${escapeHtml(sorcerer.name)} · ${escapeHtml(sorcerer.domain?.name || "No domain")}">
       ${characterImage(sorcerer.id, "face", "setup-face")}
+      <strong>${escapeHtml(sorcerer.name)}</strong>
       <b>${sorcerer.cost}<small>CE</small></b>
       <i>${index + 1}</i>
     </span>`).join("");

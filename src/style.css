@@ -1228,8 +1228,12 @@ dialog[open] { animation: dialogIn 0.32s var(--ease-spring) both; }
 .setup-roster-slot {
   position: relative;
   display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
   min-width: 0;
-  padding: 6px 7px 7px;
+  min-height: 60px;
+  padding: 6px 8px;
   border: 1px solid color-mix(in srgb, var(--sorcerer-color) 35%, transparent);
   border-radius: 9px;
   background:
@@ -1237,10 +1241,21 @@ dialog[open] { animation: dialogIn 0.32s var(--ease-spring) both; }
     rgba(255, 255, 255, 0.03);
 }
 
-.setup-roster-slot .setup-face { width: 100%; height: 56px; object-position: center 18%; }
+.setup-roster-slot .setup-face { grid-row: 1; width: 38px; height: 46px; object-position: center 22%; }
+
+.setup-roster-slot strong {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+}
 
 .setup-roster-slot b {
-  margin-top: 5px;
+  margin: 0 2px 0 0;
   color: #a9ecd9;
   font-family: var(--font-mono);
   font-size: 9px;
@@ -1264,6 +1279,12 @@ dialog[open] { animation: dialogIn 0.32s var(--ease-spring) both; }
   font-family: var(--font-mono);
   font-size: 8px;
   font-style: normal;
+}
+
+@media (max-width: 560px) {
+  .setup-roster-slot { grid-template-columns: 30px minmax(0, 1fr) auto; column-gap: 6px; min-height: 50px; padding: 4px 6px; }
+  .setup-roster-slot .setup-face { width: 30px; height: 38px; }
+  .setup-roster-slot strong { font-size: 8px; }
 }
 
 .setup-character {
@@ -1559,7 +1580,7 @@ dialog[open] { animation: dialogIn 0.32s var(--ease-spring) both; }
 
 @media (max-width: 1100px) {
   .app-shell { padding: 0 24px; }
-  .layout { grid-template-columns: minmax(450px, 1fr) 340px; gap: 24px; }
+  .layout { grid-template-columns: minmax(0, 1fr) minmax(290px, 320px); gap: clamp(14px, 2.2vw, 24px); }
   .player-strip { grid-template-columns: 1fr 1.1fr 24px 1.1fr 1fr; gap: 7px; }
   .player-label strong { font-size: 8px; }
 }
@@ -1572,7 +1593,7 @@ dialog[open] { animation: dialogIn 0.32s var(--ease-spring) both; }
   .intro-player { min-height: 260px; }
 }
 
-@media (max-width: 850px) {
+@media (max-width: 900px) {
   .layout { grid-template-columns: 1fr; max-width: 680px; margin: auto; gap: 22px; }
   .side-panel { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
   .roster-section { grid-row: span 2; }
