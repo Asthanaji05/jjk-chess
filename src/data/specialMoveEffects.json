@@ -496,5 +496,47 @@
       "sequence": ["mass-gather", "forward-strike", "gravity-wave"],
       "impact": "grounding-shockwave"
     }
+  },
+  "naoya-projection-blitz": {
+    "animation": "projectile",
+    "params": {
+      "origin": "caster",
+      "destination": "target",
+      "durationMs": 600,
+      "shape": "film-streak",
+      "color": "#f59e0b",
+      "accentColor": "#fef08a",
+      "path": "fast-direct",
+      "trail": "afterimage-frames",
+      "impact": "sonic-slash"
+    }
+  },
+  "naoya-frame-freeze": {
+    "animation": "projectile",
+    "params": {
+      "origin": "caster",
+      "destination": "target",
+      "durationMs": 900,
+      "shape": "film-frame",
+      "color": "#d97706",
+      "accentColor": "#fde68a",
+      "path": "stepped-24fps",
+      "trail": "shutter-ghosts",
+      "impact": "glass-lock"
+    }
+  },
+  "naoya-mach-3-charge": {
+    "animation": "projectile",
+    "params": {
+      "origin": "caster",
+      "destination": "target",
+      "durationMs": 750,
+      "shape": "shock-cone",
+      "color": "#ea580c",
+      "accentColor": "#ffedd5",
+      "path": "accelerating-direct",
+      "trail": "sonic-rings",
+      "impact": "repulsion-pulse"
+    }
   }
 }
