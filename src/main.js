@@ -70,7 +70,6 @@ const PROMOTION_PIECES = [
 const app = document.querySelector("#app");
 let game = createGame();
 let screen = "landing";
-let handoffColor = "w";
 let pendingCapture = null;
 let pendingToolActivation = null;
 let captureFeedback = null;
@@ -85,17 +84,12 @@ let setup = {
   tools: { w: { id: "", square: "" }, b: { id: "", square: "" } },
   avatars: { w: null, b: null },
   profileIds: { w: null, b: null },
-  activeColor: "w",
-  previewId: sorcerers[0].id,
   // Multi-step, privacy-first flow: only the active player may see their
-  // roster and hidden tool. The other side is configured after a handoff.
+  // roster and hidden tool. The other side configures after a device pass.
   stage: "white-config",
-  randomizeOnly: true,
 };
 
-const SETUP_STAGES = ["white-config", "white-handoff", "black-config", "ready"];
 let settings = {
-  showMascots: false,
   reduceMotion: false,
   confirmCaptures: false,
   showCinematics: true,
@@ -125,10 +119,6 @@ function characterImage(id, mode = "face", className = "") {
   return `<img class="${className}" src="${source}" alt="" aria-hidden="true">`;
 }
 
-function featuredCharacterArt(id, className = "") {
-  return characterImage(id, settings.showMascots ? "mascot" : "full", className);
-}
-
 function setupName(color) {
   return setup.names[color].trim() || (color === "w" ? "Player 1" : "Player 2");
 }
@@ -147,6 +137,14 @@ function setupStageComplete(color) {
   return setupName(color) && rosterIsComplete(color)
     && cursedToolById.has(setup.tools[color].id)
     && STARTING_TOOL_HOSTS[color].includes(setup.tools[color].square);
+}
+
+function resetSetup() {
+  setup.rosters = { w: randomSorcererRoster(), b: randomSorcererRoster() };
+  setup.tools = { w: { id: "", square: "" }, b: { id: "", square: "" } };
+  setup.avatars = { w: null, b: null };
+  setup.profileIds = { w: null, b: null };
+  setup.stage = "white-config";
 }
 
 function readableError(error) {
@@ -218,14 +216,6 @@ function renderProfileSummary(color) {
       <ul class="profile-mastery">${mastery}</ul>
     </div>
   </details>`;
-}
-
-function renderSetupRoster(color) {
-  return game === null ? "" : setup.rosters[color].map((sorcerer) => `
-    <span class="setup-roster-slot" style="--sorcerer-color:${sorcerer.color}" title="${escapeHtml(sorcerer.name)}">
-      ${characterImage(sorcerer.id, "face", "setup-face")}
-      <b>${sorcerer.cost}<small>CE</small></b>
-    </span>`).join("");
 }
 
 function renderAvatarPicker(color) {
@@ -497,6 +487,15 @@ function renderMatch(focusSquare = null) {
     : game.selected ? "Choose a highlighted square, or select another piece." : "Select a piece to see its legal moves.";
   const activeZone = game.zones[game.zones.length - 1];
   const activeSorcerer = activeZone && sorcerers.find((item) => item.id === activeZone.id);
+  const rctTurn = game.lastCapture?.capturedColor === color && !game.chess.isGameOver();
+  const rctSquares = rctTurn ? reverseCursedTechniqueTargets(game, color) : [];
+  const rctUnavailable = game.rctUsed[color]
+    ? "Reverse Cursed Technique has already been used this match."
+    : game.lastCapture?.blockRCT
+      ? "The captured Zenin Cursed Tool blocks Reverse Cursed Technique."
+      : game.ce[color] < RCT_COST
+        ? `You need ${RCT_COST} CE to recover a piece.`
+        : "No safe, empty home square is available for that piece.";
   const pendingPromotion = game.pendingPromotion;
   const promotionColor = pendingPromotion ? game.chess.get(pendingPromotion.from)?.color : null;
   const promotionOptions = pendingPromotion
@@ -537,6 +536,16 @@ function renderMatch(focusSquare = null) {
           <div class="turn-banner ${color === "b" ? "black-turn" : ""} ${inCheck ? "check-active" : ""}" role="status" aria-live="polite">
             <span class="turn-indicator"></span><strong>${outcome}${checkText}</strong><span>${game.message}</span>
           </div>
+          ${captureFeedback ? `<div class="capture-feedback" role="status"><span>${captureFeedback.rctMessage ? "RECOVERY" : "CAPTURE"}</span><strong>${escapeHtml(captureFeedback.rctMessage || captureFeedback.message || "")}</strong></div>` : ""}
+          ${rctTurn ? `<section class="rct-offer" aria-label="Reverse Cursed Technique">
+            <p class="eyebrow">REVERSE CURSED TECHNIQUE</p>
+            <h2>Restore your captured ${PIECE_NAMES[game.lastCapture.piece.type]}?</h2>
+            ${rctSquares.length ? `<p>Spend ${RCT_COST} CE to return it to an empty home square. You can use this once per match.</p>
+              <label>Recovery square <select data-rct-square>${rctSquares.map((square) => `<option value="${square}">${square.toUpperCase()}</option>`).join("")}</select></label>
+              <div class="rct-actions"><button class="button button-primary" type="button" data-action="use-rct">Restore piece · ${RCT_COST} CE</button>
+                <button class="button" type="button" data-action="decline-rct">Decline</button></div>`
+              : `<p>${rctUnavailable} Your turn can continue normally.</p>`}
+          </section>` : ""}
           <div class="board-frame">
             <div class="board" role="group" aria-label="Chess board">${renderBoard()}</div>
           </div>
@@ -665,8 +674,8 @@ function renderLanding() {
         <div class="hero-grid" aria-hidden="true"></div>
         <div class="hero-stage-label"><span>THE CURSED BATTLEFIELD</span><span>01 — 08</span></div>
         <div class="hero-board" aria-hidden="true"></div>
-        <div class="hero-character hero-gojo">${featuredCharacterArt("gojo", "hero-mascot")}</div>
-        <div class="hero-character hero-sukuna">${featuredCharacterArt("sukuna", "hero-mascot")}</div>
+        <div class="hero-character hero-gojo">${characterImage("gojo", "mascot", "hero-mascot")}</div>
+        <div class="hero-character hero-sukuna">${characterImage("sukuna", "mascot", "hero-mascot")}</div>
         <div class="hero-vs" aria-hidden="true">VS</div>
         <div class="hero-caption"><span>JUJUTSU HIGH</span><i></i><span>CURSED SPIRITS</span></div>
       </section>
@@ -761,10 +770,6 @@ function renderSettings() {
       <p class="eyebrow">MAKE IT YOURS</p>
       <h1>Settings</h1>
       <p class="content-lede">Presentation options for this device. These do not change game rules.</p>
-      <label class="setting-row">
-        <span><strong>Full-body character art</strong><small>Use roster mascots for character presentation. This is visual only, not a player identity.</small></span>
-        <input type="checkbox" data-setting="showMascots" ${settings.showMascots ? "checked" : ""}>
-      </label>
       <label class="setting-row">
         <span><strong>Reduce motion</strong><small>Minimize landing-page transitions and decorative movement.</small></span>
         <input type="checkbox" data-setting="reduceMotion" ${settings.reduceMotion ? "checked" : ""}>
@@ -994,48 +999,6 @@ function renderIntroduction() {
   </div>`;
 }
 
-function renderHandoff() {
-  const name = setupName(handoffColor);
-  const featured = setup.rosters[handoffColor][0];
-  const sideName = handoffColor === "w" ? "WHITE" : "BLACK";
-  const inCheck = game.chess.isCheck();
-  const isRecoveryTurn = game.lastCapture?.capturedColor === handoffColor;
-  const recoverySquares = isRecoveryTurn ? reverseCursedTechniqueTargets(game, handoffColor) : [];
-  const recoveryUnavailable = game.rctUsed[handoffColor]
-    ? "Reverse Cursed Technique has already been used this match."
-    : game.lastCapture?.blockRCT
-      ? "The captured Zenin Cursed Tool blocks Reverse Cursed Technique."
-    : game.ce[handoffColor] < RCT_COST
-      ? `You need ${RCT_COST} CE to recover a piece.`
-      : "No safe, empty home square is available for that piece.";
-  const captureNotice = captureFeedback
-    ? `<div class="handoff-capture" role="status"><span>${captureFeedback.rctMessage ? "RECOVERY" : "CAPTURE"}</span><strong>${escapeHtml(captureFeedback.rctMessage || captureFeedback.message || `${setupName(captureFeedback.capturedBy)} captured a ${captureFeedback.capturedPiece.color === "w" ? "white" : "black"} ${PIECE_NAMES[captureFeedback.capturedPiece.type]}.`)}</strong></div>`
-    : "";
-  app.innerHTML = `<div class="entry-shell handoff-screen">
-    <header class="entry-header"><span class="entry-brand"><span class="brand-mark">呪</span><strong>CURSED CLASH</strong></span>
-      <span class="entry-header-section">LOCAL HOT-SEAT · DEVICE HANDOFF</span><span></span></header>
-    <main class="handoff-main">
-      <div class="handoff-orbit" aria-hidden="true"></div>
-      <div class="handoff-art">${featuredCharacterArt(featured.id, "handoff-character")}</div>
-      <p class="eyebrow ${inCheck ? "check-warning" : ""}">${sideName} TO MOVE${inCheck ? " · CHECK" : ""} · ${handoffColor === "w" ? "JUJUTSU HIGH" : "CURSED SPIRITS"}</p>
-      <h1>Pass the device to<br><em>${escapeHtml(name)}</em></h1>
-      <p class="content-lede">Ready when you are. The board stays hidden until you take over.</p>
-      ${captureNotice}
-      ${isRecoveryTurn && !captureFeedback?.rctMessage ? `<section class="rct-offer" aria-label="Reverse Cursed Technique">
-        <p class="eyebrow">REVERSE CURSED TECHNIQUE</p>
-        <h2>Restore your captured ${PIECE_NAMES[game.lastCapture.piece.type]}?</h2>
-        ${recoverySquares.length ? `<p>Spend ${RCT_COST} CE to return it to an empty home square. You can use this once per match.</p>
-          <label>Recovery square <select data-rct-square>${recoverySquares.map((square) => `<option value="${square}">${square.toUpperCase()}</option>`).join("")}</select></label>
-          <div class="rct-actions"><button class="button button-primary" type="button" data-action="use-rct">Restore piece · ${RCT_COST} CE</button>
-            <button class="button" type="button" data-action="decline-rct">Decline</button></div>`
-          : `<p>${recoveryUnavailable} Your turn can continue normally.</p>`}
-      </section>` : ""}
-      <button class="button button-primary handoff-ready" type="button" data-action="ready-turn">I'm ready <span aria-hidden="true">→</span></button>
-      <span class="handoff-caption">FEATURED SORCERER · ${escapeHtml(featured.name.toUpperCase())}</span>
-    </main>
-  </div>`;
-}
-
 function renderResults() {
   const history = game.chess.history({ verbose: true });
   const winnerColor = game.chess.isCheckmate()
@@ -1168,8 +1131,6 @@ function render(focusSquare = null) {
     renderSetup();
   } else if (screen === "introduction") {
     renderIntroduction();
-  } else if (screen === "handoff") {
-    renderHandoff();
   } else if (screen === "results") {
     renderResults();
   } else if (screen === "match-history") {
@@ -1317,7 +1278,7 @@ function attemptMove(from, to, promotion) {
     feedback.push(`${result.toolCapture.toolName} captured a ${result.toolCapture.capturedPiece.color === "w" ? "white" : "black"} ${PIECE_NAMES[result.toolCapture.capturedPiece.type]}`);
   }
   captureFeedback = feedback.length ? { message: `${feedback.join("; ")}.` } : null;
-  showNextPlayerHandoff();
+  finishMove();
   if (screen === "results") {
     const winnerColor = game.chess.isCheckmate()
       ? game.chess.turn() === "w" ? "b" : "w"
@@ -1373,15 +1334,14 @@ function saveCompletedMatch() {
   }
 }
 
-function showNextPlayerHandoff() {
+function finishMove() {
   if (game.chess.isGameOver()) {
     saveCompletedMatch();
     captureFeedback = null;
     screen = "results";
     return;
   }
-  handoffColor = currentColor();
-  screen = "handoff";
+  screen = "match";
 }
 
 app.addEventListener("click", (event) => {
@@ -1441,24 +1401,11 @@ app.addEventListener("click", (event) => {
     return;
   }
 
-  const setupCharacter = event.target.closest("[data-setup-sorcerer]");
-  if (setupCharacter && !setupCharacter.disabled) {
-    const roster = setup.rosters[setup.activeColor];
-    const id = setupCharacter.dataset.setupSorcerer;
-    const selectedIndex = roster.findIndex((sorcerer) => sorcerer.id === id);
-    if (selectedIndex >= 0) roster.splice(selectedIndex, 1);
-    else if (roster.length < 8) roster.push(sorcererById.get(id));
-    setup.previewId = id;
-    saveSelectedProfile(setup.activeColor);
-    render();
-    return;
-  }
-
-  const rosterSide = event.target.closest("[data-roster-side]");
-  if (rosterSide) {
-    saveSelectedProfile(setup.activeColor);
-    setup.activeColor = rosterSide.dataset.rosterSide;
-    setup.previewId = setup.rosters[setup.activeColor][0]?.id || sorcerers[0].id;
+  const avatarPick = event.target.closest("[data-avatar-pick]");
+  if (avatarPick) {
+    const color = avatarPick.dataset.avatarColor;
+    setup.avatars[color] = avatarPick.dataset.avatarPick;
+    saveSelectedProfile(color);
     render();
     return;
   }
@@ -1469,6 +1416,7 @@ app.addEventListener("click", (event) => {
     screen = "match-history";
     render();
   } else if (action === "begin-setup" || action === "new-match") {
+    resetSetup();
     screen = "setup";
     render();
   } else if (action === "back-home") {
@@ -1489,6 +1437,11 @@ app.addEventListener("click", (event) => {
       screen = "how-to-play";
       render();
     }
+  } else if (action === "advance-to-black") {
+    if (!setupStageComplete("w")) return;
+    saveSelectedProfile("w");
+    setup.stage = "black-config";
+    render();
   } else if (action === "start-introduction") {
     if (!setupIsReady()) return;
     saveSelectedProfile("w");
@@ -1500,12 +1453,6 @@ app.addEventListener("click", (event) => {
     screen = "setup";
     render();
   } else if (action === "begin-match") {
-    handoffColor = "w";
-    screen = "handoff";
-    render();
-  } else if (action === "ready-turn") {
-    declineReverseCursedTechnique(game, handoffColor);
-    captureFeedback = null;
     screen = "match";
     render();
   } else if (action === "confirm-capture") {
@@ -1523,9 +1470,9 @@ app.addEventListener("click", (event) => {
     pendingToolActivation = null;
     render();
   } else if (action === "randomize-roster") {
-    setup.rosters[setup.activeColor] = randomSorcererRoster();
-    setup.previewId = setup.rosters[setup.activeColor][0].id;
-    saveSelectedProfile(setup.activeColor);
+    const color = setup.stage === "black-config" ? "b" : "w";
+    setup.rosters[color] = randomSorcererRoster();
+    saveSelectedProfile(color);
     render();
   } else if (action === "save-profile") {
     const color = event.target.closest("[data-profile-color]").dataset.profileColor;
@@ -1594,7 +1541,7 @@ app.addEventListener("click", (event) => {
     render();
   } else if (action === "use-rct") {
     const square = app.querySelector("[data-rct-square]")?.value;
-    const result = useReverseCursedTechnique(game, handoffColor, square);
+    const result = useReverseCursedTechnique(game, currentColor(), square);
     if (!result.ok) {
       game.message = result.message;
       render();
@@ -1603,7 +1550,7 @@ app.addEventListener("click", (event) => {
       showCinematic(result.cinematic);
     }
   } else if (action === "decline-rct") {
-    declineReverseCursedTechnique(game, handoffColor);
+    declineReverseCursedTechnique(game, currentColor());
     render();
   } else if (action === "skip-cinematic") {
     closeCinematic();
@@ -1661,7 +1608,6 @@ app.addEventListener("change", (event) => {
       setup.names[color] = profile.name;
       setup.rosters[color] = profile.roster.map((id) => sorcererById.get(id));
     }
-    if (setup.activeColor === color) setup.previewId = setup.rosters[color][0]?.id || sorcerers[0].id;
     if (!nextProfileId) profileError = "";
     render();
     return;
