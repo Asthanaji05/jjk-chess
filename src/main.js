@@ -61,6 +61,11 @@ const cursedToolById = new Map(cursedTools.map((tool) => [tool.id, tool]));
 const cursedToolImageSources = new Map();
 const cursedToolImageLoads = new Map();
 const PIECE_NAMES = { k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" };
+const DOMAIN_MARKS = {
+  gojo: "◎", naoya: "≫", yuki: "✷", sukuna: "╳", yuta: "♡", kenjaku: "◉",
+  hakari: "✦", mahito: "◈", jogo: "♨", dagon: "≋", megumi: "☾", yorozu: "◇",
+  higuruma: "⚖", smallpox: "✣",
+};
 const STARTING_TOOL_HOSTS = {
   w: ["a2", "b2", "c2", "d2", "e2", "f2", "g2", "h2", "a1", "b1", "c1", "d1", "f1", "g1", "h1"],
   b: ["a7", "b7", "c7", "d7", "e7", "f7", "g7", "h7", "a8", "b8", "c8", "d8", "f8", "g8", "h8"],
@@ -316,7 +321,7 @@ function renderSquare(square, piece, row, file, destinations, specialTargets = [
   if (isSpecialTarget) classes.push("technique-target");
   if (isToolTarget) classes.push("tool-target");
   if (game.selectedSpecialMove?.firstTarget === square) classes.push("technique-first-target");
-  if (zone) classes.push("domain-square");
+  if (zone) classes.push("domain-square", `domain-${zone.id}`);
   if (isFrozen) classes.push("frozen");
   if (isCheckedKing) classes.push("king-in-check");
   const squareLabel = `${square}${piece ? `, ${piece.color === "w" ? "white" : "black"} ${PIECE_NAMES[piece.type]}` : ""}${host ? ", sorcerer hosted" : ""}${isSelected ? ", selected" : ""}${hasMove ? piece ? ", legal capture destination" : ", legal move destination" : ""}${isToolTarget ? ", cursed-tool capture target" : isSpecialTarget ? ", special technique target" : ""}${isFrozen ? ", frozen" : ""}${isCheckedKing ? ", in check" : ""}`;
@@ -331,7 +336,7 @@ function renderSquare(square, piece, row, file, destinations, specialTargets = [
     row === 7 ? `<span class="file-label">${String.fromCharCode(97 + file)}</span>` : "",
   ].join("");
 
-  return `<button class="${classes.join(" ")}" data-square="${square}" aria-label="${squareLabel}" aria-pressed="${isSelected}" tabindex="${isTabStop ? "0" : "-1"}" type="button">${pieceContent}${hostContent}${coordinates}</button>`;
+  return `<button class="${classes.join(" ")}" ${zone ? `style="--domain-color:${zone.color}"` : ""} data-square="${square}" aria-label="${squareLabel}" aria-pressed="${isSelected}" tabindex="${isTabStop ? "0" : "-1"}" type="button">${pieceContent}${hostContent}${coordinates}</button>`;
 }
 
 function renderBoard() {
@@ -559,7 +564,7 @@ function renderMatch(focusSquare = null) {
           <div class="turn-banner ${color === "b" ? "black-turn" : ""} ${inCheck ? "check-active" : ""}" role="status" aria-live="polite">
             <span class="turn-indicator"></span><strong>${outcome}${checkText}</strong><span>${game.message}</span>
           </div>
-          ${summonCard ? `<article class="summon-reveal" style="--sorcerer-color:${summonCard.sorcerer.color}" role="status" aria-live="polite">
+          ${summonCard ? `<article class="summon-reveal domain-${summonCard.sorcerer.id}" style="--sorcerer-color:${summonCard.sorcerer.color}" role="status" aria-live="polite">
             <div class="summon-reveal-art">${characterImage(summonCard.sorcerer.id, "mascot", "summon-mascot")}${renderMomentPiece(summonCard.piece.type, summonCard.piece.color, "summon-host-piece")}</div>
             <div class="summon-reveal-copy"><p class="eyebrow">SORCERER SUMMONED · HOST ${summonCard.square.toUpperCase()}</p><h2>${escapeHtml(summonCard.sorcerer.name)}</h2>
               ${summonCard.sorcerer.domain ? `<p class="summon-domain-name">${escapeHtml(summonCard.sorcerer.domain.name)}</p><p>${escapeHtml(summonCard.sorcerer.domain.description)}</p><p class="summon-domain-result">${escapeHtml(summonCard.result)}</p>` : `<p>This sorcerer has no Domain Expansion.</p>`}
@@ -581,7 +586,7 @@ function renderMatch(focusSquare = null) {
             <button type="button" data-action="clear-selection">Clear</button>
           </div>` : ""}
           ${game.selectedSorcerer ? `<div class="action-hint"><span class="hint-spark">✦</span>${selectedHint}<button type="button" data-action="cancel-summon">Cancel</button></div>` : ""}
-          ${activeSorcerer && activeZone ? `<div class="active-domain" style="--sorcerer-color:${activeSorcerer.color}"><span class="domain-icon">✧</span><span><b>${escapeHtml(activeSorcerer.domain.name)}</b><small>DOMAIN ACTIVE · 3×3 zone · ${escapeHtml(activeSorcerer.domain.description)}</small></span><i></i></div>` : ""}
+          ${activeSorcerer?.domain && activeZone ? `<div class="active-domain domain-${activeSorcerer.id}" style="--sorcerer-color:${activeSorcerer.color}"><span class="domain-icon" aria-hidden="true">${DOMAIN_MARKS[activeSorcerer.id] || "✧"}</span><span><b>${escapeHtml(activeSorcerer.domain.name)}</b><small>DOMAIN ACTIVE · 3×3 zone · ${escapeHtml(activeSorcerer.domain.description)}</small></span><i></i></div>` : ""}
         </section>
 
         <aside class="side-panel">

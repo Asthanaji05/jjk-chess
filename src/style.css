@@ -525,7 +525,37 @@ h2 { margin: 0; font-size: 15px; font-weight: 600; }
 }
 
 @keyframes hintIn { from { transform: scale(0.4); opacity: 0; } to { transform: none; opacity: 1; } }
-.square.domain-square { background-image: linear-gradient(rgba(111, 216, 242, 0.07), rgba(111, 216, 242, 0.07)); box-shadow: inset 0 0 0 1px rgba(111, 216, 242, 0.12); }
+.square.domain-square { background-image: linear-gradient(color-mix(in srgb, var(--domain-color, #6fd8f2) 7%, transparent), color-mix(in srgb, var(--domain-color, #6fd8f2) 7%, transparent)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--domain-color, #6fd8f2) 20%, transparent); }
+.square.domain-square::before { position: absolute; z-index: 0; inset: 0; content: ""; pointer-events: none; opacity: 0.78; }
+.square.domain-square .piece, .square.domain-square .host-mark, .square.domain-square .rank-label, .square.domain-square .file-label { position: relative; z-index: 1; }
+.square.domain-gojo { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--domain-color) 58%, transparent); }
+.square.domain-gojo::before { background: radial-gradient(ellipse at center, transparent 18%, color-mix(in srgb, var(--domain-color) 30%, transparent) 21%, transparent 25%, transparent 42%, color-mix(in srgb, var(--domain-color) 22%, transparent) 45%, transparent 49%); }
+.square.domain-naoya { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--domain-color) 58%, transparent); }
+.square.domain-naoya::before { background: repeating-linear-gradient(115deg, transparent 0 8px, color-mix(in srgb, var(--domain-color) 22%, transparent) 9px 10px, transparent 11px 18px); }
+.square.domain-yuki { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--domain-color) 58%, transparent); }
+.square.domain-yuki::before { background: conic-gradient(from 18deg at 50% 50%, transparent 0 10%, color-mix(in srgb, var(--domain-color) 20%, transparent) 11% 13%, transparent 14% 25%, color-mix(in srgb, var(--domain-color) 20%, transparent) 26% 28%, transparent 29%); }
+.square.domain-sukuna { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--domain-color) 65%, transparent); }
+.square.domain-sukuna::before { background: repeating-linear-gradient(135deg, transparent 0 13px, color-mix(in srgb, var(--domain-color) 28%, transparent) 14px 15px, transparent 16px 26px), repeating-linear-gradient(45deg, transparent 0 23px, color-mix(in srgb, var(--domain-color) 20%, transparent) 24px 25px, transparent 26px 36px); }
+.square.domain-yuta { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--domain-color) 58%, transparent); }
+.square.domain-yuta::before { background: radial-gradient(circle at 50% 50%, transparent 17%, color-mix(in srgb, var(--domain-color) 24%, transparent) 19% 20%, transparent 22% 37%, color-mix(in srgb, var(--domain-color) 18%, transparent) 39% 40%, transparent 42%); }
+.square.domain-kenjaku { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--domain-color) 58%, transparent); }
+.square.domain-kenjaku::before { background: repeating-conic-gradient(from 15deg at 50% 50%, color-mix(in srgb, var(--domain-color) 18%, transparent) 0 3deg, transparent 4deg 18deg); }
+.square.domain-hakari { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--domain-color) 58%, transparent); }
+.square.domain-hakari::before { background: repeating-linear-gradient(0deg, transparent 0 10px, color-mix(in srgb, var(--domain-color) 21%, transparent) 11px 12px), repeating-linear-gradient(90deg, transparent 0 10px, color-mix(in srgb, var(--domain-color) 21%, transparent) 11px 12px); }
+.square.domain-mahito { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--domain-color) 58%, transparent); }
+.square.domain-mahito::before { background: repeating-radial-gradient(ellipse at 48% 56%, transparent 0 7px, color-mix(in srgb, var(--domain-color) 23%, transparent) 8px 9px, transparent 10px 16px); }
+.square.domain-jogo { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--domain-color) 58%, transparent); }
+.square.domain-jogo::before { background: radial-gradient(ellipse at 50% 100%, color-mix(in srgb, var(--domain-color) 35%, transparent), transparent 68%), repeating-linear-gradient(0deg, transparent 0 12px, color-mix(in srgb, var(--domain-color) 18%, transparent) 13px 14px); }
+.square.domain-dagon { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--domain-color) 58%, transparent); }
+.square.domain-dagon::before { background: repeating-linear-gradient(0deg, transparent 0 7px, color-mix(in srgb, var(--domain-color) 24%, transparent) 8px 9px, transparent 10px 15px); }
+.square.domain-megumi { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--domain-color) 58%, transparent); }
+.square.domain-megumi::before { background: radial-gradient(ellipse at 55% 50%, transparent 13%, color-mix(in srgb, var(--domain-color) 26%, transparent) 54%, transparent 78%); }
+.square.domain-yorozu { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--domain-color) 58%, transparent); }
+.square.domain-yorozu::before { background: repeating-linear-gradient(45deg, transparent 0 9px, color-mix(in srgb, var(--domain-color) 20%, transparent) 10px 11px), repeating-linear-gradient(135deg, transparent 0 9px, color-mix(in srgb, var(--domain-color) 20%, transparent) 10px 11px); }
+.square.domain-higuruma { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--domain-color) 58%, transparent); }
+.square.domain-higuruma::before { background: linear-gradient(90deg, transparent 48%, color-mix(in srgb, var(--domain-color) 28%, transparent) 49% 51%, transparent 52%), linear-gradient(0deg, transparent 48%, color-mix(in srgb, var(--domain-color) 28%, transparent) 49% 51%, transparent 52%); }
+.square.domain-smallpox { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--domain-color) 58%, transparent); }
+.square.domain-smallpox::before { background: repeating-linear-gradient(45deg, transparent 0 13px, color-mix(in srgb, var(--domain-color) 18%, transparent) 14px 15px), radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--domain-color) 26%, transparent) 0 2px, transparent 3px); }
 .square.frozen { opacity: 0.48; }
 .square.frozen .piece { filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.6)) saturate(0.5) brightness(1.15); }
 
@@ -636,6 +666,7 @@ h2 { margin: 0; font-size: 15px; font-weight: 600; }
   border-color: color-mix(in srgb, var(--sorcerer-color) 45%, transparent);
   background: color-mix(in srgb, var(--sorcerer-color) 9%, transparent);
 }
+.active-domain .domain-icon { display: grid; width: 26px; height: 26px; flex: 0 0 auto; place-items: center; border: 1px solid color-mix(in srgb, var(--sorcerer-color) 55%, transparent); border-radius: 50%; background: color-mix(in srgb, var(--sorcerer-color) 16%, transparent); color: var(--sorcerer-color); font-size: 15px; }
 
 .active-domain b, .active-domain small { display: block; }
 .active-domain > span { min-width: 0; flex: 1; }

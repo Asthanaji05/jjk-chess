@@ -56,6 +56,7 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 - [x] Make Reverse Cursed Technique optional, non-pawn only, and limited to two uses per player.
 - [x] Implement Binding Vows with their selection, cost, and turn consequences.
 - [x] Expand character-specific domain effects across the roster, including Yuki's gravity effect.
+- [x] Give each sorcerer's active domain a distinct color-coded board motif and HUD mark.
 
 
 ### Phase 5: local progression and expanded systems

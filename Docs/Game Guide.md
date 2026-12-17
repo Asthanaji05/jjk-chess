@@ -128,7 +128,7 @@ You may bind one vow per turn before making your chess move:
 
 ## Visual effects
 
-Summoning displays the sorcerer's full-body mascot and their domain and special-move reference for three seconds. The match HUD names what a domain or technique did and which squares it affected. Lightweight CSS transitions and locally bundled chess-piece artwork provide feedback for captures, checks, and game endings; the game does not use a 3D renderer. The 3D Staunton art comes from [chess.com-boards-and-pieces](https://github.com/GiorgioMegrelli/chess.com-boards-and-pieces/tree/v2.x/pieces/3d_staunton), which attributes the image set to Chess.com; the source repository does not declare a license.
+Summoning displays the sorcerer's full-body mascot and their domain and special-move reference for three seconds. Each sorcerer’s 3×3 domain zone has its own color and visual motif, with a matching domain mark in the HUD; the match HUD also names what a domain or technique did and which squares it affected. Lightweight CSS transitions and locally bundled chess-piece artwork provide feedback for captures, checks, and game endings; the game does not use a 3D renderer. The 3D Staunton art comes from [chess.com-boards-and-pieces](https://github.com/GiorgioMegrelli/chess.com-boards-and-pieces/tree/v2.x/pieces/3d_staunton), which attributes the image set to Chess.com; the source repository does not declare a license.
 
 ## What is not playable yet
 
