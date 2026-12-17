@@ -261,6 +261,16 @@
       "transparent": true,
       "cost": 8,
       "color": "#f6d365"
+    },
+    {
+      "id": "naoya",
+      "name": "Naoya Zenin",
+      "file": "naoya.png",
+      "width": 1752,
+      "height": 2336,
+      "transparent": true,
+      "cost": 2,
+      "color": "#094700"
     }
   ]
 }
