@@ -5,7 +5,7 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 ## Product direction
 
 - Keep core chess gameplay on the existing 2D board for clear, reliable, mobile-friendly interaction.
-- Use 3D selectively for optional cinematic moments such as domain casts, victory, and onboarding.
+- Keep gameplay 2D and use lightweight CSS feedback with local 3D Staunton piece artwork.
 - Keep menus and the match HUD as HTML/CSS for readability, accessibility, and responsive layouts.
 - Keep the game browser-only and local hot-seat. Do not add accounts, servers, online matchmaking, invites, remote profiles, or global leaderboards.
 
@@ -29,20 +29,17 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 
 ## Planned
 
-### Phase 1: 2D gameplay and optional 3D presentation
+### Phase 1: 2D gameplay and visual feedback
 
 - [x] Keep the existing 2D board as the default gameplay view and use `chess.js` as the single source of legal move state.
 - [x] Polish 2D board selection, legal-move/capture highlights, and responsive touch interaction.
-- [x] Prepare `src/assets/chess_set.glb` into `src/assets/chess_pieces.glb` with split, centered piece meshes and reduced geometry.
-- [x] Integrate the prepared piece meshes into optional cinematic scenes; generated nodes are currently arranged only for preview.
-- [x] Add optional 3D cinematic scenes for summons, domains, techniques, recovery, and victory; normal gameplay does not depend on WebGL.
-- [x] Add the chess-set CC BY 4.0 credit and note modifications in the in-game guide.
+- [x] Remove the WebGL renderer and GLB assets; use lightweight CSS effects and local 3D Staunton piece artwork.
 
 ### Phase 2: game entry and local setup
 
-- [x] Add a CSS-led cinematic landing page with local play, how-to-play, and settings options.
+- [x] Add an animated CSS landing page with local play, how-to-play, and settings options.
 - [x] Add local hot-seat setup for player names and rosters, with the single Jujutsu High arena.
-- [x] Use face portraits and optional full-body mascot art in character selection and pre-match introductions.
+- [x] Use face portraits in setup and full-body mascot art in three-second summon cards.
 - [x] Add a pre-match player introduction and private turn handoff.
 
 ### Phase 3: core match HUD and feedback
@@ -52,11 +49,11 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 - [x] Add capture feedback and an optional capture-confirmation flow.
 - [x] Add check and checkmate feedback, followed by a results screen with match stats and rematch action.
 
-### Phase 4: cursed techniques and cinematic moments
+### Phase 4: cursed techniques and visual feedback
 
-- [x] Implement playable special moves and execute their animation designs from `src/data/specialMoveEffects.json`.
-- [x] Add summon and domain-expansion reveals with optional 3D effects.
-- [x] Implement the Reverse Cursed Technique capture prompt and outcome.
+- [x] Implement playable special moves and keep their visual design data in `src/data/specialMoveEffects.json`.
+- [x] Add a three-second mascot summon card and clear domain/technique outcome feedback.
+- [x] Make Reverse Cursed Technique optional, non-pawn only, and limited to two uses per player.
 - [x] Implement Binding Vows with their selection, cost, and turn consequences.
 - [x] Expand character-specific domain effects across the roster, including Yuki's gravity effect.
 
@@ -66,7 +63,7 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 - [x] Add local match history and saved match stats, retaining the latest 50 completed matches.
 - [x] Add browser-local profiles, achievements, and roster mastery without accounts or server services; keep the full roster unlocked.
 - [x] Add per-player cursed-tool selection, piece-hosted equipment, and supported capture/activation effects from `src/data/cursedTools.json`.
-- [x] Rebuild the visual design system: new typography (display/body/mono), ink-and-teal token palette, screen-change entrance choreography, dialog/cinematic transitions, capture and log micro-animations, and a victory flash, all honoring reduced-motion settings.
+- [x] Rebuild the visual design system: new typography (display/body/mono), ink-and-teal token palette, screen-change entrance choreography, dialog transitions, capture and log micro-animations, and a victory flash, all honoring reduced-motion settings.
 - [ ] Implement signature charges and a signature-charge consumer before activating Sukuna's Finger effect.
 
 ## Deferred by the local-only scope

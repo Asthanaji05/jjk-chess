@@ -3,7 +3,6 @@ import {
   bindVow,
   cursedToolCaptureTargets,
   createGame,
-  declineReverseCursedTechnique,
   legalMoves,
   movePiece,
   randomSorcererRoster,
@@ -44,6 +43,11 @@ const fullPortraits = import.meta.glob("./assets/sorcerer-faces/full/*.png", {
   import: "default",
 });
 const mascotArt = import.meta.glob("./assets/jujutsu-mascots/*.png", {
+  eager: true,
+  query: "?url",
+  import: "default",
+});
+const momentPieceArt = import.meta.glob("./assets/chess-pieces/3d-staunton/*.png", {
   eager: true,
   query: "?url",
   import: "default",
@@ -92,15 +96,13 @@ let setup = {
 let settings = {
   reduceMotion: false,
   confirmCaptures: false,
-  showCinematics: true,
-  cinematicQuality: "balanced",
   pieceStyle: "neo",
 };
 let auxiliaryReturnScreen = "landing";
 let lastRenderedScreen = null;
-let activeCinematic = null;
-let stopCinematic = null;
-let cinematicSequence = 0;
+let summonCard = null;
+let summonCardTimer = null;
+let gameEndingFeedback = null;
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (character) => ({
@@ -121,6 +123,11 @@ function characterImage(id, mode = "face", className = "") {
     || (mode !== "mascot" ? lookup(mascotArt, "jujutsu-mascots") : null);
   if (!source) throw new Error(`Missing ${mode} art for sorcerer: ${id}`);
   return `<img class="${className}" src="${source}" alt="" aria-hidden="true">`;
+}
+
+function renderMomentPiece(type, color, className = "moment-piece") {
+  const source = momentPieceArt[`./assets/chess-pieces/3d-staunton/${color}${type}.png`];
+  return source ? `<img class="${className}" src="${source}" alt="" aria-hidden="true">` : "";
 }
 
 function setupName(color) {
@@ -152,7 +159,22 @@ function randomToolLoadout(color) {
   };
 }
 
+function showSummonCard(sorcerer, square, result) {
+  if (summonCardTimer) clearTimeout(summonCardTimer);
+  summonCard = { sorcerer, square, result, piece: game.chess.get(square) };
+  render();
+  summonCardTimer = setTimeout(() => {
+    summonCard = null;
+    summonCardTimer = null;
+    if (screen === "match") render();
+  }, 3000);
+}
+
 function resetSetup() {
+  gameEndingFeedback = null;
+  if (summonCardTimer) clearTimeout(summonCardTimer);
+  summonCardTimer = null;
+  summonCard = null;
   setup.rosters = { w: randomSorcererRoster(), b: randomSorcererRoster() };
   setup.tools = { w: randomToolLoadout("w"), b: randomToolLoadout("b") };
   setup.avatars = { w: null, b: null };
@@ -496,15 +518,7 @@ function renderMatch(focusSquare = null) {
     : game.selected ? "Choose a highlighted square, or select another piece." : "Select a piece to see its legal moves.";
   const activeZone = game.zones[game.zones.length - 1];
   const activeSorcerer = activeZone && sorcerers.find((item) => item.id === activeZone.id);
-  const rctTurn = game.lastCapture?.capturedColor === color && !game.chess.isGameOver();
-  const rctSquares = rctTurn ? reverseCursedTechniqueTargets(game, color) : [];
-  const rctUnavailable = game.rctUsed[color]
-    ? "Reverse Cursed Technique has already been used this match."
-    : game.lastCapture?.blockRCT
-      ? "The captured Zenin Cursed Tool blocks Reverse Cursed Technique."
-      : game.ce[color] < RCT_COST
-        ? `You need ${RCT_COST} CE to recover a piece.`
-        : "No safe, empty home square is available for that piece.";
+  const rctSquares = reverseCursedTechniqueTargets(game, color);
   const pendingPromotion = game.pendingPromotion;
   const promotionColor = pendingPromotion ? game.chess.get(pendingPromotion.from)?.color : null;
   const promotionOptions = pendingPromotion
@@ -545,16 +559,19 @@ function renderMatch(focusSquare = null) {
           <div class="turn-banner ${color === "b" ? "black-turn" : ""} ${inCheck ? "check-active" : ""}" role="status" aria-live="polite">
             <span class="turn-indicator"></span><strong>${outcome}${checkText}</strong><span>${game.message}</span>
           </div>
-          ${captureFeedback ? `<div class="capture-feedback ${captureFeedback.toolReveal ? "tool-reveal-feedback" : ""}" role="status"><span>${captureFeedback.toolReveal ? "CURSED TOOL DISCOVERED" : captureFeedback.rctMessage ? "RECOVERY" : "CAPTURE"}</span><strong>${escapeHtml(captureFeedback.toolReveal ? `${captureFeedback.toolReveal.name} revealed · +${captureFeedback.toolReveal.gainedCe} CE` : captureFeedback.rctMessage || captureFeedback.message || "")}</strong></div>` : ""}
-          ${rctTurn ? `<section class="rct-offer" aria-label="Reverse Cursed Technique">
-            <p class="eyebrow">REVERSE CURSED TECHNIQUE</p>
-            <h2>Restore your captured ${PIECE_NAMES[game.lastCapture.piece.type]}?</h2>
-            ${rctSquares.length ? `<p>Spend ${RCT_COST} CE to return it to an empty home square. You can use this once per match.</p>
-              <label>Recovery square <select data-rct-square>${rctSquares.map((square) => `<option value="${square}">${square.toUpperCase()}</option>`).join("")}</select></label>
-              <div class="rct-actions"><button class="button button-primary" type="button" data-action="use-rct">Restore piece · ${RCT_COST} CE</button>
-                <button class="button" type="button" data-action="decline-rct">Decline</button></div>`
-              : `<p>${rctUnavailable} Your turn can continue normally.</p>`}
-          </section>` : ""}
+          ${summonCard ? `<article class="summon-reveal" style="--sorcerer-color:${summonCard.sorcerer.color}" role="status" aria-live="polite">
+            <div class="summon-reveal-art">${characterImage(summonCard.sorcerer.id, "mascot", "summon-mascot")}${renderMomentPiece(summonCard.piece.type, summonCard.piece.color, "summon-host-piece")}</div>
+            <div class="summon-reveal-copy"><p class="eyebrow">SORCERER SUMMONED · HOST ${summonCard.square.toUpperCase()}</p><h2>${escapeHtml(summonCard.sorcerer.name)}</h2>
+              ${summonCard.sorcerer.domain ? `<p class="summon-domain-name">${escapeHtml(summonCard.sorcerer.domain.name)}</p><p>${escapeHtml(summonCard.sorcerer.domain.description)}</p><p class="summon-domain-result">${escapeHtml(summonCard.result)}</p>` : `<p>This sorcerer has no Domain Expansion.</p>`}
+              ${summonCard.sorcerer.specialMoves.length ? `<div class="summon-moves"><b>SPECIAL MOVES</b><ul>${summonCard.sorcerer.specialMoves.map((move) => `<li><strong>${escapeHtml(move.name)}</strong> · ${escapeHtml(move.description)} <small>${move.cost} CE</small></li>`).join("")}</ul></div>` : `<p class="summon-no-moves">No special moves.</p>`}
+            </div><span class="summon-timer" aria-hidden="true"></span>
+          </article>` : ""}
+          ${captureFeedback ? `<div class="capture-feedback ${captureFeedback.toolReveal ? "tool-reveal-feedback" : captureFeedback.kind === "technique" ? "technique-feedback" : captureFeedback.kind === "check" ? "check-feedback" : ""}" role="status">${captureFeedback.toolReveal ? toolImage(captureFeedback.toolReveal.id, "moment-tool") : captureFeedback.piece ? renderMomentPiece(captureFeedback.piece.type, captureFeedback.piece.color) : ""}<div><span>${captureFeedback.title || (captureFeedback.toolReveal ? "CURSED TOOL DISCOVERED" : captureFeedback.kind === "technique" ? "TECHNIQUE RESULT" : captureFeedback.kind === "check" ? "CHECK" : captureFeedback.rctMessage ? "RECOVERY" : "CAPTURE")}</span><strong>${escapeHtml(captureFeedback.toolReveal ? `${captureFeedback.toolReveal.name} revealed · +${captureFeedback.toolReveal.gainedCe} CE` : captureFeedback.rctMessage || captureFeedback.message || "")}</strong></div></div>` : ""}
+          ${rctSquares.length ? `<details class="rct-quick-action">
+            <summary>Optional recovery · Reverse Cursed Technique <small>${game.rctUses[color]}/2 used · ${RCT_COST} CE</small></summary>
+            <label>Recovery square <select data-rct-square>${rctSquares.map((square) => `<option value="${square}">${square.toUpperCase()}</option>`).join("")}</select></label>
+            <button class="button button-primary" type="button" data-action="use-rct">Restore captured ${PIECE_NAMES[game.lastCapture.piece.type]}</button>
+          </details>` : ""}
           <div class="board-frame">
             <div class="board" role="group" aria-label="Chess board">${renderBoard()}</div>
           </div>
@@ -564,7 +581,7 @@ function renderMatch(focusSquare = null) {
             <button type="button" data-action="clear-selection">Clear</button>
           </div>` : ""}
           ${game.selectedSorcerer ? `<div class="action-hint"><span class="hint-spark">✦</span>${selectedHint}<button type="button" data-action="cancel-summon">Cancel</button></div>` : ""}
-          ${activeSorcerer && activeZone ? `<div class="active-domain" style="--sorcerer-color:${activeSorcerer.color}"><span class="domain-icon">✧</span><span><b>${escapeHtml(activeSorcerer.domain.name)}</b><small>DOMAIN ACTIVE · 3×3 zone</small></span><i></i></div>` : ""}
+          ${activeSorcerer && activeZone ? `<div class="active-domain" style="--sorcerer-color:${activeSorcerer.color}"><span class="domain-icon">✧</span><span><b>${escapeHtml(activeSorcerer.domain.name)}</b><small>DOMAIN ACTIVE · 3×3 zone · ${escapeHtml(activeSorcerer.domain.description)}</small></span><i></i></div>` : ""}
         </section>
 
         <aside class="side-panel">
@@ -602,7 +619,7 @@ function renderMatch(focusSquare = null) {
         <li><b>Summon a host.</b> Choose an affordable sorcerer from your roster, then select a non-king piece. Summoning costs the listed CE, does not use your move, and is limited to once per turn.</li>
         <li><b>Expand a domain.</b> A summon activates its 3×3 domain effect around the host. A domain cannot remove a king or leave its caster in check.</li>
         <li><b>Use a cursed tool.</b> Each player equips one tool to a starting non-king piece. Tool effects follow that piece; Slaughter Demon can make one clear two-square ranged capture per turn.</li>
-        <li><b>Recover a capture.</b> The next player may spend 5 CE once per match to restore a captured piece, unless the Zenin Cursed Tool blocks RCT.</li>
+        <li><b>Recover a piece (optional).</b> After a non-pawn capture, spend 5 CE to restore it to a safe home square. Each player may do this twice; pawns cannot be restored.</li>
         <li><b>Win or draw.</b> Checkmate wins. Stalemate, repetition, the 50-move rule, or insufficient material can end the game in a draw. Both players take turns on this device.</li>
       </ul>
       <p class="rules-footnote">Draw detections end the match automatically. Clocks, draw claims/offers, and signature charges are not implemented; Sukuna's Finger signature effect is deferred.</p>
@@ -763,10 +780,10 @@ function renderHowToPlay() {
         <article class="guide-card"><span>02</span><h2>Play chess</h2><p>Select a piece, then a highlighted square. Dots are moves; rings are captures. Standard chess rules and checkmate apply.</p></article>
         <article class="guide-card"><span>03</span><h2>Build cursed energy</h2><p>Gain 1 CE for a move and 3 extra CE for a capture. Spend the listed cost to summon a sorcerer onto a non-king piece.</p></article>
         <article class="guide-card"><span>04</span><h2>Use techniques</h2><p>A hosted sorcerer can use each listed special move once per match. A summon can also activate its domain around the host.</p></article>
-        <article class="guide-card"><span>05</span><h2>Choose your vow</h2><p>Binding Vows trade CE for a turn-long benefit. After a capture, the next player may spend 5 CE on one safe piece recovery.</p></article>
+        <article class="guide-card"><span>05</span><h2>Choose your vow</h2><p>Binding Vows trade CE for a turn-long benefit. After a non-pawn is captured, optionally open Reverse Cursed Technique to restore it for 5 CE; each player can use it twice.</p></article>
         <article class="guide-card"><span>06</span><h2>Keep it local</h2><p>There are no accounts or online matches. Names and rosters only set up this browser-based hot-seat game.</p></article>
       </div>
-      <p class="asset-credit">Board piece styles: Neo (<code>ejgfv</code>) and Wood from <a href="https://github.com/GiorgioMegrelli/chess.com-boards-and-pieces" target="_blank" rel="noreferrer">chess.com-boards-and-pieces</a>, which attributes the images to Chess.com. The source repository does not declare a license. Optional 3D scenes use “Chess Set” by MSEECS 298, <a href="https://sketchfab.com/3d-models/chess-set-7f595dbb58cb409bbb893ad36a00381f" target="_blank" rel="noreferrer">Sketchfab</a>, under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Modified: pieces split, recentered, and scaled into a piece-only model.</p>
+      <p class="asset-credit">Board piece styles and 3D Staunton moment art come from <a href="https://github.com/GiorgioMegrelli/chess.com-boards-and-pieces" target="_blank" rel="noreferrer">chess.com-boards-and-pieces</a>, which attributes the images to Chess.com. The source repository does not declare a license.</p>
       <button class="button button-primary content-cta" type="button" data-action="begin-setup">Set up a match</button>
     </main>
   </div>`;
@@ -788,19 +805,9 @@ function renderSettings() {
         <input type="checkbox" data-setting="confirmCaptures" ${settings.confirmCaptures ? "checked" : ""}>
       </label>
       <label class="setting-row">
-        <span><strong>WebGL cinematic reveals</strong><small>Show optional 3D summon, domain, technique, recovery, and victory scenes. Normal chess remains on the 2D board.</small></span>
-        <input type="checkbox" data-setting="showCinematics" ${settings.showCinematics ? "checked" : ""}>
-      </label>
-      <label class="setting-row">
         <span><strong>Chess piece style</strong><small>Switch the board pieces between Neo and Wood. This changes artwork only.</small></span>
         <select data-setting="pieceStyle" aria-label="Chess piece style">
           ${[["neo", "Neo (ejgfv)"], ["wood", "Wood"]].map(([value, label]) => `<option value="${value}" ${settings.pieceStyle === value ? "selected" : ""}>${label}</option>`).join("")}
-        </select>
-      </label>
-      <label class="setting-row">
-        <span><strong>Cinematic quality</strong><small>Lower quality reduces pixel density and particle counts on slower devices.</small></span>
-        <select data-setting="cinematicQuality" aria-label="Cinematic graphics quality">
-          ${[["low", "Low"], ["balanced", "Balanced"], ["high", "High"]].map(([value, label]) => `<option value="${value}" ${settings.cinematicQuality === value ? "selected" : ""}>${label}</option>`).join("")}
         </select>
       </label>
       <div class="setting-row arena-setting">
@@ -1045,6 +1052,7 @@ function renderResults() {
       <h1>${headline}</h1>
       <p class="results-summary">${summary}</p>
       <div class="results-meta"><span>${history.length} half-moves</span><i></i><span>${game.capturedPieces.w.length + game.capturedPieces.b.length} captures</span></div>
+      ${gameEndingFeedback ? `<div class="game-ending-reveal">${gameEndingFeedback.kind === "checkmate" ? renderMomentPiece("k", gameEndingFeedback.color, "ending-piece") : `${renderMomentPiece("k", "w", "ending-piece")}${renderMomentPiece("k", "b", "ending-piece")}`}<div><b>${escapeHtml(gameEndingFeedback.title)}</b><p>${escapeHtml(gameEndingFeedback.message)}</p></div></div>` : ""}
       ${matchHistoryError ? `<p class="history-storage-error" role="alert">Match ended, but history could not be saved: ${escapeHtml(matchHistoryError)}</p>` : ""}
       ${profileError ? `<p class="history-storage-error" role="alert">Profile progress could not be saved: ${escapeHtml(profileError)}</p>` : ""}
       <div class="results-players">${playerStats("w")}${playerStats("b")}</div>
@@ -1055,86 +1063,6 @@ function renderResults() {
       </div>
     </main>
   </div>`;
-}
-
-function cinematicCopy(event) {
-  if (event.kind === "victory") {
-    const winner = event.winnerColor ? setupName(event.winnerColor) : "The battlefield";
-    return { title: event.winnerColor ? `${winner} wins` : "Match complete", label: "FINAL MOMENT", detail: "Checkmate on the 2D board." };
-  }
-  if (event.kind === "rct") return { title: "Reverse Cursed Technique", label: "REGENERATION", detail: `A piece returns on ${event.to?.toUpperCase() || "the board"}.` };
-  if (event.kind === "special-move") {
-    const move = sorcerers.flatMap((item) => item.specialMoves).find((item) => item.splMoveKey === event.key);
-    return { title: move?.name || "Cursed Technique", label: "SPECIAL MOVE", detail: move?.description || "A technique strikes the battlefield." };
-  }
-  const sorcerer = sorcererById.get(event.sorcererId);
-  return event.kind === "domain"
-    ? { title: sorcerer?.domain?.name || "Domain Expansion", label: "DOMAIN EXPANSION", detail: `${sorcerer?.name || "A sorcerer"} shapes the battlefield.` }
-    : { title: `${sorcerer?.name || "Sorcerer"} summoned`, label: "CURSED ENERGY", detail: "A new presence joins the host piece." };
-}
-
-function showCinematicError(id, error) {
-  if (activeCinematic?.id !== id) return;
-  console.error("WebGL cinematic could not be rendered.", error);
-  const message = app.querySelector(".cinematic-error");
-  if (message) {
-    message.hidden = false;
-    message.textContent = "The 3D scene is unavailable in this browser. The match continues on the 2D board.";
-  }
-}
-
-function closeCinematic(id = activeCinematic?.id) {
-  if (!activeCinematic || activeCinematic.id !== id) return;
-  const stop = stopCinematic;
-  stopCinematic = null;
-  activeCinematic = null;
-  stop?.();
-  app.querySelector(".cinematic-overlay")?.remove();
-}
-
-function renderCinematicOverlay() {
-  if (!activeCinematic || app.querySelector(".cinematic-overlay")) return;
-  const { id, event, position, quality } = activeCinematic;
-  const copy = cinematicCopy(event);
-  app.insertAdjacentHTML("beforeend", `<section class="cinematic-overlay" role="dialog" aria-modal="true" aria-labelledby="cinematic-title">
-    <canvas class="cinematic-canvas" aria-label="Three-dimensional chess scene"></canvas>
-    <div class="cinematic-caption">
-      <p class="eyebrow">${escapeHtml(copy.label)}</p>
-      <h2 id="cinematic-title">${escapeHtml(copy.title)}</h2>
-      <p>${escapeHtml(copy.detail)}</p>
-      <p class="cinematic-error" role="alert" hidden></p>
-      <button class="button button-primary" type="button" data-action="skip-cinematic">Continue</button>
-      <small>OPTIONAL WEBGL PRESENTATION · NORMAL PLAY REMAINS 2D</small>
-    </div>
-  </section>`);
-  app.querySelector("[data-action='skip-cinematic']")?.focus({ preventScroll: true });
-
-  import("./cinematic3d.js").then(({ createCinematic }) => {
-    if (activeCinematic?.id !== id) return;
-    const canvas = app.querySelector(".cinematic-canvas");
-    if (!canvas) return;
-    const player = createCinematic(canvas, position, event, quality);
-    stopCinematic = player.stop;
-    player.finished.then(() => closeCinematic(id)).catch((error) => showCinematicError(id, error));
-  }).catch((error) => showCinematicError(id, error));
-}
-
-function showCinematic(event) {
-  if (!event || !settings.showCinematics || settings.reduceMotion) {
-    render();
-    return;
-  }
-  activeCinematic = {
-    id: ++cinematicSequence,
-    event,
-    quality: settings.cinematicQuality,
-    position: {
-      board: game.chess.board(),
-      hosts: Object.fromEntries(Object.entries(game.hosts).map(([square, host]) => [square, { ...host }])),
-      zones: game.zones.map((zone) => ({ ...zone })),
-    },
-  };
-  render();
 }
 
 function render(focusSquare = null) {
@@ -1158,12 +1086,11 @@ function render(focusSquare = null) {
   } else {
     renderLanding();
   }
-  if (activeCinematic) renderCinematicOverlay();
   loadCursedToolImages();
   if (screen === "results" && screenChanged) {
     app.querySelector(".results-screen")?.insertAdjacentHTML("beforeend", '<div class="victory-flash" aria-hidden="true"></div>');
   }
-  if (screenChanged && !settings.reduceMotion && !activeCinematic) {
+  if (screenChanged && !settings.reduceMotion) {
     app.firstElementChild?.classList.add("screen-enter");
   }
 }
@@ -1201,9 +1128,9 @@ function handleSpecialMoveTarget(square) {
     return;
   }
   captureFeedback = result.toolReveals?.length
-    ? { toolReveal: result.toolReveals[0] }
-    : null;
-  showCinematic(result.cinematic);
+    ? { toolReveal: result.toolReveals[0], piece: result.toolReveals[0].piece }
+    : { kind: "technique", message: result.effectResult, piece: game.chess.get(selected.hostSquare) };
+  render(square);
 }
 
 function attemptToolActivation(hostSquare, targetSquare) {
@@ -1243,12 +1170,13 @@ function handleSquare(square) {
     return;
   }
   if (game.selectedSorcerer) {
+    const selectedSorcerer = game.roster[currentColor()].find((item) => item.id === game.selectedSorcerer);
     const result = summonSorcerer(game, game.selectedSorcerer, square);
     if (!result.ok) {
       game.message = result.message;
       render(square);
     } else {
-      showCinematic(result.cinematic);
+      showSummonCard(selectedSorcerer, square, result.effectResult);
     }
     return;
   }
@@ -1296,18 +1224,29 @@ function attemptMove(from, to, promotion) {
   if (result.toolCapture) {
     feedback.push(`${result.toolCapture.toolName} captured a ${result.toolCapture.capturedPiece.color === "w" ? "white" : "black"} ${PIECE_NAMES[result.toolCapture.capturedPiece.type]}`);
   }
-  captureFeedback = result.toolReveal
-    ? { toolReveal: result.toolReveal }
-    : feedback.length ? { message: `${feedback.join("; ")}.` } : null;
-  finishMove();
-  if (screen === "results") {
-    const winnerColor = game.chess.isCheckmate()
-      ? game.chess.turn() === "w" ? "b" : "w"
-      : null;
-    showCinematic({ kind: "victory", winnerColor });
+  if (game.chess.isCheckmate()) {
+    gameEndingFeedback = { kind: "checkmate", title: "CHECKMATE", message: game.message, color: game.chess.turn() };
+    captureFeedback = null;
+  } else if (game.chess.isStalemate()) {
+    gameEndingFeedback = { kind: "stalemate", title: "STALEMATE", message: "The side to move has no legal move and is not in check." };
+    captureFeedback = null;
+  } else if (game.chess.isDraw()) {
+    gameEndingFeedback = { kind: "draw", title: "DRAW", message: game.message };
+    captureFeedback = null;
+  } else if (result.toolReveal) {
+    captureFeedback = { toolReveal: result.toolReveal, piece: result.toolReveal.piece };
+  } else if (game.chess.isCheck()) {
+    const checkedColor = game.chess.turn();
+    captureFeedback = {
+      kind: "check",
+      piece: { type: "k", color: checkedColor },
+      message: `${setupName(checkedColor)}'s king is in check. Find a legal response.`,
+    };
   } else {
-    render();
+    captureFeedback = feedback.length ? { message: `${feedback.join("; ")}.`, piece: result.capturedPiece } : null;
   }
+  finishMove();
+  render();
 }
 
 function buildMatchRecord() {
@@ -1358,7 +1297,6 @@ function saveCompletedMatch() {
 function finishMove() {
   if (game.chess.isGameOver()) {
     saveCompletedMatch();
-    captureFeedback = null;
     screen = "results";
     return;
   }
@@ -1537,6 +1475,7 @@ app.addEventListener("click", (event) => {
   } else if (action === "rematch") {
     game = createGame({ w: setup.rosters.w, b: setup.rosters.b, tools: setup.tools });
     captureFeedback = null;
+    gameEndingFeedback = null;
     pendingCapture = null;
     pendingToolActivation = null;
     screen = "introduction";
@@ -1567,14 +1506,9 @@ app.addEventListener("click", (event) => {
       game.message = result.message;
       render();
     } else {
-      captureFeedback = { rctMessage: game.message };
-      showCinematic(result.cinematic);
+      captureFeedback = { rctMessage: game.message, piece: result.piece };
+      render();
     }
-  } else if (action === "decline-rct") {
-    declineReverseCursedTechnique(game, currentColor());
-    render();
-  } else if (action === "skip-cinematic") {
-    closeCinematic();
   }
 });
 

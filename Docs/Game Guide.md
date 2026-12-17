@@ -11,7 +11,7 @@ This guide describes the rules and controls currently implemented in this reposi
 - Each player starts with 0 Cursed Energy (CE), earns CE by moving, and can spend it to summon sorcerers.
 - Summoning is optional and does not replace the player's chess move.
 - Summoned sorcerers can use their rostered special moves; Binding Vows and Reverse Cursed Technique add optional turn actions.
-- Summon, domain, technique, recovery, and victory scenes can use optional WebGL cinematics. Normal chess remains on the 2D board.
+- Summons show a short mascot card with the character's domain and special moves. Domains and special moves report their effects and affected squares in the match HUD.
 - Captures, the move history, recent actions, cursed energy, and character references are visible in the match HUD.
 - Checkmate wins. Chess-detected draw positions end in a results screen with match statistics and a rematch option.
 - The landing page's **Match history** contains up to 50 completed games and their saved stats.
@@ -27,7 +27,7 @@ This guide describes the rules and controls currently implemented in this reposi
 7. When the game ends, review each player's moves, captures, summons, and remaining CE. If a local profile was selected, its lifetime stats, achievements, and roster-use counts are updated. Choose **Rematch** to play with the same rosters, or **Edit rosters** to change them.
 8. Open **Match history** from the landing page to review the 50 most recent completed games, including player stats and chess notation.
 9. Click **New match** to return to setup. Player names and rosters remain available to edit.
-10. Open **How to Play** from the landing page for the quick rules guide and 3D model credit. **Settings** can switch between face portraits and optional full-body mascot art, reduce motion, enable capture confirmation, disable cinematics, or lower their quality.
+10. Open **How to Play** from the landing page for the rules guide and asset credits. **Settings** can reduce motion, enable capture confirmation, and switch chess-piece styles.
 
 The single Jujutsu High arena uses the existing 2D board. The board supports clicking/tapping and keyboard navigation: focus a square, then use the arrow keys to move focus and Enter/Space to select. Drag-and-drop is not implemented.
 
@@ -117,7 +117,7 @@ Kings are never domain targets. A domain cannot remove a piece if that would lea
 
 ## Reverse Cursed Technique
 
-After a chess capture, the next player is offered a chance to restore the piece that was captured. Recovery costs **5 CE**, can be used once per match, and returns the piece to an unoccupied, safe square on its home rank. A hosted sorcerer and cursed tool return with their host piece. The offer is optional and applies only to the immediate next turn after a chess capture. A captured Zenin Cursed Tool blocks the offer.
+After capturing a non-pawn in chess, the player whose piece was taken may optionally open **Reverse Cursed Technique** from the match HUD. Recovery costs **5 CE**, may be used up to **twice per player per match**, and returns the piece to an unoccupied, safe square on its home rank. Pawns cannot be restored. A hosted sorcerer and cursed tool return with their host piece. The choice does not interrupt every capture; continue playing unless you choose to recover. A captured Zenin Cursed Tool blocks recovery for that capture.
 
 ## Binding Vows
 
@@ -126,11 +126,9 @@ You may bind one vow per turn before making your chess move:
 - **Oath of Restraint** costs **2 CE**, grants **4 CE**, and seals summoning and special moves for the rest of the turn. Choose it before summoning or using a special move.
 - **Oath of the Hunter** costs **3 CE** and adds **3 CE** to your next chess or technique capture that turn.
 
-## Optional 3D scenes and attribution
+## Visual effects
 
-Settings can disable WebGL cinematics or lower their quality. Scenes are presentation only and can be skipped; if WebGL is unavailable, the match continues on the 2D board. Reduce Motion also skips the scenes.
-
-The prepared chess pieces are derived from “Chess Set” by MSEECS 298, [Sketchfab](https://sketchfab.com/3d-models/chess-set-7f595dbb58cb409bbb893ad36a00381f), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Modifications: pawns were split into individual meshes, and pieces were recentered and scaled into a piece-only model.
+Summoning displays the sorcerer's full-body mascot and their domain and special-move reference for three seconds. The match HUD names what a domain or technique did and which squares it affected. Lightweight CSS transitions and locally bundled chess-piece artwork provide feedback for captures, checks, and game endings; the game does not use a 3D renderer. The 3D Staunton art comes from [chess.com-boards-and-pieces](https://github.com/GiorgioMegrelli/chess.com-boards-and-pieces/tree/v2.x/pieces/3d_staunton), which attributes the image set to Chess.com; the source repository does not declare a license.
 
 ## What is not playable yet
 

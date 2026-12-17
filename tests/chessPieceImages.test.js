@@ -18,3 +18,13 @@ test("each bundled chess-piece set has a valid PNG for every color and piece", (
     }
   }
 });
+
+test("the 3D Staunton moment-art set has a valid PNG for every color and piece", () => {
+  for (const color of colors) {
+    for (const type of types) {
+      const file = new URL(`../src/assets/chess-pieces/3d-staunton/${color}${type}.png`, import.meta.url);
+      const image = readFileSync(file);
+      assert.deepEqual(image.subarray(0, pngSignature.length), pngSignature, `3d-staunton/${color}${type}.png should be a PNG`);
+    }
+  }
+});

@@ -185,19 +185,19 @@ test("capturing a hidden cursed tool reveals it for +2 CE, blocks Zenin RCT, and
   const capture = movePiece(game, "a1", "a3");
   assert.equal(capture.ok, true);
   assert.equal(game.ce.w, 6);
-  assert.deepEqual(capture.toolReveal, { id: "zenin-cursed-tool", name: "Zenin Cursed Tool", gainedCe: 2 });
+  assert.deepEqual(capture.toolReveal, { id: "zenin-cursed-tool", name: "Zenin Cursed Tool", gainedCe: 2, piece: { type: "p", color: "b" } });
   assert.equal(game.lastCapture.blockRCT, true);
   assert.deepEqual(reverseCursedTechniqueTargets(game, "b"), []);
   assert.match(useReverseCursedTechnique(game, "b", "a7").message, /blocks Reverse Cursed Technique/);
 
   const recoverable = createGame();
-  recoverable.chess.load("4k3/8/8/8/8/p7/8/R3K3 w - - 0 1");
+  recoverable.chess.load("4k3/8/8/8/8/n7/8/R3K3 w - - 0 1");
   recoverable.toolHosts.a3 = { id: "playful-cloud", color: "b" };
   recoverable.weaponChoices.b = "playful-cloud";
   recoverable.ce.b = 5;
   assert.equal(movePiece(recoverable, "a1", "a3").ok, true);
-  assert.equal(useReverseCursedTechnique(recoverable, "b", "a7").ok, true);
-  assert.deepEqual(recoverable.toolHosts.a7, { id: "playful-cloud", color: "b" });
+  assert.equal(useReverseCursedTechnique(recoverable, "b", "b8").ok, true);
+  assert.deepEqual(recoverable.toolHosts.b8, { id: "playful-cloud", color: "b" });
 });
 
 test("Inverted Spear of Heaven bypasses the Zenin RCT effect but not the +2 CE reveal", () => {
@@ -210,6 +210,6 @@ test("Inverted Spear of Heaven bypasses the Zenin RCT effect but not the +2 CE r
   assert.equal(capture.ok, true);
 
   assert.equal(game.ce.w, 6);
-  assert.deepEqual(capture.toolReveal, { id: "zenin-cursed-tool", name: "Zenin Cursed Tool", gainedCe: 2 });
+  assert.deepEqual(capture.toolReveal, { id: "zenin-cursed-tool", name: "Zenin Cursed Tool", gainedCe: 2, piece: { type: "p", color: "b" } });
   assert.equal(game.lastCapture.blockRCT, false);
 });

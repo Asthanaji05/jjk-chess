@@ -280,24 +280,45 @@ test("Yuki's gravity domain grounds the strongest enemy piece in range", () => {
   assert.deepEqual(game.chess.get("e3"), { type: "n", color: "b" });
 });
 
-test("Reverse Cursed Technique restores a captured piece on a safe home-rank square", () => {
+test("Reverse Cursed Technique is optional, restores non-pawns, and is limited to two uses", () => {
   const game = createGame();
   game.ce.b = 5;
-  game.chess.load("4k3/8/8/8/8/p7/8/R3K3 w - - 0 1");
+  game.chess.load("4k3/8/8/8/8/n7/8/R3K3 w - - 0 1");
 
   const capture = movePiece(game, "a1", "a3");
   assert.equal(capture.ok, true);
   assert.equal(game.chess.turn(), "b");
-  assert.ok(reverseCursedTechniqueTargets(game, "b").includes("a7"));
+  assert.ok(reverseCursedTechniqueTargets(game, "b").includes("b8"));
 
-  const recovery = useReverseCursedTechnique(game, "b", "a7");
+  const recovery = useReverseCursedTechnique(game, "b", "b8");
 
   assert.equal(recovery.ok, true);
-  assert.deepEqual(game.chess.get("a7"), { type: "p", color: "b" });
+  assert.deepEqual(game.chess.get("b8"), { type: "n", color: "b" });
   assert.equal(game.ce.b, 0);
-  assert.equal(game.rctUsed.b, true);
+  assert.equal(game.rctUses.b, 1);
   assert.equal(game.chess.turn(), "b");
   assert.equal(useReverseCursedTechnique(game, "b", "b7").ok, false);
+
+  game.ce.b = 5;
+  game.chess.load("7k/8/8/8/8/8/8/R3K3 b - - 0 1");
+  game.lastCapture = { piece: { type: "r", color: "b" }, capturedColor: "b", blockRCT: false };
+  assert.ok(reverseCursedTechniqueTargets(game, "b").length > 0);
+  assert.equal(useReverseCursedTechnique(game, "b", "a8").ok, true);
+  assert.equal(game.rctUses.b, 2);
+
+  game.ce.b = 5;
+  game.lastCapture = { piece: { type: "b", color: "b" }, capturedColor: "b", blockRCT: false };
+  assert.deepEqual(reverseCursedTechniqueTargets(game, "b"), []);
+  assert.equal(useReverseCursedTechnique(game, "b", "b8").ok, false);
+});
+
+test("Reverse Cursed Technique cannot restore a captured pawn", () => {
+  const game = createGame();
+  game.ce.b = 10;
+  game.chess.load("4k3/8/8/8/8/p7/8/R3K3 w - - 0 1");
+  assert.equal(movePiece(game, "a1", "a3").ok, true);
+  assert.deepEqual(reverseCursedTechniqueTargets(game, "b"), []);
+  assert.match(useReverseCursedTechnique(game, "b", "a7").message, /cannot restore pawns/);
 });
 
 test("Binding Vows charge CE and apply their turn-bound consequences", () => {
