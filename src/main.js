@@ -142,9 +142,18 @@ function setupStageComplete(color) {
     && STARTING_TOOL_HOSTS[color].includes(setup.tools[color].square);
 }
 
+function randomToolLoadout(color) {
+  const tool = cursedTools[Math.floor(Math.random() * cursedTools.length)];
+  const hostSquares = STARTING_TOOL_HOSTS[color];
+  return {
+    id: tool.id,
+    square: hostSquares[Math.floor(Math.random() * hostSquares.length)],
+  };
+}
+
 function resetSetup() {
   setup.rosters = { w: randomSorcererRoster(), b: randomSorcererRoster() };
-  setup.tools = { w: { id: "", square: "" }, b: { id: "", square: "" } };
+  setup.tools = { w: randomToolLoadout("w"), b: randomToolLoadout("b") };
   setup.avatars = { w: null, b: null };
   setup.profileIds = { w: null, b: null };
   setup.stage = "white-config";
@@ -900,8 +909,8 @@ function renderSetup() {
   const sideLabel = isWhiteStage ? "White" : "Black";
   const stageTitle = isWhiteStage ? "Player 1 — take the device" : "Player 2 — take the device";
   const stageLede = isWhiteStage
-    ? "Randomize your roster, choose a cursed tool and host, then lock in and pass the device. Player 2 picks nothing — it stays hidden."
-    : "Randomize your roster and choose your cursed tool. Player 1's choices stay hidden until the match begins.";
+    ? "Your roster, cursed tool, and host piece are ready. Review or change them, then lock in and pass the device. Player 2's choices stay hidden."
+    : "Your roster, cursed tool, and host piece are ready. Review or change them, then enter the battlefield. Player 1's choices stay hidden.";
   app.innerHTML = `<div class="entry-shell content-screen setup-screen">
     <header class="entry-header">
       <a class="entry-brand" href="#" data-action="back-home" aria-label="Cursed Clash home">

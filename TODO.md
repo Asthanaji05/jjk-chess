@@ -15,6 +15,7 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 - [x] Use `chess.js` for legal chess moves, check/checkmate, castling, en passant, all four promotion choices, and supported draw detection.
 - [x] Implement hot-seat turns and the cursed energy economy: +1 per move, +3 per capture, capped at 12 CE.
 - [x] Let each player choose or randomize eight characters from the complete 26-character roster.
+- [x] Preselect a randomized roster, cursed tool, and valid host piece for each player so setup can be completed by pressing Next.
 - [x] Add sorcerer hosting, CE costs, one summon per turn, and 3×3 domain effects.
 - [x] Keep domain effects from removing kings or leaving the caster's king in check.
 - [x] Add one SVG crest per roster entry and tint SVG fills from roster colors.
