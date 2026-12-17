@@ -96,12 +96,14 @@ let setup = {
   // Multi-step, privacy-first flow: only the active player may see their
   // roster and hidden tool. The other side configures after a device pass.
   stage: "white-config",
+  step: 0,
 };
 
 let settings = {
   reduceMotion: false,
   confirmCaptures: false,
   pieceStyle: "neo",
+  flipBoardWithTurns: true,
 };
 let auxiliaryReturnScreen = "landing";
 let lastRenderedScreen = null;
@@ -228,6 +230,7 @@ function resetSetup() {
   setup.avatars = { w: null, b: null };
   setup.profileIds = { w: null, b: null };
   setup.stage = "white-config";
+  setup.step = 0;
 }
 
 function readableError(error) {
@@ -344,7 +347,7 @@ function selectedMoves() {
   return game.selected ? legalMoves(game, game.selected).map((move) => move.to) : [];
 }
 
-function renderSquare(square, piece, row, file, destinations, specialTargets = [], toolTargets = []) {
+function renderSquare(square, piece, row, file, destinations, specialTargets = [], toolTargets = [], flipped = false) {
   const host = game.hosts[square];
   const zone = game.zones.find((item) => {
     const df = Math.abs(item.center.charCodeAt(0) - square.charCodeAt(0));
@@ -375,14 +378,15 @@ function renderSquare(square, piece, row, file, destinations, specialTargets = [
     ? `<span class="host-mark" style="--sorcerer-color:${sorcererById.get(host.id).color}">${renderCrest(host.id)}</span>`
     : "";
   const coordinates = [
-    file === 0 ? `<span class="rank-label">${8 - row}</span>` : "",
-    row === 7 ? `<span class="file-label">${String.fromCharCode(97 + file)}</span>` : "",
+    file === 0 ? `<span class="rank-label">${flipped ? row + 1 : 8 - row}</span>` : "",
+    row === 7 ? `<span class="file-label">${String.fromCharCode(97 + (flipped ? 7 - file : file))}</span>` : "",
   ].join("");
 
   return `<button class="${classes.join(" ")}" ${zone ? `style="--domain-color:${zone.color}"` : ""} data-square="${square}" aria-label="${squareLabel}" aria-pressed="${isSelected}" tabindex="${isTabStop ? "0" : "-1"}" type="button">${pieceContent}${hostContent}${coordinates}</button>`;
 }
 
 function renderBoard() {
+  const flipped = settings.flipBoardWithTurns && currentColor() === "b";
   const board = game.chess.board();
   const destinations = selectedMoves();
   const selectedAbility = game.selectedSpecialMove;
@@ -392,9 +396,14 @@ function renderBoard() {
   const toolTargets = game.selectedToolHostSquare
     ? cursedToolCaptureTargets(game, game.selectedToolHostSquare)
     : [];
-  return board.map((rank, row) => rank.map((piece, file) => {
-    const square = `${String.fromCharCode(97 + file)}${8 - row}`;
-    return renderSquare(square, piece, row, file, destinations, targets, toolTargets);
+  const visualBoard = flipped
+    ? [...board].reverse().map((rank) => [...rank].reverse())
+    : board;
+  return visualBoard.map((rank, row) => rank.map((piece, file) => {
+    const logicalRow = flipped ? 7 - row : row;
+    const logicalFile = flipped ? 7 - file : file;
+    const square = `${String.fromCharCode(97 + logicalFile)}${8 - logicalRow}`;
+    return renderSquare(square, piece, row, file, destinations, targets, toolTargets, flipped);
   }).join("")).join("");
 }
 
@@ -431,16 +440,16 @@ function renderCursedToolControls() {
       : tool?.implementationStatus === "core-rule"
         ? "CORE CHESS RULE"
         : game.toolUsedThisTurn && canActivate ? "USED THIS TURN" : "EQUIPPED";
-  return `<section class="cursed-tool-section">
-    <div class="section-heading"><div><p class="eyebrow">YOUR HIDDEN CURSED TOOL</p><h2>${escapeHtml(tool.name)}</h2></div><span class="roster-count">${status}</span></div>
-    <div class="cursed-tool-card">${toolImage(tool.id, "cursed-tool-art")}<p>${escapeHtml(tool.description)}</p></div>
+  return `<details class="cursed-tool-section sidebar-foldout" ${active ? "open" : ""}>
+    <summary><span class="foldout-label"><small>HIDDEN CURSED TOOL</small><strong>${escapeHtml(tool.name)}</strong></span><span class="roster-count">${status}</span></summary>
+    <div class="foldout-body"><div class="cursed-tool-card">${toolImage(tool.id, "cursed-tool-art")}<p>${escapeHtml(tool.description)}</p></div>
     ${canActivate && hostSquare ? `<button class="tool-activation-button ${active ? "is-active" : ""}" type="button"
       data-tool-activation="${hostSquare}" aria-pressed="${active}"
       ${game.toolUsedThisTurn || !targets.length ? "disabled" : ""}>
       ${game.toolUsedThisTurn ? "Slaughter Demon · used" : `Activate Slaughter Demon${targets.length ? ` · ${targets.length} target${targets.length === 1 ? "" : "s"}` : ""}`}
     </button>` : ""}
     ${active ? `<p class="technique-hint" role="status">Choose an outlined piece two clear squares away. <button type="button" data-action="cancel-tool">Cancel</button></p>` : ""}
-  </section>`;
+  </div></details>`;
 }
 
 function renderSpecialMoveControls() {
@@ -450,7 +459,7 @@ function renderSpecialMoveControls() {
     .map(([square, host]) => ({ square, sorcerer: sorcererById.get(host.id) }))
     .filter(({ sorcerer }) => sorcerer?.specialMoves.length);
   if (!hosted.length) {
-    return `<section class="special-moves-section"><div class="section-heading"><div><p class="eyebrow">HOSTED TECHNIQUES</p><h2>Special moves</h2></div></div><p class="section-description">Summon a sorcerer to unlock their techniques.</p></section>`;
+    return `<details class="special-moves-section sidebar-foldout"><summary><span class="foldout-label"><small>HOSTED TECHNIQUES</small><strong>Special moves</strong></span><span class="roster-count">0</span></summary><div class="foldout-body"><p class="section-description">Summon a sorcerer to unlock their techniques.</p></div></details>`;
   }
   const hostControls = hosted.map(({ square, sorcerer }) => `
     <div class="special-host-group">
@@ -475,8 +484,9 @@ function renderSpecialMoveControls() {
         </button>`;
       }).join("")}</div>
     </div>`).join("");
-  return `<section class="special-moves-section">
-    <div class="section-heading"><div><p class="eyebrow">HOSTED TECHNIQUES</p><h2>Special moves</h2></div><span class="roster-count">${game.specialMoveUsedThisTurn ? "1/1" : "0/1"}</span></div>
+  return `<details class="special-moves-section sidebar-foldout" ${game.selectedSpecialMove ? "open" : ""}>
+    <summary><span class="foldout-label"><small>HOSTED TECHNIQUES</small><strong>Special moves</strong></span><span class="roster-count">${game.specialMoveUsedThisTurn ? "1/1" : "0/1"}</span></summary>
+    <div class="foldout-body">
     <p class="section-description">Choose a technique, then select its highlighted target. Each move can be used once per match.</p>
     ${hostControls}
     ${game.selectedSpecialMove ? (() => {
@@ -493,13 +503,12 @@ function renderSpecialMoveControls() {
               : "Select a highlighted square to use this special move.";
       return `<p class="technique-hint" role="status">${escapeHtml(hint)} <button type="button" data-action="cancel-special">Cancel</button></p>`;
     })() : ""}
-  </section>`;
+  </div></details>`;
 }
 
 function renderBindingVows() {
   const color = currentColor();
-  return `<section class="binding-vows-section">
-    <div class="section-heading"><div><p class="eyebrow">MAKE A SACRIFICE</p><h2>Binding Vows</h2></div><span class="roster-count">${game.vowUsedThisTurn ? "BOUND" : "OPTIONAL"}</span></div>
+  return `<details class="binding-vows-section sidebar-foldout"><summary><span class="foldout-label"><small>MAKE A SACRIFICE</small><strong>Binding Vows</strong></span><span class="roster-count">${game.vowUsedThisTurn ? "BOUND" : "OPTIONAL"}</span></summary><div class="foldout-body">
     <p class="section-description">A vow can only be chosen once per turn; its consequence lasts through your next chess move.</p>
     <div class="binding-vow-list">${bindingVows.map((vow) => {
       const restraintBlocked = vow.effect === "restraint" && (game.summonedThisTurn || game.specialMoveUsedThisTurn);
@@ -508,7 +517,7 @@ function renderBindingVows() {
         <span><strong>${escapeHtml(vow.name)}</strong><small>${escapeHtml(vow.description)}</small></span><b>${vow.cost} CE</b>
       </button>`;
     }).join("")}</div>
-  </section>`;
+  </div></details>`;
 }
 
 function renderEnergy(color, label) {
@@ -542,7 +551,10 @@ function renderCapturedTray(color) {
 function renderMoveHistory() {
   const moves = game.chess.history({ verbose: true });
   if (!moves.length) return `<li class="history-empty">No moves yet</li>`;
-  const turns = Array.from({ length: Math.ceil(moves.length / 2) }, (_, index) => {
+  const turnCount = Math.ceil(moves.length / 2);
+  const firstVisibleTurn = Math.max(0, turnCount - 7);
+  const turns = Array.from({ length: turnCount - firstVisibleTurn }, (_, offset) => {
+    const index = firstVisibleTurn + offset;
     const whiteMove = moves[index * 2];
     const blackMove = moves[index * 2 + 1];
     const isLatest = index === Math.floor((moves.length - 1) / 2);
@@ -555,11 +567,18 @@ function renderMoveHistory() {
   return turns;
 }
 
+function renderPlayerDock(color) {
+  const isWhite = color === "w";
+  const label = `${setupName(color)} · ${isWhite ? "WHITE · JUJUTSU HIGH" : "BLACK · CURSED SPIRITS"}`;
+  return `<div class="player-dock ${currentColor() === color ? "player-dock-active" : ""}" aria-label="${escapeHtml(label)}">
+    ${renderEnergy(color, setupName(color))}
+    ${renderCapturedTray(color)}
+  </div>`;
+}
+
 function renderMatch(focusSquare = null) {
   const color = currentColor();
   const player = escapeHtml(setupName(color)).toUpperCase();
-  const whiteName = escapeHtml(setupName("w"));
-  const blackName = escapeHtml(setupName("b"));
   const selectedPiece = game.selected ? game.chess.get(game.selected) : null;
   const selectedMoveCount = selectedPiece
     ? new Set(legalMoves(game, game.selected).map((move) => move.to)).size
@@ -604,6 +623,7 @@ function renderMatch(focusSquare = null) {
         </a>
         <div class="topbar-meta"><span class="online-dot"></span> LOCAL MATCH <span class="meta-divider"></span> HOT-SEAT</div>
         <div class="match-nav">
+          <button class="text-button board-flip-toggle" type="button" data-action="toggle-board-flip" aria-pressed="${settings.flipBoardWithTurns}">${settings.flipBoardWithTurns ? "FLIP WITH TURNS ON" : "FLIP WITH TURNS OFF"}</button>
           <button class="text-button" type="button" data-action="rules">HOW TO PLAY <span aria-hidden="true">↗</span></button>
           <button class="text-button" type="button" data-action="new-match">NEW MATCH</button>
         </div>
@@ -615,14 +635,7 @@ function renderMatch(focusSquare = null) {
             <div><p class="eyebrow">THE BATTLEFIELD</p><h1>One board. <em>Two curses.</em></h1></div>
             <button class="button button-quiet" data-action="new-match" type="button"><span aria-hidden="true">↻</span> New match</button>
           </div>
-          <div class="player-strip">
-            <div class="player-label"><span class="player-dot w"></span><strong title="${whiteName}">${whiteName}</strong><small>WHITE · JUJUTSU HIGH</small></div>
-            ${renderEnergy("w", setupName("w"))}
-            <span class="vs">VS</span>
-            ${renderEnergy("b", setupName("b"))}
-            <div class="player-label right"><span class="player-dot b"></span><strong title="${blackName}">${blackName}</strong><small>BLACK · CURSED SPIRITS</small></div>
-          </div>
-          <div class="captured-trays">${renderCapturedTray("w")}<span class="captures-divider">CAPTURES</span>${renderCapturedTray("b")}</div>
+          ${renderPlayerDock(settings.flipBoardWithTurns && color === "b" ? "w" : "b")}
           <div class="turn-banner ${color === "b" ? "black-turn" : ""} ${inCheck ? "check-active" : ""}" role="status" aria-live="polite">
             <span class="turn-indicator"></span><strong>${outcome}${checkText}</strong><span>${game.message}</span>
           </div>
@@ -643,6 +656,7 @@ function renderMatch(focusSquare = null) {
             <div class="board" role="group" aria-label="Chess board">${renderBoard()}</div>
           </div>
           <div class="board-footer"><span>♙  PIECES MOVE BY STANDARD CHESS RULES</span><span>FILE <b>A—H</b> <i></i> RANK <b>1—8</b></span></div>
+          ${renderPlayerDock(settings.flipBoardWithTurns ? color : "w")}
           ${selectedPiece ? `<div class="selection-guidance" role="status" aria-live="polite">
             <span><strong>${selectedPieceLabel}</strong> · ${selectedMoveCount ? `${selectedMoveCount} legal destinations. Dots are moves; rings are captures.` : "No legal destinations. Select another piece or clear selection."}</span>
             <button type="button" data-action="clear-selection">Clear</button>
@@ -666,19 +680,10 @@ function renderMatch(focusSquare = null) {
           </section>
           ${renderSpecialMoveControls()}
           ${renderCursedToolControls()}
-          <section class="ability-note">
-            <span class="note-icon">✦</span>
-            <div><strong>${activeSorcerer?.domain ? "DOMAIN EXPANSION" : "CURSED TECHNIQUES"}</strong><p>${activeSorcerer?.domain ? activeSorcerer.domain.description : activeSorcerer ? "This character has no domain expansion. Their hosted special moves remain available." : "Summoning activates a domain in the 3×3 area around its host and unlocks its special moves."}</p></div>
-          </section>
           ${renderBindingVows()}
-          <section class="match-log">
-            <div class="section-heading"><div><p class="eyebrow">MATCH FEED</p><h2>Recent actions</h2></div><span class="live-label"><i></i> LIVE</span></div>
-            <ol>${game.log.map((entry, index) => `<li class="${index === 0 ? "latest" : ""}"><span class="log-index">${String(game.log.length - index).padStart(2, "0")}</span><span>${entry}</span></li>`).join("")}</ol>
-          </section>
-          <div class="local-note"><span aria-hidden="true">◈</span> Your match stays in this browser. No account or server.</div>
+          <details class="match-log sidebar-foldout"><summary><span class="foldout-label"><small>MATCH FEED</small><strong>Recent actions</strong></span><span class="live-label"><i></i> LIVE</span></summary><div class="foldout-body"><ol>${game.log.slice(0, 4).map((entry, index) => `<li class="${index === 0 ? "latest" : ""}"><span class="log-index">${String(game.log.length - index).padStart(2, "0")}</span><span>${entry}</span></li>`).join("")}</ol></div></details>
         </aside>
       </main>
-      <footer class="footer"><span>CURSED CLASH <i>·</i> PROTOTYPE</span><span>BUILT FOR TWO PLAYERS, ONE SCREEN</span></footer>
     </div>
     <dialog class="rules-dialog" aria-labelledby="rules-title">
       <form method="dialog"><button class="dialog-close" aria-label="Close rules">×</button></form>
@@ -875,6 +880,10 @@ function renderSettings() {
         <input type="checkbox" data-setting="confirmCaptures" ${settings.confirmCaptures ? "checked" : ""}>
       </label>
       <label class="setting-row">
+        <span><strong>Flip board with turns</strong><small>Keep the player to move at the bottom of the board.</small></span>
+        <input type="checkbox" data-setting="flipBoardWithTurns" ${settings.flipBoardWithTurns ? "checked" : ""}>
+      </label>
+      <label class="setting-row">
         <span><strong>Chess piece style</strong><small>Switch the board pieces between Neo and Wood. This changes artwork only.</small></span>
         <select data-setting="pieceStyle" aria-label="Chess piece style">
           ${[["neo", "Neo (ejgfv)"], ["wood", "Wood"]].map(([value, label]) => `<option value="${value}" ${settings.pieceStyle === value ? "selected" : ""}>${label}</option>`).join("")}
@@ -1009,30 +1018,39 @@ function renderSetup() {
           <p class="content-lede">${stageLede}</p></div>
         <span class="setup-step">${stepNumber} <i></i> 02</span>
       </div>
-      <div class="player-name-fields single">
-        <label><span><i class="player-dot ${color}"></i> ${sideLabel.toUpperCase()} PLAYER NAME</span>
-          <input type="text" maxlength="20" autocomplete="off" data-player-name="${color}" value="${escapeHtml(setup.names[color])}" aria-label="${sideLabel} player name"></label>
-      </div>
-      <div class="local-profile-grid single">${renderProfileControls(color)}</div>
-      ${profileError ? `<p class="history-storage-error" role="alert">Local profile: ${escapeHtml(profileError)}</p>` : ""}
-      <div class="setup-workspace">
-        <section class="roster-draft-panel" aria-label="${sideLabel} randomized roster">
-          <div class="section-heading"><div><p class="eyebrow">FATE DEALS YOUR HAND</p><h2>Roster of eight</h2></div>
-            <button class="button randomize-button" type="button" data-action="randomize-roster" aria-label="Randomize ${sideLabel} roster">↻ Reroll roster</button></div>
-          <p class="section-description">Sorcerers are drawn at random — every match is a new hand to master. The pick does not change standard chess pieces or their moves.</p>
-          <div class="setup-roster-grid">${renderSetupRoster(color)}</div>
-          <section class="tool-loadouts" aria-label="Choose cursed tool and host piece">
-            <div class="tool-loadouts-intro"><p class="eyebrow">YOUR HIDDEN CURSED TOOL</p><p>Kept secret until the match begins.</p></div>
+      <div class="setup-carousel-frame" aria-label="${sideLabel} setup steps">
+        <div class="setup-carousel-track" style="--setup-step:${setup.step}">
+          <section class="setup-slide" aria-label="Step 1: player details" ${setup.step === 0 ? "" : "aria-hidden=\"true\" inert"}>
+            <div class="setup-slide-heading"><p class="eyebrow">01 · YOUR SIDE</p><h2>Make this side yours</h2><p>Choose a name and, if you want, connect a local profile.</p></div>
+            <div class="setup-identity-grid">
+              <label class="setup-name-field"><span><i class="player-dot ${color}"></i> ${sideLabel.toUpperCase()} PLAYER NAME</span>
+                <input type="text" maxlength="20" autocomplete="off" data-player-name="${color}" value="${escapeHtml(setup.names[color])}" aria-label="${sideLabel} player name"></label>
+              ${renderProfileControls(color)}
+            </div>
+            ${profileError ? `<p class="history-storage-error" role="alert">Local profile: ${escapeHtml(profileError)}</p>` : ""}
+          </section>
+          <section class="setup-slide" aria-label="Step 2: sorcerer roster" ${setup.step === 1 ? "" : "aria-hidden=\"true\" inert"}>
+            <div class="section-heading"><div><p class="eyebrow">02 · FATE DEALS YOUR HAND</p><h2>Roster of eight</h2></div>
+              <button class="button randomize-button" type="button" data-action="randomize-roster" aria-label="Randomize ${sideLabel} roster">↻ Reroll roster</button></div>
+            <p class="section-description">A fresh hand of sorcerers for this match. Their choices change cursed techniques, not standard chess movement.</p>
+            <div class="setup-roster-grid">${renderSetupRoster(color)}</div>
+          </section>
+          <section class="setup-slide" aria-label="Step 3: cursed tool" ${setup.step === 2 ? "" : "aria-hidden=\"true\" inert"}>
+            <div class="section-heading"><div><p class="eyebrow">03 · HIDDEN CURSED TOOL</p><h2>Choose your perk</h2></div><span class="roster-count">SECRET UNTIL REVEALED</span></div>
+            <p class="section-description">Pick a tool and host piece. Your opponent only discovers it if they capture its host.</p>
             ${renderToolLoadout(color)}
           </section>
-        </section>
+        </div>
       </div>
       <div class="setup-bottom">
-        <div class="arena-summary"><span class="arena-icon">◈</span><span><strong>Jujutsu High</strong><small>Single default arena · Standard 2D chess board</small></span></div>
-        <button class="button button-primary setup-start" type="button" data-action="${isWhiteStage ? "advance-to-black" : "start-introduction"}" ${stageComplete ? "" : "disabled"}>
-          ${setupStartLabel()}
-          <span aria-hidden="true">→</span>
-        </button>
+        <div class="setup-carousel-status"><span class="setup-step-count">STEP ${String(setup.step + 1).padStart(2, "0")} <i></i> 03</span><div class="setup-step-dots" aria-hidden="true">${[0,1,2].map((index) => `<i class="${index <= setup.step ? "is-active" : ""}"></i>`).join("")}</div></div>
+        <div class="setup-carousel-actions">
+          <button class="button button-quiet" type="button" data-action="setup-back" ${setup.step === 0 ? "disabled" : ""}>Back</button>
+          <button class="button button-primary setup-start" type="button" data-action="setup-next" ${setup.step === 2 && !stageComplete ? "disabled" : ""}>
+            ${setup.step < 2 ? "Next" : isWhiteStage ? "Pass to Player 2" : "Enter the battlefield"}
+            <span aria-hidden="true">→</span>
+          </button>
+        </div>
       </div>
       ${profileCreationColor ? `<dialog class="profile-dialog" aria-labelledby="profile-dialog-title">
       <p class="eyebrow">LOCAL PLAYER PROFILE</p>
@@ -1063,12 +1081,20 @@ function renderIntroRoster(color) {
 }
 
 function renderIntroduction() {
+  const featured = (color) => {
+    const id = setup.avatars[color] || setup.rosters[color][0]?.id;
+    const otherId = setup.avatars.w || setup.rosters.w[0]?.id;
+    if (color === "b" && !setup.avatars.b && id === otherId) {
+      const distinct = setup.rosters.b.find((sorcerer) => sorcerer.id !== otherId);
+      if (distinct) return sorcererById.get(distinct.id);
+    }
+    return sorcererById.get(id);
+  };
   const playerCard = (color) => {
-    const avatarId = setup.avatars[color] || setup.rosters[color][0]?.id;
+    const avatarId = featured(color)?.id;
     const sideName = color === "w" ? "WHITE · JUJUTSU HIGH" : "BLACK · CURSED SPIRITS";
     const featuredSorcerer = sorcererById.get(avatarId);
-    return `<article class="intro-player intro-${color}" style="--featured-color:${featuredSorcerer?.color || "#37d9b0"}">
-      ${characterImage(avatarId, "mascot", "intro-mascot-bg")}
+    return `<article class="intro-player intro-${color}">
       <div class="intro-portrait" style="--sorcerer-color:${sorcererById.get(avatarId)?.color || "#37d9b0"}">${characterImage(avatarId, "face", "intro-avatar")}</div>
       <div class="intro-player-copy"><p class="eyebrow">${sideName}</p><h2>${escapeHtml(setupName(color))}</h2>
         <p>8 randomized sorcerers · hidden cursed tool equipped.</p>
@@ -1079,6 +1105,12 @@ function renderIntroduction() {
   app.innerHTML = `<div class="entry-shell content-screen introduction-screen">
     ${entryHeader("REVEAL · BOTH SIDES", "back-to-setup", "Edit setup")}
     <main class="introduction-main">
+      <div class="intro-background" aria-hidden="true">
+        ${["w", "b"].map((color) => {
+          const sorcerer = featured(color);
+          return `<div class="intro-background-mascot intro-background-${color}" style="--featured-color:${sorcerer?.color || "#37d9b0"}">${characterImage(sorcerer?.id, "mascot", "")}</div>`;
+        }).join("")}
+      </div>
       <p class="eyebrow">TWO PLAYERS · ONE BATTLEFIELD</p>
       <h1>Meet the players</h1>
       <p class="content-lede">The secret is over — both rosters and tools are revealed. White moves first; pass the device after every move.</p>
@@ -1091,6 +1123,13 @@ function renderIntroduction() {
         <button class="button button-primary" type="button" data-action="begin-match">Enter the battlefield <span aria-hidden="true">→</span></button>
       </div>
     </main>
+    <dialog class="orientation-dialog" aria-labelledby="orientation-title">
+      <p class="eyebrow">BEFORE THE FIRST MOVE</p>
+      <h2 id="orientation-title">Choose your board view</h2>
+      <p class="content-lede">Keep the player whose turn it is at the bottom, or keep White at the bottom for the whole match.</p>
+      <label class="orientation-choice"><input type="checkbox" data-match-flip ${settings.flipBoardWithTurns ? "checked" : ""}><span><strong>Flip board with turns</strong><small>You can also change this during the match.</small></span></label>
+      <div class="orientation-actions"><button class="button" type="button" data-action="cancel-match-start">Back</button><button class="button button-primary" type="button" data-action="confirm-match-start">Start match <span aria-hidden="true">→</span></button></div>
+    </dialog>
   </div>`;
 }
 
@@ -1474,7 +1513,10 @@ app.addEventListener("click", (event) => {
   }
 
   const action = event.target.closest("[data-action]")?.dataset.action;
-  if (action === "match-history") {
+  if (action === "toggle-board-flip") {
+    settings.flipBoardWithTurns = !settings.flipBoardWithTurns;
+    render();
+  } else if (action === "match-history") {
     refreshLocalData();
     screen = "match-history";
     render();
@@ -1500,6 +1542,27 @@ app.addEventListener("click", (event) => {
       screen = "how-to-play";
       render();
     }
+  } else if (action === "setup-back") {
+    if (setup.step > 0) {
+      setup.step -= 1;
+      render();
+    }
+  } else if (action === "setup-next") {
+    if (setup.step < 2) {
+      setup.step += 1;
+      render();
+    } else if (setup.stage === "white-config" && setupStageComplete("w")) {
+      saveSelectedProfile("w");
+      setup.stage = "black-config";
+      setup.step = 0;
+      render();
+    } else if (setup.stage === "black-config" && setupIsReady()) {
+      saveSelectedProfile("w");
+      saveSelectedProfile("b");
+      game = createGame({ w: setup.rosters.w, b: setup.rosters.b, tools: setup.tools });
+      screen = "introduction";
+      render();
+    }
   } else if (action === "advance-to-black") {
     if (!setupStageComplete("w")) return;
     saveSelectedProfile("w");
@@ -1516,6 +1579,11 @@ app.addEventListener("click", (event) => {
     screen = "setup";
     render();
   } else if (action === "begin-match") {
+    app.querySelector(".orientation-dialog").showModal();
+  } else if (action === "cancel-match-start") {
+    app.querySelector(".orientation-dialog")?.close();
+  } else if (action === "confirm-match-start") {
+    settings.flipBoardWithTurns = Boolean(app.querySelector("[data-match-flip]")?.checked);
     playerElapsedMs = { w: 0, b: 0 };
     manualResult = null;
     turnStartedAt = performance.now();
@@ -1661,6 +1729,7 @@ app.addEventListener("input", (event) => {
   if (setting.dataset.setting === "reduceMotion") {
     app.classList.toggle("reduce-motion", settings.reduceMotion);
   }
+  if (setting.dataset.setting === "flipBoardWithTurns") render();
 });
 
 app.addEventListener("change", (event) => {

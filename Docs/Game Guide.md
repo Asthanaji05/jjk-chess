@@ -5,21 +5,22 @@ This guide describes the rules and controls currently implemented in this reposi
 ## At a glance
 
 - Two players share one device and take turns on the same board. White moves first.
-- Before a match, each player enters a name, selects eight sorcerers (or randomizes their roster), and equips one cursed tool to a starting non-king piece. The rosters may overlap.
+- Private setup uses a three-step carousel for player details, roster, and cursed tool. Player 1 finishes and passes the device to Player 2; each side's choices stay private until the reveal. Rosters are randomized by default and may overlap.
 - Players can select saved local profiles or create profiles to preserve names and rosters on this browser.
 - The game uses standard chess movement and check rules, with chess legality handled by `chess.js`.
-- The match view prioritizes a large board; the current player's sorcerers, move history, and match actions sit in the sidebar.
+- Before starting, players choose whether the board flips with turns. The desktop match view fits the viewport without page or sidebar scrolling. The chessboard stays centered and prominent, the opponent appears above it, and the player to move appears below it. The orientation can still be changed from the match header or Settings.
+- The sidebar shows a 4×2 sorcerer roster, recent move history, and draw/resign actions. Special moves, cursed-tool details, vows, and the match feed stay collapsed until opened.
 - Each player starts with 3 Cursed Energy (CE), earns 1 CE per move and 3 extra CE for a capture, and can spend it to summon sorcerers.
 - Summoning is optional and does not replace the player's chess move.
 - Summoned sorcerers can use their rostered special moves; Binding Vows and Reverse Cursed Technique add optional turn actions.
-- Summons show a short mascot card with the character's domain and special moves. Domains and special moves report their effects and affected squares in the match HUD.
+- Summons show a short mascot card with the character's domain and special moves. The pre-match introduction places both featured full-body mascots in the page background. Domains and special moves report their effects and affected squares in the match HUD.
 - Captures, the move history, recent actions, cursed energy, and character references are visible in the match HUD.
 - Checkmate wins. Chess-detected draw positions end in a results screen with match statistics and a rematch option. A winner's sorcerer mascot appears with their domain and team-color accent.
 - The landing page's **Match history** contains up to 50 completed games and their saved stats.
 
 ## Controls
 
-1. Select an existing local profile or enter player names and eight-character rosters on the setup screen. Use the White/Black roster tabs to choose each side's cursed tool and a starting non-king host piece. **Create profile** saves that player's name and roster in this browser; tool choices are selected for each match. Both sides may choose the same characters, but the same profile cannot be selected for both sides.
+1. Each player moves through three setup slides: name/profile, roster, then cursed tool and host piece. **Next** advances; Player 1 passes the device to Player 2 after the last slide. **Create profile** saves that player's name and roster in this browser; tool choices are selected for each match. Both sides may choose the same characters, but the same profile cannot be selected for both sides.
 2. Review the player introduction, then begin. White moves first. After each move, pass the device to the named next player and choose **I'm ready** to reveal the board.
 3. Click or tap one of your pieces. Its legal destinations are highlighted: dots for empty squares and rings for captures. A status hint gives the selected piece and destination count.
 4. Click or tap a highlighted square to move there. Click the selected piece again to clear it, or select another friendly piece. If **Confirm captures** is enabled in Settings, confirm or cancel before a capture is made.
@@ -137,4 +138,4 @@ Summoning displays the sorcerer's full-body mascot and their domain and special-
 
 ## What is not playable yet
 
-Sukuna's Finger signature charges, sorcerer X-factor capture rewards, AI opponents, and saving/resuming in-progress matches are not implemented. Resignation, draw-offer controls, clocks, and arbiter procedures are not part of this local-game interface. Use **New match** to return to setup.
+Sukuna's Finger signature charges, sorcerer X-factor capture rewards, AI opponents, and saving/resuming in-progress matches are not implemented. Clocks show elapsed turn time but do not enforce a limit. Use **New match** to return to setup.

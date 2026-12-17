@@ -40,8 +40,9 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 - [x] Add an animated CSS landing page with local play, how-to-play, and settings options.
 - [x] Add local hot-seat setup for player names and rosters, with the single Jujutsu High arena.
 - [x] Use face portraits in setup and full-body mascot art in three-second summon cards.
+- [x] Make private setup a three-step Player 1/Player 2 carousel and fit it to desktop without page scrolling.
 - [x] Add a pre-match player introduction and private turn handoff.
-- [x] Show both featured sorcerers' full-body mascots clearly in their pre-match player cards.
+- [x] Show both featured sorcerers' full-body mascots as color-lit page background art on the pre-match introduction.
 
 ### Phase 3: core match HUD and feedback
 
@@ -53,6 +54,7 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 - [x] Add check and checkmate feedback, followed by a results screen with match stats and rematch action.
 - [x] Feature the winner's full-body sorcerer mascot and roster color on the results screen.
 - [x] Prioritize the gameplay board and reorganize the sidebar around sorcerers, move history, and match actions.
+- [x] Fit the desktop match to the viewport without page/sidebar scrolling, remove the match footer, support player-at-bottom board flipping, and collapse secondary sidebar systems.
 
 ### Phase 4: cursed techniques and visual feedback
 
