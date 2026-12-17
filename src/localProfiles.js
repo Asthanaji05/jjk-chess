@@ -34,7 +34,9 @@ function isLocalProfile(value) {
     && Object.entries(value.mastery).every(([id, count]) => sorcererIds.has(id) && isNonNegativeInteger(count))
     && Array.isArray(value.achievements)
     && new Set(value.achievements).size === value.achievements.length
-    && value.achievements.every((id) => achievementIds.has(id));
+    && value.achievements.every((id) => achievementIds.has(id))
+    && (value.avatar === undefined
+      || (typeof value.avatar === "string" && sorcererIds.has(value.avatar)));
 }
 
 function assertStorage(storage) {
@@ -75,11 +77,12 @@ export function saveLocalProfile(profile, storage = globalThis.localStorage) {
   return profiles;
 }
 
-export function createLocalProfile(name, roster, storage = globalThis.localStorage) {
+export function createLocalProfile(name, roster, storage = globalThis.localStorage, avatar = null) {
   const profile = {
     id: `profile-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`,
     name: name.trim(),
     roster: [...roster],
+    avatar: avatar || roster[0] || sorcerers[0].id,
     stats: { matches: 0, wins: 0, losses: 0, draws: 0, captures: 0, summons: 0, moves: 0, checkmates: 0 },
     mastery: {},
     achievements: [],

@@ -83,10 +83,17 @@ let setup = {
   names: { w: "Player 1", b: "Player 2" },
   rosters: { w: [], b: [] },
   tools: { w: { id: "", square: "" }, b: { id: "", square: "" } },
+  avatars: { w: null, b: null },
   profileIds: { w: null, b: null },
   activeColor: "w",
   previewId: sorcerers[0].id,
+  // Multi-step, privacy-first flow: only the active player may see their
+  // roster and hidden tool. The other side is configured after a handoff.
+  stage: "white-config",
+  randomizeOnly: true,
 };
+
+const SETUP_STAGES = ["white-config", "white-handoff", "black-config", "ready"];
 let settings = {
   showMascots: false,
   reduceMotion: false,
@@ -136,6 +143,12 @@ function setupIsReady() {
     && STARTING_TOOL_HOSTS[color].includes(setup.tools[color].square));
 }
 
+function setupStageComplete(color) {
+  return setupName(color) && rosterIsComplete(color)
+    && cursedToolById.has(setup.tools[color].id)
+    && STARTING_TOOL_HOSTS[color].includes(setup.tools[color].square);
+}
+
 function readableError(error) {
   return error instanceof Error ? error.message : "An unknown storage error occurred.";
 }
@@ -176,6 +189,7 @@ function saveSelectedProfile(color) {
       ...profile,
       name: setupName(color),
       roster: setup.rosters[color].map(({ id }) => id),
+      avatar: setup.avatars[color] || profile.avatar || setup.rosters[color][0]?.id,
     });
     profileError = "";
     return true;
@@ -206,10 +220,30 @@ function renderProfileSummary(color) {
   </details>`;
 }
 
+function renderSetupRoster(color) {
+  return game === null ? "" : setup.rosters[color].map((sorcerer) => `
+    <span class="setup-roster-slot" style="--sorcerer-color:${sorcerer.color}" title="${escapeHtml(sorcerer.name)}">
+      ${characterImage(sorcerer.id, "face", "setup-face")}
+      <b>${sorcerer.cost}<small>CE</small></b>
+    </span>`).join("");
+}
+
+function renderAvatarPicker(color) {
+  const activeAvatar = setup.avatars[color] || setup.rosters[color][0]?.id || sorcerers[0].id;
+  return `<div class="avatar-picker" role="radiogroup" aria-label="Profile picture">
+    ${sorcerers.map((sorcerer) => `
+      <button class="avatar-option ${activeAvatar === sorcerer.id ? "is-active" : ""}" type="button"
+        role="radio" aria-checked="${activeAvatar === sorcerer.id}" aria-label="${escapeHtml(sorcerer.name)}"
+        data-avatar-pick="${sorcerer.id}" data-avatar-color="${color}"
+        title="${escapeHtml(sorcerer.name)}" style="--sorcerer-color:${sorcerer.color}">
+        ${characterImage(sorcerer.id, "face", "avatar-face")}
+      </button>`).join("")}
+  </div>`;
+}
+
 function renderProfileControls(color) {
   const opponentColor = color === "w" ? "b" : "w";
   const selectedProfile = setup.profileIds[color];
-  const canCreate = rosterIsComplete(color);
   return `<section class="profile-control">
     <label><span>${color === "w" ? "WHITE" : "BLACK"} LOCAL PROFILE</span>
       <select data-profile-select="${color}">
@@ -217,7 +251,8 @@ function renderProfileControls(color) {
         ${localProfiles.map((profile) => `<option value="${escapeHtml(profile.id)}" ${selectedProfile === profile.id ? "selected" : ""} ${setup.profileIds[opponentColor] === profile.id ? "disabled" : ""}>${escapeHtml(profile.name)}</option>`).join("")}
       </select>
     </label>
-    <button class="button profile-save-button" type="button" data-action="save-profile" data-profile-color="${color}" ${canCreate ? "" : "disabled"}>${selectedProfile ? "Save profile" : "Create profile"}</button>
+    ${renderAvatarPicker(color)}
+    <button class="button profile-save-button" type="button" data-action="save-profile" data-profile-color="${color}" ${setupStageComplete(color) ? "" : "disabled"}>${selectedProfile ? "Save profile" : "Create profile"}</button>
     ${renderProfileSummary(color)}
   </section>`;
 }
@@ -757,21 +792,12 @@ function renderSettings() {
 }
 
 function renderSetupRoster(color) {
-  const selectedIds = new Set(setup.rosters[color].map((sorcerer) => sorcerer.id));
-  const isFull = rosterIsComplete(color);
-  return sorcerers.map((sorcerer) => {
-    const selected = selectedIds.has(sorcerer.id);
-    const disabled = isFull && !selected;
-    const domain = sorcerer.domain?.name || "No domain";
-    return `<button class="setup-character ${selected ? "is-selected" : ""}" type="button"
-      data-setup-sorcerer="${sorcerer.id}" aria-pressed="${selected}" ${disabled ? "disabled" : ""}
-      style="--sorcerer-color:${sorcerer.color}" title="${escapeHtml(sorcerer.name)} · ${escapeHtml(domain)}">
+  return setup.rosters[color].map((sorcerer, index) => `
+    <span class="setup-roster-slot" style="--sorcerer-color:${sorcerer.color}" title="${escapeHtml(sorcerer.name)} · ${escapeHtml(sorcerer.domain?.name || "No domain")}">
       ${characterImage(sorcerer.id, "face", "setup-face")}
-      <span class="setup-character-copy"><strong>${escapeHtml(sorcerer.name)}</strong><small>${escapeHtml(domain)}</small></span>
-      <span class="setup-cost">${sorcerer.cost} <small>CE</small></span>
-      <span class="setup-check" aria-hidden="true">${selected ? "✓" : "+"}</span>
-    </button>`;
-  }).join("");
+      <b>${sorcerer.cost}<small>CE</small></b>
+      <i>${index + 1}</i>
+    </span>`).join("");
 }
 
 function toolImage(id, className = "") {
@@ -849,83 +875,71 @@ function renderToolLoadout(color) {
 }
 
 function setupStartLabel() {
-  const missingCharacters = Math.max(0, 8 - setup.rosters.w.length) + Math.max(0, 8 - setup.rosters.b.length);
-  if (missingCharacters) return `Choose ${missingCharacters} more characters`;
-  const missingToolLoadouts = ["w", "b"].filter((color) => !cursedToolById.has(setup.tools[color].id)
-    || !STARTING_TOOL_HOSTS[color].includes(setup.tools[color].square));
-  if (missingToolLoadouts.length === 1) {
-    return `Choose ${missingToolLoadouts[0] === "w" ? "White" : "Black"} tool and host`;
+  if (setup.stage === "white-config") {
+    return setupStageComplete("w") ? "Lock in & pass the device" : "Finish your setup to continue";
   }
-  if (missingToolLoadouts.length) return "Choose both tools and hosts";
-  return "Meet the players";
+  return setupStageComplete("b") ? "Enter the battlefield" : "Finish your setup to continue";
 }
 
 function renderSetup() {
-  const color = setup.activeColor;
+  const stage = setup.stage;
+  const color = stage === "black-config" ? "b" : "w";
   const activeRoster = setup.rosters[color];
-  const preview = sorcererById.get(setup.previewId) || sorcerers[0];
-  const ready = setupIsReady();
+  const stageComplete = setupStageComplete(color);
+  const isWhiteStage = stage === "white-config";
+  const stepNumber = isWhiteStage ? "01" : "02";
+  const sideLabel = isWhiteStage ? "White" : "Black";
+  const stageTitle = isWhiteStage ? "Player 1 — take the device" : "Player 2 — take the device";
+  const stageLede = isWhiteStage
+    ? "Randomize your roster, choose a cursed tool and host, then lock in and pass the device. Player 2 picks nothing — it stays hidden."
+    : "Randomize your roster and choose your cursed tool. Player 1's choices stay hidden until the match begins.";
   app.innerHTML = `<div class="entry-shell content-screen setup-screen">
     <header class="entry-header">
       <a class="entry-brand" href="#" data-action="back-home" aria-label="Cursed Clash home">
         <span class="brand-mark">呪</span><strong>CURSED CLASH</strong>
       </a>
-      <span class="entry-header-section">MATCH SETUP · 1 / 2</span>
+      <span class="entry-header-section">PRIVATE SETUP · STEP ${stepNumber} / 02</span>
       <div class="setup-header-actions">
         <button class="text-button" type="button" data-action="settings">SETTINGS</button>
-        <button class="button button-quiet" type="button" data-action="back-home">Back</button>
+        <button class="button button-quiet" type="button" data-action="back-home">Cancel match</button>
       </div>
     </header>
     <main class="setup-main">
       <div class="setup-title-row">
-        <div><p class="eyebrow">PREPARE YOUR BATTLE</p><h1>Choose your roster</h1>
-          <p class="content-lede">Name both players and choose eight sorcerers per side. Roster overlap is allowed.</p></div>
-        <span class="setup-step">01 <i></i> 02</span>
+        <div><p class="eyebrow ${isWhiteStage ? "" : "side-black"}">PRIVACY FIRST · ${sideLabel.toUpperCase()} SIDE</p>
+          <h1>${stageTitle}</h1>
+          <p class="content-lede">${stageLede}</p></div>
+        <span class="setup-step">${stepNumber} <i></i> 02</span>
       </div>
-      <div class="local-profile-grid">${renderProfileControls("w")}${renderProfileControls("b")}</div>
+      <div class="player-name-fields single">
+        <label><span><i class="player-dot ${color}"></i> ${sideLabel.toUpperCase()} PLAYER NAME</span>
+          <input type="text" maxlength="20" autocomplete="off" data-player-name="${color}" value="${escapeHtml(setup.names[color])}" aria-label="${sideLabel} player name"></label>
+      </div>
+      <div class="local-profile-grid single">${renderProfileControls(color)}</div>
       ${profileError ? `<p class="history-storage-error" role="alert">Local profile: ${escapeHtml(profileError)}</p>` : ""}
-      <div class="player-name-fields">
-        <label><span><i class="player-dot w"></i> WHITE PLAYER</span><input type="text" maxlength="20" autocomplete="off" data-player-name="w" value="${escapeHtml(setup.names.w)}" aria-label="White player name"></label>
-        <label><span><i class="player-dot b"></i> BLACK PLAYER</span><input type="text" maxlength="20" autocomplete="off" data-player-name="b" value="${escapeHtml(setup.names.b)}" aria-label="Black player name"></label>
-      </div>
-      <section class="tool-loadouts" aria-label="Choose cursed tools and host pieces">
-        <div class="tool-loadouts-intro"><p class="eyebrow">HIDDEN CURSED TOOLS</p><p>Equip one tool to a starting non-king piece for ${color === "w" ? "White" : "Black"}. Switch roster tabs to edit the other side; profiles save rosters, not tool choices.</p></div>
-        ${renderToolLoadout(color)}
-      </section>
-      <div class="roster-toolbar">
-        <div class="roster-tabs" role="group" aria-label="Choose whose roster to edit">
-          ${["w", "b"].map((side) => `<button type="button" data-roster-side="${side}" aria-pressed="${color === side}">
-            <span class="player-dot ${side}"></span>${side === "w" ? "White" : "Black"} <b>${setup.rosters[side].length}/8</b>
-          </button>`).join("")}
-        </div>
-        <button class="button randomize-button" type="button" data-action="randomize-roster">↻ Randomize ${color === "w" ? "White" : "Black"}</button>
-      </div>
       <div class="setup-workspace">
-        <section class="setup-roster-grid" aria-label="${color === "w" ? "White" : "Black"} roster selection">
-          ${renderSetupRoster(color)}
+        <section class="roster-draft-panel" aria-label="${sideLabel} randomized roster">
+          <div class="section-heading"><div><p class="eyebrow">FATE DEALS YOUR HAND</p><h2>Roster of eight</h2></div>
+            <button class="button randomize-button" type="button" data-action="randomize-roster" aria-label="Randomize ${sideLabel} roster">↻ Reroll roster</button></div>
+          <p class="section-description">Sorcerers are drawn at random — every match is a new hand to master. The pick does not change standard chess pieces or their moves.</p>
+          <div class="setup-roster-grid">${renderSetupRoster(color)}</div>
+          <section class="tool-loadouts" aria-label="Choose cursed tool and host piece">
+            <div class="tool-loadouts-intro"><p class="eyebrow">YOUR HIDDEN CURSED TOOL</p><p>Kept secret until the match begins.</p></div>
+            ${renderToolLoadout(color)}
+          </section>
         </section>
-        <aside class="setup-preview">
-          <div class="preview-art" style="--sorcerer-color:${preview.color}">${featuredCharacterArt(preview.id, "preview-character")}</div>
-          <p class="eyebrow">CHARACTER PREVIEW</p><h2>${escapeHtml(preview.name)}</h2>
-          <p class="preview-domain">${escapeHtml(preview.domain?.name || "No domain expansion")}</p>
-          <p class="preview-description">${escapeHtml(preview.domain?.description || preview.specialMoves[0]?.description || "A member of your available roster.")}</p>
-          <div class="preview-roster-count"><span>Selected for ${color === "w" ? "White" : "Black"}</span><b>${activeRoster.length} / 8</b></div>
-          <div class="preview-meter" aria-hidden="true"><i style="width:${activeRoster.length * 12.5}%"></i></div>
-        </aside>
       </div>
       <div class="setup-bottom">
         <div class="arena-summary"><span class="arena-icon">◈</span><span><strong>Jujutsu High</strong><small>Single default arena · Standard 2D chess board</small></span></div>
-        <button class="button button-primary setup-start" type="button" data-action="start-introduction" ${ready ? "" : "disabled"}>
+        <button class="button button-primary setup-start" type="button" data-action="${isWhiteStage ? "advance-to-black" : "start-introduction"}" ${stageComplete ? "" : "disabled"}>
           ${setupStartLabel()}
           <span aria-hidden="true">→</span>
         </button>
       </div>
-      <p class="setup-footnote">Both players may select the same characters. The roster pick does not change standard chess pieces or their moves.</p>
-    </main>
-    ${profileCreationColor ? `<dialog class="profile-dialog" aria-labelledby="profile-dialog-title">
+      ${profileCreationColor ? `<dialog class="profile-dialog" aria-labelledby="profile-dialog-title">
       <p class="eyebrow">LOCAL PLAYER PROFILE</p>
-      <h2 id="profile-dialog-title">Save ${profileCreationColor === "w" ? "White" : "Black"} player</h2>
-      <p class="content-lede">The name and eight-character roster will be stored in this browser.</p>
+      <h2 id="profile-dialog-title">Save ${sideLabel} player</h2>
+      <p class="content-lede">The name, avatar, and randomized roster will be stored in this browser.</p>
       ${profileError ? `<p class="history-storage-error" role="alert">${escapeHtml(profileError)}</p>` : ""}
       <label class="profile-name-input">Profile name<input type="text" maxlength="20" data-profile-name value="${escapeHtml(setupName(profileCreationColor))}"></label>
       <div class="profile-dialog-actions">
@@ -952,22 +966,22 @@ function renderIntroRoster(color) {
 
 function renderIntroduction() {
   const playerCard = (color) => {
-    const featured = setup.rosters[color][0];
-    const label = color === "w" ? "WHITE · JUJUTSU HIGH" : "BLACK · CURSED SPIRITS";
+    const avatarId = setup.avatars[color] || setup.rosters[color][0]?.id;
+    const sideName = color === "w" ? "WHITE · JUJUTSU HIGH" : "BLACK · CURSED SPIRITS";
     return `<article class="intro-player intro-${color}">
-      <div class="intro-art">${featuredCharacterArt(featured.id, "intro-character")}</div>
-      <div class="intro-player-copy"><p class="eyebrow">${label}</p><h2>${escapeHtml(setupName(color))}</h2>
-        <p>Commands ${setup.rosters[color].length} selected sorcerers. Featured character: <strong>${escapeHtml(featured.name)}</strong>.</p>
+      <div class="intro-portrait" style="--sorcerer-color:${sorcererById.get(avatarId)?.color || "#37d9b0"}">${characterImage(avatarId, "face", "intro-avatar")}</div>
+      <div class="intro-player-copy"><p class="eyebrow">${sideName}</p><h2>${escapeHtml(setupName(color))}</h2>
+        <p>8 randomized sorcerers · hidden cursed tool equipped.</p>
         <div class="intro-roster">${renderIntroRoster(color)}</div>
       </div>
     </article>`;
   };
   app.innerHTML = `<div class="entry-shell content-screen introduction-screen">
-    ${entryHeader("BEFORE THE FIRST MOVE", "back-to-setup", "Edit setup")}
+    ${entryHeader("REVEAL · BOTH SIDES", "back-to-setup", "Edit setup")}
     <main class="introduction-main">
       <p class="eyebrow">TWO PLAYERS · ONE BATTLEFIELD</p>
       <h1>Meet the players</h1>
-      <p class="content-lede">White moves first. After every move, pass the device to your opponent.</p>
+      <p class="content-lede">The secret is over — both rosters and tools are revealed. White moves first; pass the device after every move.</p>
       <div class="intro-versus">
         ${playerCard("w")}
         <span class="intro-vs">VS</span>
@@ -1533,7 +1547,7 @@ app.addEventListener("click", (event) => {
     }
     try {
       setup.names[color] = name.slice(0, 20);
-      const profile = createLocalProfile(name, setup.rosters[color].map(({ id }) => id));
+      const profile = createLocalProfile(name, setup.rosters[color].map(({ id }) => id), globalThis.localStorage, setup.avatars[color]);
       localProfiles = readLocalProfiles();
       setup.profileIds[color] = profile.id;
       profileCreationColor = null;
