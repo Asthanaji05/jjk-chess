@@ -93,6 +93,7 @@ export function createGame(rosters = {}) {
     lastCapture: null,
     selectedToolHostSquare: null,
     pendingToolCapture: null,
+    revealedToolsThisAction: [],
     log: ["White to move. Summoning is optional; make a chess move to pass the turn."],
     message: "White to move",
     selected: null,
@@ -364,6 +365,7 @@ function pullNearestEnemyPiece(game, color, wielderSquare) {
 function resolveCursedToolCapture(game, color, attackerSquare, capturedSquare, capturedPiece, attackerTool, capturedTool) {
   const messages = [];
   let blockRCT = false;
+  let revealedTool = null;
   const attackerDefinition = attackerTool && cursedToolById.get(attackerTool.id);
   const capturedDefinition = capturedTool && cursedToolById.get(capturedTool.id);
   const bypassCapturedEffects = attackerDefinition?.effects.some((effect) =>
@@ -415,13 +417,22 @@ function resolveCursedToolCapture(game, color, attackerSquare, capturedSquare, c
     }
   }
 
-  return { messages, blockRCT };
+  if (capturedDefinition) {
+    const previousCe = game.ce[color];
+    addCe(game, color, 2);
+    const gainedCe = game.ce[color] - previousCe;
+    revealedTool = { id: capturedDefinition.id, name: capturedDefinition.name, gainedCe };
+    messages.push(`revealed ${capturedDefinition.name}${gainedCe ? ` · +${gainedCe} CE` : ""}`);
+  }
+
+  return { messages, blockRCT, revealedTool };
 }
 
 function recordTechniqueCapture(game, color, square, piece, attackerSquare) {
   const attackerTool = game.toolHosts[attackerSquare] || null;
   const capturedTool = game.toolHosts[square] || null;
   const toolResult = resolveCursedToolCapture(game, color, attackerSquare, square, piece, attackerTool, capturedTool);
+  if (toolResult.revealedTool) game.revealedToolsThisAction.push(toolResult.revealedTool);
   game.capturedPieces[color].push({ type: piece.type, color: piece.color });
   delete game.hosts[square];
   delete game.toolHosts[square];
@@ -615,6 +626,7 @@ export function useSpecialMove(game, hostSquare, moveKey, targetSquare, secondTa
   if (!targets.includes(move.effect === "swap" ? secondTarget : targetSquare)) {
     return { ok: false, message: "Choose a valid target for that special move." };
   }
+  game.revealedToolsThisAction = [];
   const result = applySpecialEffect(game, { ...context, hostSquare }, targetSquare, secondTarget);
   game.ce[host.color] -= move.cost;
   game.usedSpecialMoves[host.color].push(moveKey);
@@ -627,6 +639,7 @@ export function useSpecialMove(game, hostSquare, moveKey, targetSquare, secondTa
   return {
     ok: true,
     message: game.message,
+    toolReveals: [...game.revealedToolsThisAction],
     cinematic: { kind: "special-move", key: moveKey, from: hostSquare, to: targetSquare, secondTarget },
   };
 }
@@ -828,7 +841,7 @@ export function movePiece(game, from, to, promotion) {
   const toolText = toolResult.messages.length ? ` · ${toolResult.messages.join(" · ")}` : "";
   const logEntry = `${mover} ${pieceName}${captureText}${promotionText} · +${baseCe + captureBonus} CE${toolText}`;
   game.log = [logEntry, ...game.log].slice(0, 8);
-  return { ok: true, move, capturedPiece, toolCapture: pendingToolCapture };
+  return { ok: true, move, capturedPiece, toolCapture: pendingToolCapture, toolReveal: toolResult.revealedTool };
 }
 
 export function summonSorcerer(game, id, square) {

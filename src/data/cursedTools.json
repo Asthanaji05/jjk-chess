@@ -16,7 +16,7 @@
   {
     "id": "inverted-spear-of-heaven",
     "name": "Inverted Spear of Heaven",
-    "description": "Suppresses a captured cursed tool's on-captured effect; immortality is not a separate mechanic here.",
+    "description": "Prevents a captured Zenin Cursed Tool from blocking RCT; the +2 CE reveal reward still applies.",
     "implementationStatus": "active",
     "asset": "src/assets/cursed-tools/inverted-spear-of-heaven.png",
     "effects": [
@@ -108,15 +108,10 @@
   {
     "id": "zenin-cursed-tool",
     "name": "Zenin Cursed Tool",
-    "description": "When captured, grants +5 CE to the capturer and blocks RCT.",
+    "description": "When captured, reveals the tool and grants the capturer +2 CE. It also blocks RCT for that capture.",
     "implementationStatus": "active",
     "asset": "src/assets/cursed-tools/zenin-cursed-tool.png",
     "effects": [
-      {
-        "trigger": "on-captured",
-        "type": "grant-ce-to-capturer",
-        "params": { "amount": 5 }
-      },
       {
         "trigger": "on-captured",
         "type": "block-rct"

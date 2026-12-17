@@ -37,7 +37,8 @@ npm run build
 - `src/assets/chess_pieces.glb` — prepared piece-only model with named light/dark meshes, used in optional cinematic scenes; modified by splitting pawns, recentering, and scaling
 - `src/cinematic3d.js` — lazy-loaded Three.js renderer for optional summon, domain, technique, recovery, and victory scenes
 - `Docs/chess_set.glb — Asset Report & 3D Integration Plan (Chess × JJK).md` — model inspection, preparation, performance, and optional cinematic integration plan
-- `src/chessPieces.js` — individually shaped outline/solid SVG chess pieces for the board
+- `src/assets/chess-pieces/neo/` and `src/assets/chess-pieces/wood/` — local PNGs for both board piece styles, sourced from [GiorgioMegrelli/chess.com-boards-and-pieces](https://github.com/GiorgioMegrelli/chess.com-boards-and-pieces); Neo (`ejgfv`) is the default, and the style can be changed in Settings. The source repository attributes the images to Chess.com but does not declare a license.
+- `src/chessPieces.js` — maps chess piece/color codes to the bundled PNG artwork
 - `tests/` — focused game-rule tests
 - `Docs/` — design and rules documentation
 - `Docs/Game Guide.md` — current player-facing controls and rules
@@ -59,7 +60,7 @@ This prototype reconciles the initial README and HTML concepts as follows:
 - Characters may have no domain, one domain, and zero or more special moves. Domains activate on summoning in the 3×3 area around their host; supported effects include freeze, gravity, and selective piece removal. Effects cannot remove a king or leave the caster's king in check.
 - Hosted sorcerers can use their rostered special moves by paying the listed CE cost. Each move can be used once per match; one special move may be used on a turn. Effects include strikes, area effects, displacement, swaps, protection, focus, and transfiguration. Targets exclude kings and board-changing effects preserve the caster's king safety. Special-move captures are tracked but do not grant the standard chess-capture CE; applicable cursed-tool effects still resolve.
 - Reverse Cursed Technique is offered to the player whose piece was captured. Once per match, they may spend 5 CE to return that non-king piece to a safe, empty home-rank square; a captured host returns with it.
-- The Zenin Cursed Tool grants its capturer up to 5 CE and blocks RCT for that capture. Slaughter Demon's special capture does not replace the chess move or grant the standard chess-capture CE.
+- A cursed tool's host looks like a normal piece to its opponent. Capturing that host reveals the tool in a popup and grants the capturer +2 CE (up to the cap). The Zenin Cursed Tool also blocks RCT for that capture. Slaughter Demon's special capture does not replace the chess move or grant the standard chess-capture CE.
 - Binding Vows are optional turn actions: Oath of Restraint costs 2 CE, seals summoning and special moves for the turn, and grants 4 CE; Oath of the Hunter costs 3 CE and adds 3 CE to the next chess or technique capture that turn.
 - Optional WebGL scenes use the prepared local chess-piece model for summons, domains, special moves, recovery, and wins. WebGL can be disabled or skipped; regular chess always remains on the 2D board. The field guide credits the source model and notes modifications.
 - Sorcerer costs and domain concepts are drawn from the playable HTML reference; the simpler CE economy described above is used. Sukuna's Finger signature charge remains deferred because the game has no signature-charge system. Sorcerer X-factor capture rewards, AI opponents, and saving/resuming an in-progress match are not implemented.

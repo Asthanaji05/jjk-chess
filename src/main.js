@@ -94,6 +94,7 @@ let settings = {
   confirmCaptures: false,
   showCinematics: true,
   cinematicQuality: "balanced",
+  pieceStyle: "neo",
 };
 let auxiliaryReturnScreen = "landing";
 let lastRenderedScreen = null;
@@ -275,7 +276,6 @@ function selectedMoves() {
 
 function renderSquare(square, piece, row, file, destinations, specialTargets = [], toolTargets = []) {
   const host = game.hosts[square];
-  const toolHost = game.toolHosts[square];
   const zone = game.zones.find((item) => {
     const df = Math.abs(item.center.charCodeAt(0) - square.charCodeAt(0));
     const dr = Math.abs(Number(item.center[1]) - Number(square[1]));
@@ -297,22 +297,19 @@ function renderSquare(square, piece, row, file, destinations, specialTargets = [
   if (zone) classes.push("domain-square");
   if (isFrozen) classes.push("frozen");
   if (isCheckedKing) classes.push("king-in-check");
-  const squareLabel = `${square}${piece ? `, ${piece.color === "w" ? "white" : "black"} ${PIECE_NAMES[piece.type]}` : ""}${host ? ", sorcerer hosted" : ""}${toolHost?.color === currentColor() ? ", carries your cursed tool" : ""}${isSelected ? ", selected" : ""}${hasMove ? piece ? ", legal capture destination" : ", legal move destination" : ""}${isToolTarget ? ", cursed-tool capture target" : isSpecialTarget ? ", special technique target" : ""}${isFrozen ? ", frozen" : ""}${isCheckedKing ? ", in check" : ""}`;
+  const squareLabel = `${square}${piece ? `, ${piece.color === "w" ? "white" : "black"} ${PIECE_NAMES[piece.type]}` : ""}${host ? ", sorcerer hosted" : ""}${isSelected ? ", selected" : ""}${hasMove ? piece ? ", legal capture destination" : ", legal move destination" : ""}${isToolTarget ? ", cursed-tool capture target" : isSpecialTarget ? ", special technique target" : ""}${isFrozen ? ", frozen" : ""}${isCheckedKing ? ", in check" : ""}`;
   const isTabStop = game.selected ? isSelected : square === (currentColor() === "w" ? "e2" : "e7");
 
-  const pieceContent = piece ? renderChessPiece(piece.type, piece.color) : "";
+  const pieceContent = piece ? renderChessPiece(piece.type, piece.color, settings.pieceStyle) : "";
   const hostContent = host
     ? `<span class="host-mark" style="--sorcerer-color:${sorcererById.get(host.id).color}">${renderCrest(host.id)}</span>`
-    : "";
-  const toolContent = toolHost?.color === currentColor()
-    ? `<span class="weapon-mark" title="Your hidden cursed tool">${toolImage(toolHost.id, "weapon-mark-art")}</span>`
     : "";
   const coordinates = [
     file === 0 ? `<span class="rank-label">${8 - row}</span>` : "",
     row === 7 ? `<span class="file-label">${String.fromCharCode(97 + file)}</span>` : "",
   ].join("");
 
-  return `<button class="${classes.join(" ")}" data-square="${square}" aria-label="${squareLabel}" aria-pressed="${isSelected}" tabindex="${isTabStop ? "0" : "-1"}" type="button">${pieceContent}${hostContent}${toolContent}${coordinates}</button>`;
+  return `<button class="${classes.join(" ")}" data-square="${square}" aria-label="${squareLabel}" aria-pressed="${isSelected}" tabindex="${isTabStop ? "0" : "-1"}" type="button">${pieceContent}${hostContent}${coordinates}</button>`;
 }
 
 function renderBoard() {
@@ -447,7 +444,7 @@ function renderCapturedTray(color) {
   const icons = ["q", "r", "b", "n", "p"]
     .filter((type) => counts[type])
     .map((type) => `<span class="captured-piece" title="${counts[type]} ${capturedColor === "w" ? "white" : "black"} ${PIECE_NAMES[type]}${counts[type] === 1 ? "" : "s"}">
-      ${renderChessPiece(type, capturedColor)}${counts[type] > 1 ? `<b>${counts[type]}</b>` : ""}
+      ${renderChessPiece(type, capturedColor, settings.pieceStyle)}${counts[type] > 1 ? `<b>${counts[type]}</b>` : ""}
     </span>`).join("");
   return `<section class="captured-tray ${color === "b" ? "captured-tray-right" : ""}" aria-label="${escapeHtml(setupName(color))} captures">
     <span class="captured-tray-label"><strong>${escapeHtml(setupName(color))}</strong><small>${pieces.length} captured</small></span>
@@ -548,7 +545,7 @@ function renderMatch(focusSquare = null) {
           <div class="turn-banner ${color === "b" ? "black-turn" : ""} ${inCheck ? "check-active" : ""}" role="status" aria-live="polite">
             <span class="turn-indicator"></span><strong>${outcome}${checkText}</strong><span>${game.message}</span>
           </div>
-          ${captureFeedback ? `<div class="capture-feedback" role="status"><span>${captureFeedback.rctMessage ? "RECOVERY" : "CAPTURE"}</span><strong>${escapeHtml(captureFeedback.rctMessage || captureFeedback.message || "")}</strong></div>` : ""}
+          ${captureFeedback ? `<div class="capture-feedback ${captureFeedback.toolReveal ? "tool-reveal-feedback" : ""}" role="status"><span>${captureFeedback.toolReveal ? "CURSED TOOL DISCOVERED" : captureFeedback.rctMessage ? "RECOVERY" : "CAPTURE"}</span><strong>${escapeHtml(captureFeedback.toolReveal ? `${captureFeedback.toolReveal.name} revealed · +${captureFeedback.toolReveal.gainedCe} CE` : captureFeedback.rctMessage || captureFeedback.message || "")}</strong></div>` : ""}
           ${rctTurn ? `<section class="rct-offer" aria-label="Reverse Cursed Technique">
             <p class="eyebrow">REVERSE CURSED TECHNIQUE</p>
             <h2>Restore your captured ${PIECE_NAMES[game.lastCapture.piece.type]}?</h2>
@@ -626,7 +623,7 @@ function renderMatch(focusSquare = null) {
       <div class="promotion-choices">
         ${PROMOTION_PIECES.filter(({ type }) => promotionOptions.has(type)).map(({ type, name }) => `
           <button class="promotion-choice" type="button" data-action="promote" data-piece="${type}" aria-label="Promote to ${name.toLowerCase()}">
-            ${renderChessPiece(type, promotionColor)}
+            ${renderChessPiece(type, promotionColor, settings.pieceStyle)}
             <span>${name}</span>
           </button>`).join("")}
       </div>
@@ -769,7 +766,7 @@ function renderHowToPlay() {
         <article class="guide-card"><span>05</span><h2>Choose your vow</h2><p>Binding Vows trade CE for a turn-long benefit. After a capture, the next player may spend 5 CE on one safe piece recovery.</p></article>
         <article class="guide-card"><span>06</span><h2>Keep it local</h2><p>There are no accounts or online matches. Names and rosters only set up this browser-based hot-seat game.</p></article>
       </div>
-      <p class="asset-credit">Optional 3D scenes use “Chess Set” by MSEECS 298, <a href="https://sketchfab.com/3d-models/chess-set-7f595dbb58cb409bbb893ad36a00381f" target="_blank" rel="noreferrer">Sketchfab</a>, under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Modified: pieces split, recentered, and scaled into a piece-only model.</p>
+      <p class="asset-credit">Board piece styles: Neo (<code>ejgfv</code>) and Wood from <a href="https://github.com/GiorgioMegrelli/chess.com-boards-and-pieces" target="_blank" rel="noreferrer">chess.com-boards-and-pieces</a>, which attributes the images to Chess.com. The source repository does not declare a license. Optional 3D scenes use “Chess Set” by MSEECS 298, <a href="https://sketchfab.com/3d-models/chess-set-7f595dbb58cb409bbb893ad36a00381f" target="_blank" rel="noreferrer">Sketchfab</a>, under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Modified: pieces split, recentered, and scaled into a piece-only model.</p>
       <button class="button button-primary content-cta" type="button" data-action="begin-setup">Set up a match</button>
     </main>
   </div>`;
@@ -793,6 +790,12 @@ function renderSettings() {
       <label class="setting-row">
         <span><strong>WebGL cinematic reveals</strong><small>Show optional 3D summon, domain, technique, recovery, and victory scenes. Normal chess remains on the 2D board.</small></span>
         <input type="checkbox" data-setting="showCinematics" ${settings.showCinematics ? "checked" : ""}>
+      </label>
+      <label class="setting-row">
+        <span><strong>Chess piece style</strong><small>Switch the board pieces between Neo and Wood. This changes artwork only.</small></span>
+        <select data-setting="pieceStyle" aria-label="Chess piece style">
+          ${[["neo", "Neo (ejgfv)"], ["wood", "Wood"]].map(([value, label]) => `<option value="${value}" ${settings.pieceStyle === value ? "selected" : ""}>${label}</option>`).join("")}
+        </select>
       </label>
       <label class="setting-row">
         <span><strong>Cinematic quality</strong><small>Lower quality reduces pixel density and particle counts on slower devices.</small></span>
@@ -1197,6 +1200,9 @@ function handleSpecialMoveTarget(square) {
     render(square);
     return;
   }
+  captureFeedback = result.toolReveals?.length
+    ? { toolReveal: result.toolReveals[0] }
+    : null;
   showCinematic(result.cinematic);
 }
 
@@ -1290,7 +1296,9 @@ function attemptMove(from, to, promotion) {
   if (result.toolCapture) {
     feedback.push(`${result.toolCapture.toolName} captured a ${result.toolCapture.capturedPiece.color === "w" ? "white" : "black"} ${PIECE_NAMES[result.toolCapture.capturedPiece.type]}`);
   }
-  captureFeedback = feedback.length ? { message: `${feedback.join("; ")}.` } : null;
+  captureFeedback = result.toolReveal
+    ? { toolReveal: result.toolReveal }
+    : feedback.length ? { message: `${feedback.join("; ")}.` } : null;
   finishMove();
   if (screen === "results") {
     const winnerColor = game.chess.isCheckmate()

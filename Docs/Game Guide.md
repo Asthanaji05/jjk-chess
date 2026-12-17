@@ -79,20 +79,20 @@ Depending on the move, techniques can strike or remove enemy pieces, affect an a
 
 ## Cursed Tools
 
-Each player chooses one tool and one starting non-king host during setup. The tool follows its piece through chess moves, castling, technique displacement or swaps, and Reverse Cursed Technique recovery. If the host is captured or removed by a domain, the tool leaves play; RCT restores the tool with its captured host. The match HUD shows only the active player's tool. Tool choices are not saved to local profiles.
+Each player chooses one tool and one starting non-king host during setup. The board shows the host as an ordinary chess piece, with no tool marker. The tool follows its piece through chess moves, castling, technique displacement or swaps, and Reverse Cursed Technique recovery. When the host is captured, the tool is revealed in a popup and the capturer gains +2 CE (up to the 12 CE cap). If the host is removed by a domain, the tool leaves play; RCT restores the tool with its captured host. Tool choices are not saved to local profiles.
 
 On-capture effects trigger on ordinary chess captures and special-technique captures, but not on domain removals. Cursed-energy gains respect the **12 CE cap**.
 
 | Tool | Current behavior |
 |---|---|
 | Playful Cloud | The host gains 2 CE when it captures. |
-| Inverted Spear of Heaven | Suppresses the captured tool's `on-captured` effect. The game has no separate immortality status. |
+| Inverted Spear of Heaven | Prevents a captured Zenin Cursed Tool from blocking RCT. The hidden-tool reveal and +2 CE reward still apply. |
 | Split Soul Katana | No extra modifier: standard chess captures already remove a target in one hit, and the game has no tank-HP system. |
 | Chain of a Thousand Miles | On capture, pulls the nearest eligible enemy non-king piece one square toward the wielder. The pull is skipped if it would leave the wielder's king in check. |
 | Black Rope | On capture, cancels the opponent's active domain zones and freezes sourced by those domains. It does not undo pieces already removed by a domain. |
 | Dragon-Bone | The host gains 1 CE on capture and freezes unguarded enemy pieces adjacent to its post-capture square until the opponent completes one move. |
 | Slaughter Demon | The host gains 1 CE on capture. Once per turn, it can capture an enemy non-king piece exactly two clear squares away on a rank, file, or diagonal. This extra capture does not move the wielder, consume the chess move, grant the standard +3 chess-capture CE, or offer RCT. |
-| Zenin Cursed Tool | When its host is captured, the capturer gains up to 5 CE and the captured player cannot use RCT for that chess capture. Inverted Spear of Heaven can suppress these on-captured effects. |
+| Zenin Cursed Tool | When its host is captured, the tool is revealed, the capturer gains +2 CE, and the captured player cannot use RCT for that chess capture. Inverted Spear of Heaven can suppress the RCT block, but not the reveal or +2 CE. |
 | Ratio Blade | The host gains 1 CE when capturing a pawn or bishop. |
 | Sukuna's Finger | Its signature-charge effect is deferred until the game has a signature-charge mechanic. |
 

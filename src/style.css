@@ -395,6 +395,8 @@ h2 { margin: 0; font-size: 15px; font-weight: 600; }
 .capture-feedback { display: grid; gap: 4px; margin-top: 11px; padding: 10px 13px; border: 1px solid rgba(229, 72, 77, 0.4); border-radius: 9px; background: rgba(229, 72, 77, 0.08); animation: hintIn 0.3s var(--ease-out) both; }
 .capture-feedback span { color: #ff9a9f; font-family: var(--font-mono); font-size: 8px; letter-spacing: 0.16em; }
 .capture-feedback strong { color: var(--text); font-size: 10px; font-weight: 600; }
+.tool-reveal-feedback { border-color: rgba(42, 214, 174, 0.48); background: rgba(42, 214, 174, 0.1); }
+.tool-reveal-feedback span { color: var(--teal); }
 
 .turn-banner::before {
   content: "";
@@ -505,6 +507,7 @@ h2 { margin: 0; font-size: 15px; font-weight: 600; }
   width: 88%;
   height: 92%;
   overflow: visible;
+  object-fit: contain;
   filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.6));
   transition: transform 0.14s var(--ease-out), filter 0.14s var(--ease-out);
   user-select: none;

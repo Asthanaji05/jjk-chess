@@ -175,15 +175,17 @@ test("Slaughter Demon cannot capture through a blocker or expose its king to che
   assert.deepEqual(cursedToolCaptureTargets(protectedKing, "a1"), []);
 });
 
-test("capturing the Zenin Cursed Tool grants CE, blocks RCT, and restores with its host when unblocked", () => {
+test("capturing a hidden cursed tool reveals it for +2 CE, blocks Zenin RCT, and restores with its host", () => {
   const game = createGame({ tools: { b: { id: "zenin-cursed-tool", square: "a7" } } });
   game.chess.load("7k/8/8/8/8/p7/8/R3K3 w - - 0 1");
   game.toolHosts.a3 = game.toolHosts.a7;
   delete game.toolHosts.a7;
   game.ce.b = 5;
 
-  assert.equal(movePiece(game, "a1", "a3").ok, true);
-  assert.equal(game.ce.w, 9);
+  const capture = movePiece(game, "a1", "a3");
+  assert.equal(capture.ok, true);
+  assert.equal(game.ce.w, 6);
+  assert.deepEqual(capture.toolReveal, { id: "zenin-cursed-tool", name: "Zenin Cursed Tool", gainedCe: 2 });
   assert.equal(game.lastCapture.blockRCT, true);
   assert.deepEqual(reverseCursedTechniqueTargets(game, "b"), []);
   assert.match(useReverseCursedTechnique(game, "b", "a7").message, /blocks Reverse Cursed Technique/);
@@ -198,14 +200,16 @@ test("capturing the Zenin Cursed Tool grants CE, blocks RCT, and restores with i
   assert.deepEqual(recoverable.toolHosts.a7, { id: "playful-cloud", color: "b" });
 });
 
-test("Inverted Spear of Heaven bypasses a captured Zenin tool's on-captured effects", () => {
+test("Inverted Spear of Heaven bypasses the Zenin RCT effect but not the +2 CE reveal", () => {
   const game = createGame({ tools: { w: { id: "inverted-spear-of-heaven", square: "a1" } } });
   game.chess.load("7k/8/8/8/8/p7/8/R3K3 w - - 0 1");
   game.toolHosts.a3 = { id: "zenin-cursed-tool", color: "b" };
   game.weaponChoices.b = "zenin-cursed-tool";
 
-  assert.equal(movePiece(game, "a1", "a3").ok, true);
+  const capture = movePiece(game, "a1", "a3");
+  assert.equal(capture.ok, true);
 
-  assert.equal(game.ce.w, 4);
+  assert.equal(game.ce.w, 6);
+  assert.deepEqual(capture.toolReveal, { id: "zenin-cursed-tool", name: "Zenin Cursed Tool", gainedCe: 2 });
   assert.equal(game.lastCapture.blockRCT, false);
 });
