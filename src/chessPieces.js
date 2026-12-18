@@ -15,5 +15,5 @@ export function renderChessPiece(type, color, style = "neo") {
 
   const source = pieceArt[`./assets/chess-pieces/${style}/${color}${type}.png`];
   if (!source) throw new Error(`Missing ${color === "w" ? "white" : "black"} ${type} image.`);
-  return `<img class="piece ${style === "3d-staunton" ? "piece-three-d" : ""} ${color === "w" ? "white-piece" : "black-piece"}" src="${source}" alt="" aria-hidden="true" draggable="false">`;
+  return `<img class="piece piece-${type} ${style === "3d-staunton" ? "piece-three-d" : ""} ${color === "w" ? "white-piece" : "black-piece"}" src="${source}" alt="" aria-hidden="true" draggable="false">`;
 }

@@ -1,3 +1,4 @@
+import { Chess } from "chess.js";
 import {
   RCT_COST,
   bindVow,
@@ -109,6 +110,7 @@ let auxiliaryReturnScreen = "landing";
 let lastRenderedScreen = null;
 let summonCard = null;
 let summonCardTimer = null;
+let historyPreviewPly = null;
 let gameEndingFeedback = null;
 let manualResult = null;
 let specialEvent3D = null;
@@ -343,13 +345,22 @@ function currentColor() {
   return game.chess.turn();
 }
 
+function historicalPosition() {
+  if (historyPreviewPly === null) return game.chess;
+  const position = new Chess();
+  game.chess.history({ verbose: true }).slice(0, historyPreviewPly).forEach(({ from, to, promotion }) => {
+    position.move({ from, to, ...(promotion ? { promotion } : {}) });
+  });
+  return position;
+}
+
 function selectedMoves() {
   return game.selected ? legalMoves(game, game.selected).map((move) => move.to) : [];
 }
 
-function renderSquare(square, piece, row, file, destinations, specialTargets = [], toolTargets = [], flipped = false) {
-  const host = game.hosts[square];
-  const zone = game.zones.find((item) => {
+function renderSquare(square, piece, row, file, destinations, specialTargets = [], toolTargets = [], flipped = false, position = game.chess, previewing = false) {
+  const host = previewing ? null : game.hosts[square];
+  const zone = previewing ? null : game.zones.find((item) => {
     const df = Math.abs(item.center.charCodeAt(0) - square.charCodeAt(0));
     const dr = Math.abs(Number(item.center[1]) - Number(square[1]));
     return df <= 1 && dr <= 1;
@@ -358,8 +369,8 @@ function renderSquare(square, piece, row, file, destinations, specialTargets = [
   const hasMove = destinations.includes(square);
   const isToolTarget = toolTargets.includes(square);
   const isSpecialTarget = specialTargets.includes(square) || isToolTarget;
-  const isFrozen = Boolean(game.frozen[square] && game.frozen[square].color === currentColor());
-  const isCheckedKing = piece?.type === "k" && piece.color === currentColor() && game.chess.isCheck();
+  const isFrozen = !previewing && Boolean(game.frozen[square] && game.frozen[square].color === currentColor());
+  const isCheckedKing = piece?.type === "k" && piece.color === position.turn() && position.isCheck();
   const light = (row + file) % 2 === 0;
   const classes = ["square", light ? "light" : "dark"];
   if (isSelected) classes.push("selected");
@@ -371,7 +382,7 @@ function renderSquare(square, piece, row, file, destinations, specialTargets = [
   if (isFrozen) classes.push("frozen");
   if (isCheckedKing) classes.push("king-in-check");
   const squareLabel = `${square}${piece ? `, ${piece.color === "w" ? "white" : "black"} ${PIECE_NAMES[piece.type]}` : ""}${host ? ", sorcerer hosted" : ""}${isSelected ? ", selected" : ""}${hasMove ? piece ? ", legal capture destination" : ", legal move destination" : ""}${isToolTarget ? ", cursed-tool capture target" : isSpecialTarget ? ", special technique target" : ""}${isFrozen ? ", frozen" : ""}${isCheckedKing ? ", in check" : ""}`;
-  const isTabStop = game.selected ? isSelected : square === (currentColor() === "w" ? "e2" : "e7");
+  const isTabStop = previewing ? false : game.selected ? isSelected : square === (currentColor() === "w" ? "e2" : "e7");
 
   const pieceContent = piece ? renderChessPiece(piece.type, piece.color, specialEvent3D ? "3d-staunton" : settings.pieceStyle) : "";
   const hostContent = host
@@ -387,9 +398,11 @@ function renderSquare(square, piece, row, file, destinations, specialTargets = [
 
 function renderBoard() {
   const flipped = settings.flipBoardWithTurns && currentColor() === "b";
-  const board = game.chess.board();
-  const destinations = selectedMoves();
-  const selectedAbility = game.selectedSpecialMove;
+  const previewing = historyPreviewPly !== null;
+  const position = historicalPosition();
+  const board = position.board();
+  const destinations = previewing ? [] : selectedMoves();
+  const selectedAbility = previewing ? null : game.selectedSpecialMove;
   const targets = selectedAbility
     ? specialMoveTargets(game, selectedAbility.hostSquare, selectedAbility.key, selectedAbility.firstTarget)
     : [];
@@ -403,7 +416,7 @@ function renderBoard() {
     const logicalRow = flipped ? 7 - row : row;
     const logicalFile = flipped ? 7 - file : file;
     const square = `${String.fromCharCode(97 + logicalFile)}${8 - logicalRow}`;
-    return renderSquare(square, piece, row, file, destinations, targets, toolTargets, flipped);
+    return renderSquare(square, piece, row, file, destinations, targets, toolTargets, flipped, position, previewing);
   }).join("")).join("");
 }
 
@@ -531,7 +544,7 @@ function renderEnergy(color, label) {
   </section>`;
 }
 
-function renderCapturedTray(color) {
+function renderCapturedTray(color, className = "") {
   const pieces = game.capturedPieces[color];
   const capturedColor = color === "w" ? "b" : "w";
   const counts = pieces.reduce((totals, piece) => {
@@ -543,7 +556,7 @@ function renderCapturedTray(color) {
     .map((type) => `<span class="captured-piece" title="${counts[type]} ${capturedColor === "w" ? "white" : "black"} ${PIECE_NAMES[type]}${counts[type] === 1 ? "" : "s"}">
       ${renderChessPiece(type, capturedColor, settings.pieceStyle)}${counts[type] > 1 ? `<b>${counts[type]}</b>` : ""}
     </span>`).join("");
-  return `<section class="captured-tray ${color === "b" ? "captured-tray-right" : ""}" aria-label="${escapeHtml(setupName(color))} captures">
+  return `<section class="captured-tray ${className} ${color === "b" ? "captured-tray-right" : ""}" aria-label="${escapeHtml(setupName(color))} captures">
     <span class="captured-tray-label"><strong>${escapeHtml(setupName(color))}</strong><small>${pieces.length} captured</small></span>
     <div class="captured-icons" aria-live="polite">${icons || '<span class="capture-empty">—</span>'}</div>
   </section>`;
@@ -554,18 +567,25 @@ function renderMoveHistory() {
   if (!moves.length) return `<li class="history-empty">No moves yet</li>`;
   const turnCount = Math.ceil(moves.length / 2);
   const firstVisibleTurn = Math.max(0, turnCount - 7);
-  const turns = Array.from({ length: turnCount - firstVisibleTurn }, (_, offset) => {
+  const renderMove = (move, ply) => {
+    if (!move) return `<span class="history-move history-move-empty">—</span>`;
+    const active = historyPreviewPly === ply;
+    const side = move.color === "w" ? "White" : "Black";
+    return `<button class="history-move ${active ? "history-move-active" : ""}" type="button" data-history-ply="${ply}" aria-label="View move ${ply}: ${side} ${PIECE_NAMES[move.piece]} ${escapeHtml(move.san)}" aria-current="${active ? "true" : "false"}" title="View ${side.toLowerCase()} ${PIECE_NAMES[move.piece]} move ${escapeHtml(move.san)}">
+      ${renderChessPiece(move.piece, move.color, "neo")}<span>${escapeHtml(move.san)}</span>
+    </button>`;
+  };
+  return Array.from({ length: turnCount - firstVisibleTurn }, (_, offset) => {
     const index = firstVisibleTurn + offset;
-    const whiteMove = moves[index * 2];
-    const blackMove = moves[index * 2 + 1];
-    const isLatest = index === Math.floor((moves.length - 1) / 2);
+    const whitePly = index * 2 + 1;
+    const blackPly = whitePly + 1;
+    const isLatest = historyPreviewPly === null && blackPly > moves.length;
     return `<li class="${isLatest ? "history-latest" : ""}">
       <span class="move-number">${index + 1}.</span>
-      <span class="history-white">${whiteMove.san}</span>
-      <span class="history-black">${blackMove?.san || "—"}</span>
+      ${renderMove(moves[whitePly - 1], whitePly)}
+      ${renderMove(moves[blackPly - 1], blackPly)}
     </li>`;
   }).join("");
-  return turns;
 }
 
 function renderPlayerDock(color) {
@@ -573,6 +593,7 @@ function renderPlayerDock(color) {
   const label = `${setupName(color)} · ${isWhite ? "WHITE · JUJUTSU HIGH" : "BLACK · CURSED SPIRITS"}`;
   return `<div class="player-dock ${currentColor() === color ? "player-dock-active" : ""}" aria-label="${escapeHtml(label)}">
     ${renderEnergy(color, setupName(color))}
+    ${renderCapturedTray(color, "player-dock-captures")}
   </div>`;
 }
 
@@ -632,6 +653,7 @@ function renderMatch(focusSquare = null) {
             <div class="board" role="group" aria-label="Chess board">${renderBoard()}</div>
           </div>
           <div class="board-footer"><span>♙  PIECES MOVE BY STANDARD CHESS RULES</span><span>FILE <b>A—H</b> <i></i> RANK <b>1—8</b></span></div>
+          ${historyPreviewPly !== null ? `<div class="history-preview-banner" role="status"><span>VIEWING MOVE ${historyPreviewPly} OF ${game.chess.history().length}</span><button type="button" data-action="return-live-history">Return to live position</button></div>` : ""}
           ${renderPlayerDock(settings.flipBoardWithTurns ? color : "w")}
           ${game.selectedSorcerer ? `<div class="action-hint"><span class="hint-spark">✦</span>${selectedHint}<button type="button" data-action="cancel-summon">Cancel</button></div>` : ""}
           ${activeSorcerer?.domain && activeZone ? `<div class="active-domain domain-${activeSorcerer.id}" style="--sorcerer-color:${activeSorcerer.color}"><span class="domain-icon" aria-hidden="true">${DOMAIN_MARKS[activeSorcerer.id] || "✧"}</span><span><b>${escapeHtml(activeSorcerer.domain.name)}</b><small>DOMAIN ACTIVE · 3×3 zone · ${escapeHtml(activeSorcerer.domain.description)}</small></span><i></i></div>` : ""}
@@ -644,6 +666,7 @@ function renderMatch(focusSquare = null) {
           </section>
           <section class="move-history">
             <div class="section-heading"><div><p class="eyebrow">CHESS NOTATION</p><h2>Move history</h2></div><span class="move-total">${game.chess.history().length} ply</span></div>
+            <p class="history-help">Click a move to inspect the board · icons show the piece</p>
             <ol>${renderMoveHistory()}</ol>
           </section>
           <details class="sidebar-foldout captured-foldout"><summary><span class="foldout-label"><small>MATERIAL</small><strong>Captured pieces</strong></span><span class="foldout-count">${game.capturedPieces.w.length + game.capturedPieces.b.length}</span></summary><div class="foldout-body captured-foldout-body">${renderCapturedTray("w")}${renderCapturedTray("b")}</div></details>
@@ -1254,7 +1277,7 @@ function attemptToolActivation(hostSquare, targetSquare) {
 }
 
 function handleSquare(square) {
-  if (game.chess.isGameOver()) return;
+  if (historyPreviewPly !== null || game.chess.isGameOver()) return;
   if (game.selectedToolHostSquare) {
     const hostSquare = game.selectedToolHostSquare;
     if (!cursedToolCaptureTargets(game, hostSquare).includes(square)) {
@@ -1489,9 +1512,23 @@ app.addEventListener("click", (event) => {
     return;
   }
 
+  const historyMove = event.target.closest("[data-history-ply]");
+  if (historyMove) {
+    historyPreviewPly = Number(historyMove.dataset.historyPly);
+    game.selected = null;
+    game.selectedSorcerer = null;
+    game.selectedSpecialMove = null;
+    game.selectedToolHostSquare = null;
+    render();
+    return;
+  }
+
   const action = event.target.closest("[data-action]")?.dataset.action;
   if (action === "toggle-board-flip") {
     settings.flipBoardWithTurns = !settings.flipBoardWithTurns;
+    render();
+  } else if (action === "return-live-history") {
+    historyPreviewPly = null;
     render();
   } else if (action === "match-history") {
     refreshLocalData();
@@ -1561,6 +1598,7 @@ app.addEventListener("click", (event) => {
     app.querySelector(".orientation-dialog")?.close();
   } else if (action === "confirm-match-start") {
     settings.flipBoardWithTurns = Boolean(app.querySelector("[data-match-flip]")?.checked);
+    historyPreviewPly = null;
     playerElapsedMs = { w: 0, b: 0 };
     manualResult = null;
     turnStartedAt = performance.now();
@@ -1650,6 +1688,7 @@ app.addEventListener("click", (event) => {
     render();
   } else if (action === "rematch") {
     game = createGame({ w: setup.rosters.w, b: setup.rosters.b, tools: setup.tools });
+    historyPreviewPly = null;
     manualResult = null;
     specialEvent3D = null;
     if (specialEvent3DTimer) clearTimeout(specialEvent3DTimer);
