@@ -5,6 +5,7 @@ import {
   createGame,
   legalMoves,
   movePiece,
+  positionAfterPly,
   randomSorcererRoster,
   reverseCursedTechniqueTargets,
   summonSorcerer,
@@ -47,6 +48,32 @@ test("an illegal move does not change the board or energy", () => {
   assert.equal(result.ok, false);
   assert.equal(game.ce.w, 3);
   assert.equal(game.chess.turn(), "w");
+  assert.equal(positionAfterPly(game, 1), null);
+});
+
+test("move history keeps the original position before a domain and records moves it makes possible", () => {
+  const mahito = sorcerers.find(({ id }) => id === "mahito");
+  const game = createGame({ w: [mahito] });
+  game.ce.w = mahito.cost;
+
+  assert.equal(movePiece(game, "d2", "d4").ok, true);
+  assert.equal(movePiece(game, "d7", "d5").ok, true);
+  const beforeDomain = game.chess.fen();
+  assert.equal(legalMoves(game, "d4").some(({ to }) => to === "d5"), false);
+
+  assert.equal(summonSorcerer(game, "mahito", "d4").ok, true);
+  assert.equal(positionAfterPly(game, 2).fen(), beforeDomain);
+  assert.equal(movePiece(game, "d4", "d5").ok, true);
+  const afterMove = game.chess.fen();
+  assert.deepEqual(game.moveHistory.map(({ san }) => san), ["d4", "d5", "d5"]);
+  assert.deepEqual(positionAfterPly(game, 3).get("d5"), { type: "p", color: "w" });
+
+  positionAfterPly(game, 3).remove("d5");
+  assert.equal(game.chess.fen(), afterMove);
+  assert.equal(movePiece(game, "g8", "f6").ok, true);
+  assert.equal(positionAfterPly(game, 2).fen(), beforeDomain);
+  assert.equal(positionAfterPly(game, 3).fen(), afterMove);
+  assert.equal(positionAfterPly(game, 5), null);
 });
 
 test("a promotion requires a choice and accepts each legal promotion piece", () => {
@@ -60,11 +87,13 @@ test("a promotion requires a choice and accepts each legal promotion piece", () 
     assert.deepEqual([...awaitingChoice.promotions].sort(), ["b", "n", "q", "r"]);
     assert.equal(game.chess.get("a7").type, "p");
     assert.equal(game.chess.get("a8"), undefined);
+    assert.equal(positionAfterPly(game, 1), null);
 
     const result = movePiece(game, "a7", "a8", promotion);
 
     assert.equal(result.ok, true);
     assert.deepEqual(game.chess.get("a8"), { type: promotion, color: "w" });
+    assert.deepEqual(positionAfterPly(game, 1).get("a8"), { type: promotion, color: "w" });
     assert.equal(game.chess.turn(), "b");
   }
 });

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   LOCAL_PROFILES_STORAGE_KEY,
+  applyLocalProfileSelection,
   createLocalProfile,
   readLocalProfiles,
   updateProfilesForMatch,
@@ -41,6 +42,33 @@ test("local profiles preserve a name, roster, and initialized progression data",
   assert.deepEqual(profile.roster, roster);
   assert.equal(profile.stats.matches, 0);
   assert.deepEqual(readLocalProfiles(storage), [profile]);
+});
+
+test("switching profiles restores each avatar and clears stale selections for legacy and temporary players", () => {
+  const storage = createStorage();
+  const rosterById = new Map(sorcerers.map((sorcerer) => [sorcerer.id, sorcerer]));
+  const roster = sorcerers.slice(0, 8).map(({ id }) => id);
+  const first = createLocalProfile("First Player", roster, storage, "gojo");
+  const second = createLocalProfile("Second Player", roster, storage, "mahito");
+  const legacy = { ...second, id: "legacy", name: "Legacy Player" };
+  delete legacy.avatar;
+  const setup = { names: {}, profileIds: {}, rosters: {}, avatars: { b: "yuki" } };
+
+  applyLocalProfileSelection(setup, "w", first, rosterById);
+  assert.equal(setup.avatars.w, "gojo");
+  applyLocalProfileSelection(setup, "w", second, rosterById);
+  assert.equal(setup.avatars.w, "mahito");
+  assert.equal(setup.names.w, second.name);
+  assert.deepEqual(setup.rosters.w, sorcerers.slice(0, 8));
+  applyLocalProfileSelection(setup, "w", legacy, rosterById);
+  assert.equal(setup.avatars.w, null);
+  assert.equal(setup.profileIds.w, legacy.id);
+
+  applyLocalProfileSelection(setup, "w", second, rosterById);
+  applyLocalProfileSelection(setup, "w", undefined, rosterById);
+  assert.equal(setup.profileIds.w, null);
+  assert.equal(setup.avatars.w, null);
+  assert.equal(setup.avatars.b, "yuki");
 });
 
 test("completed matches update lifetime stats, character mastery, and achievements", () => {
