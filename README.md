@@ -31,7 +31,7 @@ npm run build
 - `src/data/cursedTools.json` — cursed-tool IDs, descriptions, intended effects, and artwork paths
 - `src/assets/sorcerers-crests/` — per-character SVG crests tinted from each roster entry's color
 - `src/assets/sorcerer-faces/96px/` and `src/assets/sorcerer-faces/full/` — compact and full-size portraits for roster and character-introduction UI
-- `src/assets/jujutsu-mascots/` — transparent full-body character art and a manifest matching all 26 roster entries
+- `src/assets/jujutsu-mascots/` — transparent full-body character art, the roster manifest, and responsive WebP variants for the landing page
 - `src/assets/cursed-tools/` — cursed-tool illustrations referenced by `src/data/cursedTools.json`
 - `src/assets/chess-pieces/3d-staunton/` — locally bundled 3D Staunton piece artwork from [chess.com-boards-and-pieces](https://github.com/GiorgioMegrelli/chess.com-boards-and-pieces/tree/v2.x/pieces/3d_staunton); the source repository attributes the images to Chess.com but does not declare a license
 - `src/assets/chess-pieces/3d-staunton/`, `neo/`, and `wood/` — local PNG board piece styles, sourced from [GiorgioMegrelli/chess.com-boards-and-pieces](https://github.com/GiorgioMegrelli/chess.com-boards-and-pieces); 3D Staunton is the default, and the style can be changed in Settings. The source repository attributes the images to Chess.com but does not declare a license.
