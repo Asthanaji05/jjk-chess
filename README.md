@@ -6,19 +6,26 @@ Gameplay stays on a responsive 2D board. Small CSS effects and locally bundled c
 
 ## Run locally
 
-Requirements: Node.js 18 or newer.
+Use Node.js 22 or newer.
 
 ```sh
 npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite. To create a production build:
+Open the local URL printed by Vite.
+
+## Tests
 
 ```sh
+npm ci
 npm test
 npm run build
+npx playwright install chromium
+npm run test:browser
 ```
+
+`npm test` runs the Node suite. `npm run test:browser` builds the app, starts a local preview, and runs the Playwright suite in Chromium. See the [browser test guide](Docs/Browser%20Testing.md) for coverage and how to rerun a single case.
 
 ## Project structure
 
@@ -37,6 +44,7 @@ npm run build
 - `src/assets/chess-pieces/3d-staunton/`, `neo/`, and `wood/` — local PNG board piece styles, sourced from [GiorgioMegrelli/chess.com-boards-and-pieces](https://github.com/GiorgioMegrelli/chess.com-boards-and-pieces); 3D Staunton is the default, and the style can be changed in Settings. The source repository attributes the images to Chess.com but does not declare a license.
 - `src/chessPieces.js` — maps chess piece/color codes to the bundled PNG artwork
 - `tests/` — focused game-rule tests
+- `e2e/` — Playwright regression tests for the production web app
 - `Docs/` — design and rules documentation
 - `Docs/Game Guide.md` — current player-facing controls and rules
 - `AGENTS.md` — coding-agent guidance for this repository

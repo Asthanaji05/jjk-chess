@@ -8,12 +8,12 @@ This guide describes the rules and controls currently implemented in this reposi
 - Private setup uses three steps for player details, roster, and cursed tool. Player 1 finishes and passes the device to Player 2. The player introduction reveals both rosters and keeps cursed tools and their hosts private.
 - Players can select saved local profiles or create profiles to preserve names and rosters on this browser.
 - The game uses standard chess movement and check rules, with chess legality handled by `chess.js`.
-- Before starting, players choose whether the board flips with turns. The desktop match view fits the viewport without page or sidebar scrolling. The chessboard stays centered and prominent, the opponent appears above it, and the player to move appears below it. The orientation can still be changed from the match header or Settings.
+- Before starting, choose whether the board flips with turns. With flipping enabled, the player to move appears below the board. With flipping off, White stays at the bottom. Change the setting from the match header or Settings.
 - The desktop sidebar puts the roster and turn actions above move history and scrolls independently of the board. On narrower screens, open **Turn actions** to choose a summon, technique, tool, or vow while the board and both CE meters stay within the match viewport.
 - Each player starts with 3 Cursed Energy (CE), earns 1 CE per move and 3 extra CE for a capture, and can spend it to summon sorcerers.
 - Summoning is optional and does not replace the player's chess move.
 - Summoned sorcerers can use their rostered special moves; Binding Vows and Reverse Cursed Technique add optional turn actions.
-- Summons show a short mascot card with the character's domain and special moves. The pre-match introduction places both featured full-body mascots in the page background. Domains and special moves report their effects and affected squares in the match HUD.
+- A summon shows a brief mascot reveal beside the board. The outcome remains visible after the animation. A summoned character's available techniques appear under **Special moves**.
 - Captures, the move history, recent actions, cursed energy, and character references are visible in the match HUD.
 - Checkmate wins. Chess-detected draw positions end in a results screen with match statistics and a rematch option. A winner's full-body sorcerer mascot appears softly in the background with their domain and team-color accent.
 - The landing page's **Match history** contains up to 50 completed games and their saved stats.
@@ -22,16 +22,16 @@ This guide describes the rules and controls currently implemented in this reposi
 
 1. Enter a name or load a local profile, review the eight-character roster, then choose a cursed tool and host piece. **Next** advances, and **Reroll roster** replaces the full lineup. **Create profile** saves that player's name, avatar, and current roster in this browser. Both sides may have some of the same characters. Each saved profile can play only one side of a match.
 2. Review both rosters on the player introduction. Choose **Enter the battlefield**, set your board orientation, then choose **Start match**. White moves first. Pass the device after each chess move.
-3. Click or tap one of your pieces. Its legal destinations are highlighted: dots for empty squares and rings for captures. A status hint gives the selected piece and destination count.
+3. Click or tap one of your pieces. Dots highlight empty legal destinations, and rings mark legal captures.
 4. Click or tap a highlighted square to move there. Click the selected piece again to clear it, or select another friendly piece. If **Confirm captures** is enabled in Settings, confirm before taking the piece. Cancel or press Escape to dismiss a standard or Slaughter Demon capture prompt.
 5. To summon, select a ready sorcerer from your roster, then select one of your non-king pieces as its host. Use **Cancel** to leave host selection.
-6. Review captured material in **Captured pieces** and recent moves and techniques in **Recent actions**. Check is highlighted on the king.
+6. Review captured material in **Captured pieces** and recent moves and techniques in **Recent actions**. Select a move in **Move history** to inspect the board after that move and its capture effects. Use **Return to live position** to resume play. Check is highlighted on the king.
 7. When the game ends, review each player's moves, captures, summons, and remaining CE. If a local profile was selected, its lifetime stats, achievements, and roster-use counts are updated. Choose **Rematch** to play with the same rosters, or **Edit rosters** to change them.
 8. Open **Match history** from the landing page to review the 50 most recent completed games, including player stats and chess notation.
 9. Click **New match** to return to setup. Player names and rosters remain available to edit.
 10. Open **How to Play** from the landing page for the rules guide and asset credits. **Settings** can reduce motion, enable capture confirmation, and switch chess-piece styles. 3D Staunton is the default board set.
 
-The single Jujutsu High arena uses the existing 2D board. The board supports clicking/tapping and keyboard navigation: focus a square, then use the arrow keys to move focus and Enter/Space to select. Drag-and-drop is not implemented.
+Focus a board square, then use the arrow keys to move focus in the direction shown on screen. Press Enter or Space to select it.
 
 ## Chess
 
