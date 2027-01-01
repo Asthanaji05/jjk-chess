@@ -23,7 +23,7 @@ This guide describes the rules and controls currently implemented in this reposi
 1. Each player moves through three setup slides: name/profile, roster, then cursed tool and host piece. **Next** advances; Player 1 passes the device to Player 2 after the last slide. **Create profile** saves that player's name and roster in this browser; tool choices are selected for each match. Both sides may choose the same characters, but the same profile cannot be selected for both sides.
 2. Review the player introduction, then begin. White moves first. After each move, pass the device to the named next player and choose **I'm ready** to reveal the board.
 3. Click or tap one of your pieces. Its legal destinations are highlighted: dots for empty squares and rings for captures. A status hint gives the selected piece and destination count.
-4. Click or tap a highlighted square to move there. Click the selected piece again to clear it, or select another friendly piece. If **Confirm captures** is enabled in Settings, confirm or cancel before a capture is made.
+4. Click or tap a highlighted square to move there. Click the selected piece again to clear it, or select another friendly piece. If **Confirm captures** is enabled in Settings, confirm before taking the piece. Cancel or press Escape to dismiss a standard or Slaughter Demon capture prompt.
 5. To summon, select a ready sorcerer from your roster, then select one of your non-king pieces as its host. Use **Cancel** to leave host selection.
 6. After a chess capture, the next player's private handoff screen identifies the captured piece. Check is highlighted on the king and shown during handoff.
 7. When the game ends, review each player's moves, captures, summons, and remaining CE. If a local profile was selected, its lifetime stats, achievements, and roster-use counts are updated. Choose **Rematch** to play with the same rosters, or **Edit rosters** to change them.
@@ -49,7 +49,7 @@ Completed matches are saved locally, newest first, with the final result, player
 
 ## Local profiles and progression
 
-Create a profile from a player's setup name and complete eight-character roster, or select a saved profile to restore them. Profile data, lifetime match totals, achievement badges, and per-character roster-use counts are stored only in this browser. You can edit a selected profile's name or roster in setup; save changes with **Save profile**.
+Create a profile from a player's setup name and complete eight-character roster, or select a saved profile to restore that player's name, roster, and avatar. Profile data, lifetime match totals, achievement badges, and per-character roster-use counts are stored only in this browser. You can edit a selected profile's name, roster, or avatar in setup; save changes with **Save profile**.
 
 Achievements are awarded automatically for a first completed match, first win, first checkmate win, 10 completed matches, and 10 captures. Roster mastery counts how many completed matches each selected character appeared in. All 26 characters remain available; profile progression does not lock or change gameplay content.
 

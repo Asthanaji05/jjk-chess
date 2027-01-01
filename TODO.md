@@ -77,6 +77,17 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 - [x] Rebuild the visual design system: new typography (display/body/mono), ink-and-teal token palette, screen-change entrance choreography, dialog transitions, capture and log micro-animations, and a victory flash, all honoring reduced-motion settings.
 - [ ] Implement signature charges and a signature-charge consumer before activating Sukuna's Finger effect.
 
+## Frontend review follow-up
+
+- [x] Preview each recorded board position after its chess move and any resulting cursed-tool effects (#2).
+- [x] Dismiss standard and Slaughter Demon capture prompts with Cancel or Escape (#3).
+- [x] Restore the selected profile's avatar and clear stale avatar selections when switching profiles (#4).
+- [x] Keep dialogs and focused controls intact when summon and event visuals expire (#6).
+- [ ] Keep live gameplay within the viewport and fix arrow-key navigation on the flipped board (#9, #11, #5).
+- [ ] Improve summon and Domain Expansion reveals, overlap cues, Cursed Energy feedback, and coordinate placement (#8, #10, #12, #14).
+- [ ] Reduce the size of landing-page mascot transfers (#7).
+- [ ] Align onboarding copy with randomized rosters and hidden cursed tools (#13).
+
 ## Deferred by the local-only scope
 
 - Online matchmaking, invites, connection/reconnection states, remote profiles, ranked services, global ELO, and leaderboards require networking and are not part of this browser-only hot-seat plan.

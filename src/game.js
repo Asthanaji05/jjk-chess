@@ -67,6 +67,7 @@ export function createGame(rosters = {}) {
 
   return {
     chess,
+    moveHistory: [],
     ce: { w: 3, b: 3 },
     roster: {
       w: rosters.w ? [...rosters.w] : randomSorcererRoster(),
@@ -845,6 +846,8 @@ export function movePiece(game, from, to, promotion) {
   const toolText = toolResult.messages.length ? ` · ${toolResult.messages.join(" · ")}` : "";
   const logEntry = `${mover} ${pieceName}${captureText}${promotionText} · +${baseCe + captureBonus} CE${toolText}`;
   game.log = [logEntry, ...game.log].slice(0, 8);
+  // Keep the position after the move and its capture effects, before the next turn's techniques.
+  game.moveHistory.push({ color: move.color, piece: move.piece, san: move.san, fen: game.chess.fen() });
   return {
     ok: true,
     move,
@@ -852,6 +855,11 @@ export function movePiece(game, from, to, promotion) {
     toolCapture: pendingToolCapture,
     toolReveal: toolResult.revealedTool ? { ...toolResult.revealedTool, piece: capturedPiece } : null,
   };
+}
+
+export function positionAfterPly(game, ply) {
+  const entry = game.moveHistory[ply - 1];
+  return entry ? new Chess(entry.fen) : null;
 }
 
 export function summonSorcerer(game, id, square) {

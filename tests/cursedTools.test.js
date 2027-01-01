@@ -6,6 +6,7 @@ import {
   cursedToolCaptureTargets,
   legalMoves,
   movePiece,
+  positionAfterPly,
   reverseCursedTechniqueTargets,
   summonSorcerer,
   useCursedToolActivation,
@@ -91,6 +92,8 @@ test("Chain of a Thousand Miles pulls a safe nearby enemy piece toward its wield
   assert.equal(result.ok, true);
   assert.equal(game.chess.get("d4"), undefined);
   assert.deepEqual(game.chess.get("c3"), { type: "n", color: "b" });
+  assert.equal(positionAfterPly(game, 1).fen(), game.chess.fen());
+  assert.notEqual(result.move.after, game.moveHistory[0].fen);
 });
 
 test("Black Rope cancels enemy domains and their sourced freezes, not unrelated freezes", () => {

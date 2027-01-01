@@ -91,6 +91,15 @@ export function createLocalProfile(name, roster, storage = globalThis.localStora
   return profile;
 }
 
+export function applyLocalProfileSelection(setup, color, profile, rosterById) {
+  setup.profileIds[color] = profile?.id ?? null;
+  setup.avatars[color] = profile?.avatar ?? null;
+  if (profile) {
+    setup.names[color] = profile.name;
+    setup.rosters[color] = profile.roster.map((id) => rosterById.get(id));
+  }
+}
+
 function applyMatchToProfile(profile, side, record, roster) {
   const playerStats = record.players[side];
   profile.stats.matches += 1;

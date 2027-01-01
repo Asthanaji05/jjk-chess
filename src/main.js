@@ -1,4 +1,3 @@
-import { Chess } from "chess.js";
 import {
   RCT_COST,
   bindVow,
@@ -6,6 +5,7 @@ import {
   createGame,
   legalMoves,
   movePiece,
+  positionAfterPly,
   randomSorcererRoster,
   reverseCursedTechniqueTargets,
   specialMoveTargets,
@@ -18,6 +18,7 @@ import { renderChessPiece } from "./chessPieces.js";
 import { MATCH_HISTORY_LIMIT, readMatchHistory, saveMatchRecord } from "./matchHistory.js";
 import {
   PROFILE_ACHIEVEMENTS,
+  applyLocalProfileSelection,
   createLocalProfile,
   readLocalProfiles,
   saveLocalProfile,
@@ -81,7 +82,6 @@ const app = document.querySelector("#app");
 let game = createGame();
 let screen = "landing";
 let pendingCapture = null;
-let pendingToolActivation = null;
 let captureFeedback = null;
 let matchHistory = [];
 let matchHistoryError = "";
@@ -181,7 +181,7 @@ function showSummonCard(sorcerer, square, result) {
   summonCardTimer = setTimeout(() => {
     summonCard = null;
     summonCardTimer = null;
-    if (screen === "match") render();
+    app.querySelector(".summon-reveal")?.remove();
   }, 3000);
 }
 
@@ -191,8 +191,25 @@ function showSpecialEvent3D(kind, color = "#37d9b0") {
   specialEvent3DTimer = setTimeout(() => {
     specialEvent3D = null;
     specialEvent3DTimer = null;
-    if (screen === "match" || screen === "results") render();
+    const eventView = app.querySelector(".special-event-3d");
+    if (!eventView) return;
+    eventView.classList.remove("special-event-3d", `event-${kind}`);
+    eventView.style.removeProperty("--event-color");
+    for (const piece of eventView.querySelectorAll(".board [data-resting-src]")) {
+      piece.src = piece.dataset.restingSrc;
+      piece.classList.remove("piece-three-d");
+      delete piece.dataset.restingSrc;
+    }
   }, 3000);
+}
+
+function resetMatchEffects() {
+  clearTimeout(specialEvent3DTimer);
+  clearTimeout(summonCardTimer);
+  specialEvent3DTimer = null;
+  summonCardTimer = null;
+  specialEvent3D = null;
+  summonCard = null;
 }
 
 function formatPlayerTime(color, now = performance.now()) {
@@ -219,14 +236,10 @@ function finishPlayerTurnClock(color) {
 function resetSetup() {
   gameEndingFeedback = null;
   manualResult = null;
-  specialEvent3D = null;
-  if (specialEvent3DTimer) clearTimeout(specialEvent3DTimer);
-  specialEvent3DTimer = null;
+  pendingCapture = null;
+  resetMatchEffects();
   playerElapsedMs = { w: 0, b: 0 };
   turnStartedAt = null;
-  if (summonCardTimer) clearTimeout(summonCardTimer);
-  summonCardTimer = null;
-  summonCard = null;
   setup.rosters = { w: randomSorcererRoster(), b: randomSorcererRoster() };
   setup.tools = { w: randomToolLoadout("w"), b: randomToolLoadout("b") };
   setup.avatars = { w: null, b: null };
@@ -347,11 +360,7 @@ function currentColor() {
 
 function historicalPosition() {
   if (historyPreviewPly === null) return game.chess;
-  const position = new Chess();
-  game.chess.history({ verbose: true }).slice(0, historyPreviewPly).forEach(({ from, to, promotion }) => {
-    position.move({ from, to, ...(promotion ? { promotion } : {}) });
-  });
-  return position;
+  return positionAfterPly(game, historyPreviewPly) ?? game.chess;
 }
 
 function selectedMoves() {
@@ -384,7 +393,9 @@ function renderSquare(square, piece, row, file, destinations, specialTargets = [
   const squareLabel = `${square}${piece ? `, ${piece.color === "w" ? "white" : "black"} ${PIECE_NAMES[piece.type]}` : ""}${host ? ", sorcerer hosted" : ""}${isSelected ? ", selected" : ""}${hasMove ? piece ? ", legal capture destination" : ", legal move destination" : ""}${isToolTarget ? ", cursed-tool capture target" : isSpecialTarget ? ", special technique target" : ""}${isFrozen ? ", frozen" : ""}${isCheckedKing ? ", in check" : ""}`;
   const isTabStop = previewing ? false : game.selected ? isSelected : square === (currentColor() === "w" ? "e2" : "e7");
 
-  const pieceContent = piece ? renderChessPiece(piece.type, piece.color, specialEvent3D ? "3d-staunton" : settings.pieceStyle) : "";
+  const pieceContent = piece
+    ? renderChessPiece(piece.type, piece.color, specialEvent3D ? "3d-staunton" : settings.pieceStyle, settings.pieceStyle)
+    : "";
   const hostContent = host
     ? `<span class="host-mark" style="--sorcerer-color:${sorcererById.get(host.id).color}">${renderCrest(host.id)}</span>`
     : "";
@@ -563,7 +574,7 @@ function renderCapturedTray(color, className = "") {
 }
 
 function renderMoveHistory() {
-  const moves = game.chess.history({ verbose: true });
+  const moves = game.moveHistory;
   if (!moves.length) return `<li class="history-empty">No moves yet</li>`;
   const turnCount = Math.ceil(moves.length / 2);
   const firstVisibleTurn = Math.max(0, turnCount - 7);
@@ -599,12 +610,9 @@ function renderPlayerDock(color) {
 
 function renderMatch(focusSquare = null) {
   const color = currentColor();
-  const captureConfirmation = pendingCapture || pendingToolActivation;
   const captureConfirmationText = pendingCapture
     ? `${PIECE_NAMES[pendingCapture.pieceType]} on ${pendingCapture.to}`
-    : pendingToolActivation
-      ? `${PIECE_NAMES[pendingToolActivation.pieceType]} on ${pendingToolActivation.targetSquare}`
-      : "";
+    : "";
   const selectedHint = game.selectedSorcerer
     ? `Choose a non-king piece to host ${game.roster[color].find((item) => item.id === game.selectedSorcerer)?.name}.`
     : game.selected ? "Choose a highlighted square, or select another piece." : "Select a piece to see its legal moves.";
@@ -649,11 +657,11 @@ function renderMatch(focusSquare = null) {
               ${summonCard.sorcerer.specialMoves.length ? `<div class="summon-moves"><b>SPECIAL MOVES</b><ul>${summonCard.sorcerer.specialMoves.map((move) => `<li><strong>${escapeHtml(move.name)}</strong> · ${escapeHtml(move.description)} <small>${move.cost} CE</small></li>`).join("")}</ul></div>` : `<p class="summon-no-moves">No special moves.</p>`}
             </div><span class="summon-timer" aria-hidden="true"></span>
           </article>` : ""}
-          <div class="board-frame ${specialEvent3D ? "special-event-board" : ""}">
+          <div class="board-frame">
             <div class="board" role="group" aria-label="Chess board">${renderBoard()}</div>
           </div>
           <div class="board-footer"><span>♙  PIECES MOVE BY STANDARD CHESS RULES</span><span>FILE <b>A—H</b> <i></i> RANK <b>1—8</b></span></div>
-          ${historyPreviewPly !== null ? `<div class="history-preview-banner" role="status"><span>VIEWING MOVE ${historyPreviewPly} OF ${game.chess.history().length}</span><button type="button" data-action="return-live-history">Return to live position</button></div>` : ""}
+          ${historyPreviewPly !== null ? `<div class="history-preview-banner" role="status"><span>VIEWING MOVE ${historyPreviewPly} OF ${game.moveHistory.length}</span><button type="button" data-action="return-live-history">Return to live position</button></div>` : ""}
           ${renderPlayerDock(settings.flipBoardWithTurns ? color : "w")}
           ${game.selectedSorcerer ? `<div class="action-hint"><span class="hint-spark">✦</span>${selectedHint}<button type="button" data-action="cancel-summon">Cancel</button></div>` : ""}
           ${activeSorcerer?.domain && activeZone ? `<div class="active-domain domain-${activeSorcerer.id}" style="--sorcerer-color:${activeSorcerer.color}"><span class="domain-icon" aria-hidden="true">${DOMAIN_MARKS[activeSorcerer.id] || "✧"}</span><span><b>${escapeHtml(activeSorcerer.domain.name)}</b><small>DOMAIN ACTIVE · 3×3 zone · ${escapeHtml(activeSorcerer.domain.description)}</small></span><i></i></div>` : ""}
@@ -665,7 +673,7 @@ function renderMatch(focusSquare = null) {
             <div class="roster-list">${renderRoster()}</div>
           </section>
           <section class="move-history">
-            <div class="section-heading"><div><p class="eyebrow">CHESS NOTATION</p><h2>Move history</h2></div><span class="move-total">${game.chess.history().length} ply</span></div>
+            <div class="section-heading"><div><p class="eyebrow">CHESS NOTATION</p><h2>Move history</h2></div><span class="move-total">${game.moveHistory.length} ply</span></div>
             <p class="history-help">Click a move to inspect the board · icons show the piece</p>
             <ol>${renderMoveHistory()}</ol>
           </section>
@@ -701,7 +709,7 @@ function renderMatch(focusSquare = null) {
       <p class="rules-footnote">Draw detections end the match automatically. Players can also agree to a draw at any time. The timers show elapsed turn time only; there is no time limit or claim procedure. Signature charges are not implemented; Sukuna's Finger signature effect is deferred.</p>
       <form method="dialog"><button class="button button-primary">Got it</button></form>
     </dialog>
-    ${captureConfirmation ? `<dialog class="capture-confirmation-dialog" aria-labelledby="capture-confirmation-title">
+    ${pendingCapture ? `<dialog class="capture-confirmation-dialog" aria-labelledby="capture-confirmation-title">
       <p class="eyebrow">CAPTURE AVAILABLE</p>
       <h2 id="capture-confirmation-title">Confirm capture?</h2>
       <p class="capture-confirmation-copy">Capture the ${captureConfirmationText}? You can also cancel and choose another move.</p>
@@ -727,8 +735,7 @@ function renderMatch(focusSquare = null) {
   const captureDialog = app.querySelector(".capture-confirmation-dialog");
   captureDialog?.addEventListener("cancel", (event) => {
     event.preventDefault();
-    pendingCapture = null;
-    render();
+    cancelCaptureConfirmation();
   });
   if (captureDialog) captureDialog.showModal();
   promotionDialog?.addEventListener("cancel", () => {
@@ -1135,7 +1142,7 @@ function renderIntroduction() {
 }
 
 function renderResults() {
-  const history = game.chess.history({ verbose: true });
+  const history = game.moveHistory;
   const winnerColor = manualResult
     ? manualResult.winnerColor
     : game.chess.isCheckmate()
@@ -1271,9 +1278,14 @@ function attemptToolActivation(hostSquare, targetSquare) {
     render(targetSquare);
     return;
   }
-  pendingToolActivation = null;
   showSpecialEvent3D("cursed-tool", "#e8bd6a");
   render();
+}
+
+function cancelCaptureConfirmation() {
+  const targetSquare = pendingCapture?.to;
+  pendingCapture = null;
+  render(targetSquare);
 }
 
 function handleSquare(square) {
@@ -1286,9 +1298,10 @@ function handleSquare(square) {
       return;
     }
     if (settings.confirmCaptures) {
-      pendingToolActivation = {
-        hostSquare,
-        targetSquare: square,
+      pendingCapture = {
+        kind: "tool",
+        from: hostSquare,
+        to: square,
         pieceType: game.chess.get(square).type,
       };
       render();
@@ -1319,6 +1332,7 @@ function handleSquare(square) {
     const from = game.selected;
     if (candidate.captured && settings.confirmCaptures) {
       pendingCapture = {
+        kind: "move",
         from,
         to: square,
         pieceType: candidate.captured,
@@ -1390,7 +1404,7 @@ function attemptMove(from, to, promotion) {
 }
 
 function buildMatchRecord() {
-  const moves = game.chess.history({ verbose: true });
+  const moves = game.moveHistory;
   const winnerColor = manualResult
     ? manualResult.winnerColor
     : game.chess.isCheckmate()
@@ -1630,18 +1644,13 @@ app.addEventListener("click", (event) => {
     }
   } else if (action === "confirm-capture") {
     if (pendingCapture) {
-      const { from, to } = pendingCapture;
+      const { kind, from, to } = pendingCapture;
       pendingCapture = null;
-      attemptMove(from, to);
-    } else if (pendingToolActivation) {
-      const { hostSquare, targetSquare } = pendingToolActivation;
-      pendingToolActivation = null;
-      attemptToolActivation(hostSquare, targetSquare);
+      if (kind === "tool") attemptToolActivation(from, to);
+      else attemptMove(from, to);
     }
   } else if (action === "cancel-capture") {
-    pendingCapture = null;
-    pendingToolActivation = null;
-    render();
+    cancelCaptureConfirmation();
   } else if (action === "randomize-roster") {
     const color = setup.stage === "black-config" ? "b" : "w";
     setup.rosters[color] = randomSorcererRoster();
@@ -1690,13 +1699,10 @@ app.addEventListener("click", (event) => {
     game = createGame({ w: setup.rosters.w, b: setup.rosters.b, tools: setup.tools });
     historyPreviewPly = null;
     manualResult = null;
-    specialEvent3D = null;
-    if (specialEvent3DTimer) clearTimeout(specialEvent3DTimer);
-    specialEvent3DTimer = null;
+    resetMatchEffects();
     captureFeedback = null;
     gameEndingFeedback = null;
     pendingCapture = null;
-    pendingToolActivation = null;
     screen = "introduction";
     render();
   } else if (action === "edit-rosters") {
@@ -1774,12 +1780,8 @@ app.addEventListener("change", (event) => {
       render();
       return;
     }
-    setup.profileIds[color] = nextProfileId;
     const profile = localProfiles.find((item) => item.id === nextProfileId);
-    if (profile) {
-      setup.names[color] = profile.name;
-      setup.rosters[color] = profile.roster.map((id) => sorcererById.get(id));
-    }
+    applyLocalProfileSelection(setup, color, profile, sorcererById);
     if (!nextProfileId) profileError = "";
     render();
     return;
