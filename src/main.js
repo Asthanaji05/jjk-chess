@@ -15,6 +15,7 @@ import {
   useSpecialMove,
 } from "./game.js";
 import { renderChessPiece } from "./chessPieces.js";
+import { squareInArrowDirection } from "./boardNavigation.js";
 import { MATCH_HISTORY_LIMIT, readMatchHistory, saveMatchRecord } from "./matchHistory.js";
 import {
   PROFILE_ACHIEVEMENTS,
@@ -79,6 +80,7 @@ const PROMOTION_PIECES = [
   { type: "n", name: "Knight" },
 ];
 const app = document.querySelector("#app");
+const compactMatch = window.matchMedia("(max-width: 900px)");
 let game = createGame();
 let screen = "landing";
 let pendingCapture = null;
@@ -111,6 +113,7 @@ let lastRenderedScreen = null;
 let summonCard = null;
 let summonCardTimer = null;
 let historyPreviewPly = null;
+let matchControlsOpen = false;
 let gameEndingFeedback = null;
 let manualResult = null;
 let specialEvent3D = null;
@@ -237,6 +240,7 @@ function resetSetup() {
   gameEndingFeedback = null;
   manualResult = null;
   pendingCapture = null;
+  matchControlsOpen = false;
   resetMatchEffects();
   playerElapsedMs = { w: 0, b: 0 };
   turnStartedAt = null;
@@ -358,6 +362,14 @@ function currentColor() {
   return game.chess.turn();
 }
 
+function boardIsFlipped() {
+  return settings.flipBoardWithTurns && currentColor() === "b";
+}
+
+function boardEntrySquare() {
+  return currentColor() === "w" ? "e2" : "e7";
+}
+
 function historicalPosition() {
   if (historyPreviewPly === null) return game.chess;
   return positionAfterPly(game, historyPreviewPly) ?? game.chess;
@@ -391,7 +403,7 @@ function renderSquare(square, piece, row, file, destinations, specialTargets = [
   if (isFrozen) classes.push("frozen");
   if (isCheckedKing) classes.push("king-in-check");
   const squareLabel = `${square}${piece ? `, ${piece.color === "w" ? "white" : "black"} ${PIECE_NAMES[piece.type]}` : ""}${host ? ", sorcerer hosted" : ""}${isSelected ? ", selected" : ""}${hasMove ? piece ? ", legal capture destination" : ", legal move destination" : ""}${isToolTarget ? ", cursed-tool capture target" : isSpecialTarget ? ", special technique target" : ""}${isFrozen ? ", frozen" : ""}${isCheckedKing ? ", in check" : ""}`;
-  const isTabStop = previewing ? false : game.selected ? isSelected : square === (currentColor() === "w" ? "e2" : "e7");
+  const isTabStop = !previewing && (game.selected ? isSelected : square === boardEntrySquare());
 
   const pieceContent = piece
     ? renderChessPiece(piece.type, piece.color, specialEvent3D ? "3d-staunton" : settings.pieceStyle, settings.pieceStyle)
@@ -408,7 +420,7 @@ function renderSquare(square, piece, row, file, destinations, specialTargets = [
 }
 
 function renderBoard() {
-  const flipped = settings.flipBoardWithTurns && currentColor() === "b";
+  const flipped = boardIsFlipped();
   const previewing = historyPreviewPly !== null;
   const position = historicalPosition();
   const board = position.board();
@@ -637,6 +649,7 @@ function renderMatch(focusSquare = null) {
         </a>
         <div class="topbar-meta"><span class="online-dot"></span> LOCAL MATCH <span class="meta-divider"></span> HOT-SEAT</div>
         <div class="match-nav">
+          ${compactMatch.matches ? `<button class="button button-primary match-controls-toggle" type="button" data-action="open-match-controls" aria-haspopup="dialog" aria-controls="match-controls-dialog">Turn actions</button>` : ""}
           <button class="text-button board-flip-toggle" type="button" data-action="toggle-board-flip" aria-pressed="${settings.flipBoardWithTurns}">${settings.flipBoardWithTurns ? "FLIP WITH TURNS ON" : "FLIP WITH TURNS OFF"}</button>
           <button class="text-button" type="button" data-action="rules">HOW TO PLAY <span aria-hidden="true">↗</span></button>
           <button class="text-button" type="button" data-action="new-match">NEW MATCH</button>
@@ -657,26 +670,32 @@ function renderMatch(focusSquare = null) {
               ${summonCard.sorcerer.specialMoves.length ? `<div class="summon-moves"><b>SPECIAL MOVES</b><ul>${summonCard.sorcerer.specialMoves.map((move) => `<li><strong>${escapeHtml(move.name)}</strong> · ${escapeHtml(move.description)} <small>${move.cost} CE</small></li>`).join("")}</ul></div>` : `<p class="summon-no-moves">No special moves.</p>`}
             </div><span class="summon-timer" aria-hidden="true"></span>
           </article>` : ""}
-          <div class="board-frame">
-            <div class="board" role="group" aria-label="Chess board">${renderBoard()}</div>
+          <div class="board-slot">
+            <div class="board-frame">
+              <div class="board" role="group" aria-label="Chess board">${renderBoard()}</div>
+            </div>
           </div>
           <div class="board-footer"><span>♙  PIECES MOVE BY STANDARD CHESS RULES</span><span>FILE <b>A—H</b> <i></i> RANK <b>1—8</b></span></div>
           ${historyPreviewPly !== null ? `<div class="history-preview-banner" role="status"><span>VIEWING MOVE ${historyPreviewPly} OF ${game.moveHistory.length}</span><button type="button" data-action="return-live-history">Return to live position</button></div>` : ""}
           ${renderPlayerDock(settings.flipBoardWithTurns ? color : "w")}
           ${game.selectedSorcerer ? `<div class="action-hint"><span class="hint-spark">✦</span>${selectedHint}<button type="button" data-action="cancel-summon">Cancel</button></div>` : ""}
+          ${compactMatch.matches && game.selectedSpecialMove ? `<div class="action-hint" role="status">Choose a highlighted technique target.<button type="button" data-action="cancel-special">Cancel</button></div>` : ""}
+          ${compactMatch.matches && game.selectedToolHostSquare ? `<div class="action-hint" role="status">Choose an outlined tool target.<button type="button" data-action="cancel-tool">Cancel</button></div>` : ""}
           ${activeSorcerer?.domain && activeZone ? `<div class="active-domain domain-${activeSorcerer.id}" style="--sorcerer-color:${activeSorcerer.color}"><span class="domain-icon" aria-hidden="true">${DOMAIN_MARKS[activeSorcerer.id] || "✧"}</span><span><b>${escapeHtml(activeSorcerer.domain.name)}</b><small>DOMAIN ACTIVE · 3×3 zone · ${escapeHtml(activeSorcerer.domain.description)}</small></span><i></i></div>` : ""}
         </section>
 
-        <aside class="side-panel">
+        ${compactMatch.matches ? `<dialog id="match-controls-dialog" class="match-controls-dialog" aria-labelledby="match-controls-title">
+          <header class="match-controls-header"><h2 id="match-controls-title">Turn actions</h2>
+            <button class="button" type="button" data-action="close-match-controls" autofocus>Back to board</button>
+          </header>` : ""}
+        <aside class="side-panel" aria-label="Match controls">
           <section class="roster-section">
             <div class="section-heading"><div><p class="eyebrow">SORCERER ROSTER</p><h2>Choose a summon</h2></div><span class="roster-count">${game.used[color].length}/8</span></div>
             <div class="roster-list">${renderRoster()}</div>
           </section>
-          <section class="move-history">
-            <div class="section-heading"><div><p class="eyebrow">CHESS NOTATION</p><h2>Move history</h2></div><span class="move-total">${game.moveHistory.length} ply</span></div>
-            <p class="history-help">Click a move to inspect the board · icons show the piece</p>
-            <ol>${renderMoveHistory()}</ol>
-          </section>
+          ${renderSpecialMoveControls()}
+          ${renderCursedToolControls()}
+          ${renderBindingVows()}
           <details class="sidebar-foldout captured-foldout"><summary><span class="foldout-label"><small>MATERIAL</small><strong>Captured pieces</strong></span><span class="foldout-count">${game.capturedPieces.w.length + game.capturedPieces.b.length}</span></summary><div class="foldout-body captured-foldout-body">${renderCapturedTray("w")}${renderCapturedTray("b")}</div></details>
           ${rctSquares.length ? `<details class="rct-quick-action sidebar-foldout">
             <summary><span class="foldout-label"><small>OPTIONAL RECOVERY</small><strong>Reverse Cursed Technique</strong></span><small>${game.rctUses[color]}/2 used · ${RCT_COST} CE</small></summary>
@@ -687,11 +706,14 @@ function renderMatch(focusSquare = null) {
             <div class="section-heading"><div><p class="eyebrow">MATCH OPTIONS</p><h2>Game actions</h2></div></div>
             <div class="match-action-buttons"><button type="button" data-action="agree-draw" ${game.chess.isGameOver() || manualResult ? "disabled" : ""}>Agree to draw</button><button type="button" class="resign-action" data-action="resign" ${game.chess.isGameOver() || manualResult ? "disabled" : ""}>Resign</button></div>
           </section>
-          ${renderSpecialMoveControls()}
-          ${renderCursedToolControls()}
-          ${renderBindingVows()}
+          <section class="move-history">
+            <div class="section-heading"><div><p class="eyebrow">CHESS NOTATION</p><h2>Move history</h2></div><span class="move-total">${game.moveHistory.length} ply</span></div>
+            <p class="history-help">Click a move to inspect the board · icons show the piece</p>
+            <ol>${renderMoveHistory()}</ol>
+          </section>
           <details class="match-log sidebar-foldout"><summary><span class="foldout-label"><small>MATCH FEED</small><strong>Recent actions</strong></span><span class="live-label"><i></i> LIVE</span></summary><div class="foldout-body"><ol>${game.log.slice(0, 4).map((entry, index) => `<li class="${index === 0 ? "latest" : ""}"><span class="log-index">${String(game.log.length - index).padStart(2, "0")}</span><span>${entry}</span></li>`).join("")}</ol></div></details>
         </aside>
+        ${compactMatch.matches ? "</dialog>" : ""}
       </main>
     </div>
     <dialog class="rules-dialog" aria-labelledby="rules-title">
@@ -732,6 +754,9 @@ function renderMatch(focusSquare = null) {
     </dialog>` : ""}`;
 
   const promotionDialog = app.querySelector(".promotion-dialog");
+  const controlsDialog = app.querySelector(".match-controls-dialog");
+  controlsDialog?.addEventListener("cancel", () => { matchControlsOpen = false; });
+  if (matchControlsOpen) controlsDialog?.showModal();
   const captureDialog = app.querySelector(".capture-confirmation-dialog");
   captureDialog?.addEventListener("cancel", (event) => {
     event.preventDefault();
@@ -1288,6 +1313,12 @@ function cancelCaptureConfirmation() {
   render(targetSquare);
 }
 
+function showBoardForAction() {
+  const fromControls = matchControlsOpen;
+  matchControlsOpen = false;
+  render(fromControls ? boardEntrySquare() : undefined);
+}
+
 function handleSquare(square) {
   if (historyPreviewPly !== null || game.chess.isGameOver()) return;
   if (game.selectedToolHostSquare) {
@@ -1473,7 +1504,7 @@ app.addEventListener("click", (event) => {
     game.message = game.selectedSorcerer
       ? "Select one of your non-king pieces to host the sorcerer."
       : `${currentColor() === "w" ? "White" : "Black"} to move`;
-    render();
+    showBoardForAction();
     return;
   }
 
@@ -1490,7 +1521,7 @@ app.addEventListener("click", (event) => {
       game.selectedSpecialMove = { key, hostSquare, firstTarget: null };
       game.message = "Select a highlighted square to use the special move.";
     }
-    render();
+    showBoardForAction();
     return;
   }
 
@@ -1504,7 +1535,7 @@ app.addEventListener("click", (event) => {
     game.message = game.selectedToolHostSquare
       ? "Select an outlined enemy piece for the Slaughter Demon."
       : `${currentColor() === "w" ? "White" : "Black"} to move`;
-    render();
+    showBoardForAction();
     return;
   }
 
@@ -1533,12 +1564,20 @@ app.addEventListener("click", (event) => {
     game.selectedSorcerer = null;
     game.selectedSpecialMove = null;
     game.selectedToolHostSquare = null;
+    matchControlsOpen = false;
     render();
+    app.querySelector("[data-action='return-live-history']")?.focus({ preventScroll: true });
     return;
   }
 
   const action = event.target.closest("[data-action]")?.dataset.action;
-  if (action === "toggle-board-flip") {
+  if (action === "open-match-controls") {
+    matchControlsOpen = true;
+    app.querySelector(".match-controls-dialog").showModal();
+  } else if (action === "close-match-controls") {
+    matchControlsOpen = false;
+    app.querySelector(".match-controls-dialog").close();
+  } else if (action === "toggle-board-flip") {
     settings.flipBoardWithTurns = !settings.flipBoardWithTurns;
     render();
   } else if (action === "return-live-history") {
@@ -1797,17 +1836,14 @@ app.addEventListener("change", (event) => {
 app.addEventListener("keydown", (event) => {
   const squareButton = event.target.closest("button.square[data-square]");
   if (!squareButton || !event.key.startsWith("Arrow")) return;
-
-  const square = squareButton.dataset.square;
-  const file = square.charCodeAt(0) - 97;
-  const rank = Number(square[1]);
-  const nextFile = file + (event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0);
-  const nextRank = rank + (event.key === "ArrowUp" ? 1 : event.key === "ArrowDown" ? -1 : 0);
-  if (nextFile < 0 || nextFile > 7 || nextRank < 1 || nextRank > 8) return;
-
   event.preventDefault();
-  const nextSquare = `${String.fromCharCode(97 + nextFile)}${nextRank}`;
-  app.querySelector(`button.square[data-square="${nextSquare}"]`)?.focus();
+  const nextSquare = squareInArrowDirection(squareButton.dataset.square, event.key, boardIsFlipped());
+  if (nextSquare) app.querySelector(`button.square[data-square="${nextSquare}"]`)?.focus({ preventScroll: true });
+});
+
+compactMatch.addEventListener("change", () => {
+  matchControlsOpen = false;
+  if (screen === "match") render();
 });
 
 refreshLocalData();

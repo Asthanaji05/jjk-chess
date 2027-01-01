@@ -9,7 +9,7 @@ This guide describes the rules and controls currently implemented in this reposi
 - Players can select saved local profiles or create profiles to preserve names and rosters on this browser.
 - The game uses standard chess movement and check rules, with chess legality handled by `chess.js`.
 - Before starting, players choose whether the board flips with turns. The desktop match view fits the viewport without page or sidebar scrolling. The chessboard stays centered and prominent, the opponent appears above it, and the player to move appears below it. The orientation can still be changed from the match header or Settings.
-- The sidebar shows a 4×2 sorcerer roster, recent move history, and draw/resign actions. Special moves, cursed-tool details, vows, and the match feed stay collapsed until opened.
+- The desktop sidebar puts the roster and turn actions above move history and scrolls independently of the board. On narrower screens, open **Turn actions** to choose a summon, technique, tool, or vow while the board and both CE meters stay within the match viewport.
 - Each player starts with 3 Cursed Energy (CE), earns 1 CE per move and 3 extra CE for a capture, and can spend it to summon sorcerers.
 - Summoning is optional and does not replace the player's chess move.
 - Summoned sorcerers can use their rostered special moves; Binding Vows and Reverse Cursed Technique add optional turn actions.
