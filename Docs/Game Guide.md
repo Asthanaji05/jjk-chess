@@ -5,7 +5,7 @@ This guide describes the rules and controls currently implemented in this reposi
 ## At a glance
 
 - Two players share one device and take turns on the same board. White moves first.
-- Private setup uses a three-step carousel for player details, roster, and cursed tool. Player 1 finishes and passes the device to Player 2; each side's choices stay private until the reveal. Rosters are randomized by default and may overlap.
+- Private setup uses three steps for player details, roster, and cursed tool. Player 1 finishes and passes the device to Player 2. The player introduction reveals both rosters and keeps cursed tools and their hosts private.
 - Players can select saved local profiles or create profiles to preserve names and rosters on this browser.
 - The game uses standard chess movement and check rules, with chess legality handled by `chess.js`.
 - Before starting, players choose whether the board flips with turns. The desktop match view fits the viewport without page or sidebar scrolling. The chessboard stays centered and prominent, the opponent appears above it, and the player to move appears below it. The orientation can still be changed from the match header or Settings.
@@ -20,12 +20,12 @@ This guide describes the rules and controls currently implemented in this reposi
 
 ## Controls
 
-1. Each player moves through three setup slides: name/profile, roster, then cursed tool and host piece. **Next** advances; Player 1 passes the device to Player 2 after the last slide. **Create profile** saves that player's name and roster in this browser; tool choices are selected for each match. Both sides may choose the same characters, but the same profile cannot be selected for both sides.
-2. Review the player introduction, then begin. White moves first. After each move, pass the device to the named next player and choose **I'm ready** to reveal the board.
+1. Enter a name or load a local profile, review the eight-character roster, then choose a cursed tool and host piece. **Next** advances, and **Reroll roster** replaces the full lineup. **Create profile** saves that player's name, avatar, and current roster in this browser. Both sides may have some of the same characters. Each saved profile can play only one side of a match.
+2. Review both rosters on the player introduction. Choose **Enter the battlefield**, set your board orientation, then choose **Start match**. White moves first. Pass the device after each chess move.
 3. Click or tap one of your pieces. Its legal destinations are highlighted: dots for empty squares and rings for captures. A status hint gives the selected piece and destination count.
 4. Click or tap a highlighted square to move there. Click the selected piece again to clear it, or select another friendly piece. If **Confirm captures** is enabled in Settings, confirm before taking the piece. Cancel or press Escape to dismiss a standard or Slaughter Demon capture prompt.
 5. To summon, select a ready sorcerer from your roster, then select one of your non-king pieces as its host. Use **Cancel** to leave host selection.
-6. After a chess capture, the next player's private handoff screen identifies the captured piece. Check is highlighted on the king and shown during handoff.
+6. Review captured material in **Captured pieces** and recent moves and techniques in **Recent actions**. Check is highlighted on the king.
 7. When the game ends, review each player's moves, captures, summons, and remaining CE. If a local profile was selected, its lifetime stats, achievements, and roster-use counts are updated. Choose **Rematch** to play with the same rosters, or **Edit rosters** to change them.
 8. Open **Match history** from the landing page to review the 50 most recent completed games, including player stats and chess notation.
 9. Click **New match** to return to setup. Player names and rosters remain available to edit.
@@ -51,7 +51,7 @@ Completed matches are saved locally, newest first, with the final result, player
 
 Create a profile from a player's setup name and complete eight-character roster, or select a saved profile to restore that player's name, roster, and avatar. Profile data, lifetime match totals, achievement badges, and per-character roster-use counts are stored only in this browser. You can edit a selected profile's name, roster, or avatar in setup; save changes with **Save profile**.
 
-Achievements are awarded automatically for a first completed match, first win, first checkmate win, 10 completed matches, and 10 captures. Roster mastery counts how many completed matches each selected character appeared in. All 26 characters remain available; profile progression does not lock or change gameplay content.
+Achievements are awarded automatically for a first completed match, first win, first checkmate win, 10 completed matches, and 10 captures. Roster mastery counts how many completed matches each selected character appeared in. The full roster is available from the start.
 
 ## Cursed Energy
 
@@ -63,7 +63,7 @@ Achievements are awarded automatically for a first completed match, first win, f
 
 ## Sorcerers and summoning
 
-Each player selects **8 distinct sorcerers** from the 26-character roster before a match, or can randomize their selection. The two selections are independent, so a character may appear in both players' rosters. Character portraits and optional full-body mascot art are presentation only; they do not assign player identity or change gameplay.
+Each player starts with **eight distinct sorcerers** drawn from the full roster. Keep the draw, reroll all eight, or load a saved local profile. A character may appear in both players' rosters. Players can choose a character portrait as their local avatar.
 
 A summon:
 

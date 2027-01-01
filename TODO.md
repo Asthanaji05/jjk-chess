@@ -86,7 +86,7 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 - [x] Keep live gameplay within the viewport and fix arrow-key navigation on the flipped board (#9, #11, #5).
 - [x] Improve summon and Domain Expansion reveals, overlap cues, Cursed Energy feedback, and coordinate placement (#8, #10, #12, #14).
 - [x] Reduce the size of landing-page mascot transfers (#7).
-- [ ] Align onboarding copy with randomized rosters and hidden cursed tools (#13).
+- [x] Align onboarding copy with randomized rosters and hidden cursed tools (#13).
 
 ## Deferred by the local-only scope
 

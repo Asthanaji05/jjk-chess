@@ -950,7 +950,7 @@ function renderHowToPlay() {
       <h1>How to play</h1>
       <p class="content-lede">Classic chess, with cursed energy, sorcerer techniques, and domains layered on top.</p>
       <div class="guide-grid">
-        <article class="guide-card"><span>01</span><h2>Choose your side</h2><p>Each player picks eight characters from the roster. You may share characters. White moves first.</p></article>
+        <article class="guide-card"><span>01</span><h2>Review your roster</h2><p>Each player starts with eight randomly dealt sorcerers. Keep the roster, reroll all eight, or load a saved local profile. The two rosters may share characters. White moves first.</p></article>
         <article class="guide-card"><span>02</span><h2>Play chess</h2><p>Select a piece, then a highlighted square. Dots are moves; rings are captures. Standard chess rules and checkmate apply.</p></article>
         <article class="guide-card"><span>03</span><h2>Build cursed energy</h2><p>Gain 1 CE for a move and 3 extra CE for a capture. Spend the listed cost to summon a sorcerer onto a non-king piece.</p></article>
         <article class="guide-card"><span>04</span><h2>Use techniques</h2><p>A hosted sorcerer can use each listed special move once per match. A summon can also activate its domain around the host.</p></article>
@@ -1131,7 +1131,7 @@ function renderSetup() {
           <section class="setup-slide" aria-label="Step 2: sorcerer roster" ${setup.step === 1 ? "" : "aria-hidden=\"true\" inert"}>
             <div class="section-heading"><div><p class="eyebrow">02 · FATE DEALS YOUR HAND</p><h2>Roster of eight</h2></div>
               <button class="button randomize-button" type="button" data-action="randomize-roster" aria-label="Randomize ${sideLabel} roster">↻ Reroll roster</button></div>
-            <p class="section-description">A fresh hand of sorcerers for this match. Their choices change cursed techniques, not standard chess movement.</p>
+            <p class="section-description">Keep these eight sorcerers or reroll the whole roster. To use a saved roster, go back and choose a local profile.</p>
             <div class="setup-roster-grid">${renderSetupRoster(color)}</div>
           </section>
           <section class="setup-slide" aria-label="Step 3: cursed tool" ${setup.step === 2 ? "" : "aria-hidden=\"true\" inert"}>
@@ -1154,7 +1154,7 @@ function renderSetup() {
       ${profileCreationColor ? `<dialog class="profile-dialog" aria-labelledby="profile-dialog-title">
       <p class="eyebrow">LOCAL PLAYER PROFILE</p>
       <h2 id="profile-dialog-title">Save ${sideLabel} player</h2>
-      <p class="content-lede">The name, avatar, and randomized roster will be stored in this browser.</p>
+      <p class="content-lede">Your name, avatar, and current roster will be stored in this browser.</p>
       ${profileError ? `<p class="history-storage-error" role="alert">${escapeHtml(profileError)}</p>` : ""}
       <label class="profile-name-input">Profile name<input type="text" maxlength="20" data-profile-name value="${escapeHtml(setupName(profileCreationColor))}"></label>
       <div class="profile-dialog-actions">
@@ -1174,9 +1174,10 @@ function renderSetup() {
 
 function renderIntroRoster(color) {
   return setup.rosters[color].map((sorcerer) => `
-    <span class="intro-roster-character" title="${escapeHtml(sorcerer.name)}" style="--sorcerer-color:${sorcerer.color}">
+    <li class="intro-roster-character" title="${escapeHtml(sorcerer.name)}" style="--sorcerer-color:${sorcerer.color}">
       ${characterImage(sorcerer.id, "face", "")}
-    </span>`).join("");
+      <span class="visually-hidden">${escapeHtml(sorcerer.name)}</span>
+    </li>`).join("");
 }
 
 function renderIntroduction() {
@@ -1192,12 +1193,10 @@ function renderIntroduction() {
   const playerCard = (color) => {
     const avatarId = featured(color)?.id;
     const sideName = color === "w" ? "WHITE · JUJUTSU HIGH" : "BLACK · CURSED SPIRITS";
-    const featuredSorcerer = sorcererById.get(avatarId);
     return `<article class="intro-player intro-${color}">
       <div class="intro-portrait" style="--sorcerer-color:${sorcererById.get(avatarId)?.color || "#37d9b0"}">${characterImage(avatarId, "face", "intro-avatar")}</div>
       <div class="intro-player-copy"><p class="eyebrow">${sideName}</p><h2>${escapeHtml(setupName(color))}</h2>
-        <p>8 randomized sorcerers · hidden cursed tool equipped.</p>
-        <div class="intro-roster">${renderIntroRoster(color)}</div>
+        <ul class="intro-roster" role="list" aria-label="${color === "w" ? "White" : "Black"} sorcerer roster">${renderIntroRoster(color)}</ul>
       </div>
     </article>`;
   };
@@ -1212,7 +1211,7 @@ function renderIntroduction() {
       </div>
       <p class="eyebrow">TWO PLAYERS · ONE BATTLEFIELD</p>
       <h1>Meet the players</h1>
-      <p class="content-lede">The secret is over — both rosters and tools are revealed. White moves first; pass the device after every move.</p>
+      <p class="content-lede">Review both rosters. Cursed tools and their hosts stay hidden from the opponent until revealed in play. White moves first. Pass the device after every chess move.</p>
       <div class="intro-versus">
         ${playerCard("w")}
         <span class="intro-vs">VS</span>
@@ -1777,7 +1776,7 @@ app.addEventListener("click", (event) => {
     const color = profileCreationColor;
     const name = app.querySelector("[data-profile-name]")?.value.trim();
     if (!color || !name || !rosterIsComplete(color)) {
-      profileError = "Enter a profile name and choose eight characters before saving.";
+      profileError = "Enter a profile name and make sure the roster has eight characters before saving.";
       render();
       return;
     }

@@ -1481,7 +1481,7 @@ dialog[open] { animation: dialogIn 0.32s var(--ease-spring) both; }
 .intro-player-copy p:not(.eyebrow) { margin: 8px 0 12px; color: var(--text-dim); font-size: 9px; line-height: 1.55; }
 .intro-player-copy p strong { color: var(--text); }
 
-.intro-roster { display: flex; flex-wrap: wrap; gap: 4px; }
+.intro-roster { display: flex; flex-wrap: wrap; gap: 4px; margin: 10px 0 0; padding: 0; list-style: none; }
 
 .intro-roster-character {
   display: grid;
@@ -2071,4 +2071,18 @@ dialog[open] { animation: dialogIn 0.32s var(--ease-spring) both; }
 }
 @media (prefers-reduced-motion: reduce) {
   .energy-delta { animation: none; }
+}
+@media (max-width: 900px) and (max-height: 460px) and (orientation: landscape) {
+  .play-area { padding-right: 36%; }
+  .play-area > .match-event {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 34%;
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(60px, auto) auto;
+    align-content: center;
+  }
+  .play-area .active-domains { grid-auto-flow: row; grid-auto-rows: minmax(31px, auto); }
 }
