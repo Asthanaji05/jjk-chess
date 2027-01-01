@@ -319,7 +319,8 @@ h2 { margin: 0; font-size: 15px; font-weight: 600; }
 
 .energy-pips { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; margin-top: 8px; }
 .energy-pips i { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.09); transition: background 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out); }
-.energy-pips i.filled { background: linear-gradient(90deg, var(--teal-dim), var(--teal)); box-shadow: 0 0 7px rgba(55, 217, 176, 0.55); animation: pipFill 0.35s var(--ease-spring) both; }
+.energy-pips i.filled { background: var(--energy-color); box-shadow: 0 0 7px color-mix(in srgb, var(--energy-color) 65%, transparent); }
+.energy-pips i.gained { animation: pipFill .35s var(--ease-spring) both; }
 .energy-clock { display: flex; justify-content: flex-end; gap: 5px; margin-top: 6px; color: var(--text-faint); font-family: var(--font-mono); font-size: 8px; letter-spacing: 0.08em; }
 .energy-clock time { color: #c9fff0; font-size: 9px; font-variant-numeric: tabular-nums; letter-spacing: 0.03em; }
 
@@ -410,44 +411,6 @@ h2 { margin: 0; font-size: 15px; font-weight: 600; }
 .check-feedback { border-color: rgba(232, 189, 106, 0.48); background: rgba(232, 189, 106, 0.08); }
 .check-feedback span { color: var(--gold-bright); }
 
-.summon-reveal {
-  position: absolute;
-  z-index: 20;
-  top: 112px;
-  right: 0;
-  left: 0;
-  max-height: min(320px, calc(100dvh - 160px));
-  overflow: hidden;
-  pointer-events: none;
-  display: grid;
-  grid-template-columns: minmax(100px, 150px) minmax(0, 1fr);
-  gap: 16px;
-  overflow: hidden;
-  margin-top: 12px;
-  padding: 14px 16px 18px;
-  border: 1px solid color-mix(in srgb, var(--sorcerer-color) 52%, transparent);
-  border-radius: 13px;
-  background: linear-gradient(110deg, color-mix(in srgb, var(--sorcerer-color) 12%, var(--ink2)), rgba(9, 12, 21, 0.96) 68%);
-  box-shadow: 0 12px 35px color-mix(in srgb, var(--sorcerer-color) 12%, transparent);
-  animation: hintIn 0.35s var(--ease-out) both;
-}
-.summon-reveal-art { position: relative; display: grid; align-items: end; min-height: 160px; border-radius: 9px; background: radial-gradient(ellipse at 50% 70%, color-mix(in srgb, var(--sorcerer-color) 30%, transparent), transparent 72%); }
-.summon-mascot { width: 100%; height: 190px; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 0 13px color-mix(in srgb, var(--sorcerer-color) 45%, transparent)); }
-.summon-host-piece { position: absolute; right: -3px; bottom: 4px; width: 45px; height: 52px; object-fit: contain; filter: drop-shadow(0 4px 7px rgba(0, 0, 0, 0.7)); }
-.summon-reveal-copy { min-width: 0; align-self: center; }
-.summon-reveal-copy .eyebrow { margin-bottom: 3px; color: var(--sorcerer-color); }
-.summon-reveal-copy h2 { margin: 0; font-size: clamp(19px, 2.4vw, 27px); }
-.summon-reveal-copy > p { margin: 5px 0; color: var(--text-dim); font-size: 10px; line-height: 1.5; }
-.summon-reveal-copy .summon-domain-name { color: var(--sorcerer-color); font-weight: 700; }
-.summon-reveal-copy .summon-domain-result { color: var(--text); }
-.summon-moves { margin-top: 8px; }
-.summon-moves > b { color: var(--sorcerer-color); font-family: var(--font-mono); font-size: 8px; letter-spacing: 0.15em; }
-.summon-moves ul { display: grid; gap: 4px; margin: 5px 0 0; padding: 0; list-style: none; }
-.summon-moves li { color: var(--text-dim); font-size: 9px; line-height: 1.45; }
-.summon-moves li strong { color: var(--text); }
-.summon-moves li small { color: var(--sorcerer-color); white-space: nowrap; }
-.summon-timer { position: absolute; right: 0; bottom: 0; left: 0; height: 3px; background: var(--sorcerer-color); transform-origin: left; animation: summonTimer 3s linear forwards; }
-@keyframes summonTimer { to { transform: scaleX(0); } }
 .game-ending-reveal { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 16px 0; padding: 12px 16px; border: 1px solid rgba(111, 216, 242, 0.3); border-radius: 11px; background: rgba(111, 216, 242, 0.06); animation: hintIn 0.35s var(--ease-out) both; }
 .ending-piece { width: 46px; height: 54px; object-fit: contain; filter: drop-shadow(0 4px 7px rgba(0, 0, 0, 0.55)); }
 .game-ending-reveal b { color: var(--azure); font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; }
@@ -536,37 +499,46 @@ h2 { margin: 0; font-size: 15px; font-weight: 600; }
 }
 
 @keyframes hintIn { from { transform: scale(0.4); opacity: 0; } to { transform: none; opacity: 1; } }
-.square.domain-square { background-image: linear-gradient(color-mix(in srgb, var(--domain-color, #6fd8f2) 7%, transparent), color-mix(in srgb, var(--domain-color, #6fd8f2) 7%, transparent)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--domain-color, #6fd8f2) 20%, transparent); }
-.square.domain-square::before { position: absolute; z-index: 0; inset: 0; content: ""; pointer-events: none; opacity: 0.78; }
-.square.domain-square .piece, .square.domain-square .host-mark, .square.domain-square .rank-label, .square.domain-square .file-label { position: relative; z-index: 1; }
-.square.domain-gojo { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--domain-color) 58%, transparent); }
-.square.domain-gojo::before { background: radial-gradient(ellipse at center, transparent 18%, color-mix(in srgb, var(--domain-color) 30%, transparent) 21%, transparent 25%, transparent 42%, color-mix(in srgb, var(--domain-color) 22%, transparent) 45%, transparent 49%); }
-.square.domain-naoya { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--domain-color) 58%, transparent); }
-.square.domain-naoya::before { background: repeating-linear-gradient(115deg, transparent 0 8px, color-mix(in srgb, var(--domain-color) 22%, transparent) 9px 10px, transparent 11px 18px); }
-.square.domain-yuki { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--domain-color) 58%, transparent); }
-.square.domain-yuki::before { background: conic-gradient(from 18deg at 50% 50%, transparent 0 10%, color-mix(in srgb, var(--domain-color) 20%, transparent) 11% 13%, transparent 14% 25%, color-mix(in srgb, var(--domain-color) 20%, transparent) 26% 28%, transparent 29%); }
-.square.domain-sukuna { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--domain-color) 65%, transparent); }
-.square.domain-sukuna::before { background: repeating-linear-gradient(135deg, transparent 0 13px, color-mix(in srgb, var(--domain-color) 28%, transparent) 14px 15px, transparent 16px 26px), repeating-linear-gradient(45deg, transparent 0 23px, color-mix(in srgb, var(--domain-color) 20%, transparent) 24px 25px, transparent 26px 36px); }
-.square.domain-yuta { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--domain-color) 58%, transparent); }
-.square.domain-yuta::before { background: radial-gradient(circle at 50% 50%, transparent 17%, color-mix(in srgb, var(--domain-color) 24%, transparent) 19% 20%, transparent 22% 37%, color-mix(in srgb, var(--domain-color) 18%, transparent) 39% 40%, transparent 42%); }
-.square.domain-kenjaku { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--domain-color) 58%, transparent); }
-.square.domain-kenjaku::before { background: repeating-conic-gradient(from 15deg at 50% 50%, color-mix(in srgb, var(--domain-color) 18%, transparent) 0 3deg, transparent 4deg 18deg); }
-.square.domain-hakari { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--domain-color) 58%, transparent); }
-.square.domain-hakari::before { background: repeating-linear-gradient(0deg, transparent 0 10px, color-mix(in srgb, var(--domain-color) 21%, transparent) 11px 12px), repeating-linear-gradient(90deg, transparent 0 10px, color-mix(in srgb, var(--domain-color) 21%, transparent) 11px 12px); }
-.square.domain-mahito { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--domain-color) 58%, transparent); }
-.square.domain-mahito::before { background: repeating-radial-gradient(ellipse at 48% 56%, transparent 0 7px, color-mix(in srgb, var(--domain-color) 23%, transparent) 8px 9px, transparent 10px 16px); }
-.square.domain-jogo { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--domain-color) 58%, transparent); }
-.square.domain-jogo::before { background: radial-gradient(ellipse at 50% 100%, color-mix(in srgb, var(--domain-color) 35%, transparent), transparent 68%), repeating-linear-gradient(0deg, transparent 0 12px, color-mix(in srgb, var(--domain-color) 18%, transparent) 13px 14px); }
-.square.domain-dagon { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--domain-color) 58%, transparent); }
-.square.domain-dagon::before { background: repeating-linear-gradient(0deg, transparent 0 7px, color-mix(in srgb, var(--domain-color) 24%, transparent) 8px 9px, transparent 10px 15px); }
-.square.domain-megumi { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--domain-color) 58%, transparent); }
-.square.domain-megumi::before { background: radial-gradient(ellipse at 55% 50%, transparent 13%, color-mix(in srgb, var(--domain-color) 26%, transparent) 54%, transparent 78%); }
-.square.domain-yorozu { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--domain-color) 58%, transparent); }
-.square.domain-yorozu::before { background: repeating-linear-gradient(45deg, transparent 0 9px, color-mix(in srgb, var(--domain-color) 20%, transparent) 10px 11px), repeating-linear-gradient(135deg, transparent 0 9px, color-mix(in srgb, var(--domain-color) 20%, transparent) 10px 11px); }
-.square.domain-higuruma { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--domain-color) 58%, transparent); }
-.square.domain-higuruma::before { background: linear-gradient(90deg, transparent 48%, color-mix(in srgb, var(--domain-color) 28%, transparent) 49% 51%, transparent 52%), linear-gradient(0deg, transparent 48%, color-mix(in srgb, var(--domain-color) 28%, transparent) 49% 51%, transparent 52%); }
-.square.domain-smallpox { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--domain-color) 58%, transparent); }
-.square.domain-smallpox::before { background: repeating-linear-gradient(45deg, transparent 0 13px, color-mix(in srgb, var(--domain-color) 18%, transparent) 14px 15px), radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--domain-color) 26%, transparent) 0 2px, transparent 3px); }
+.domain-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--domain-color) 72%, transparent);
+  background-color: color-mix(in srgb, var(--domain-color) 12%, transparent);
+}
+.domain-layer.domain-gojo { --domain-animation: domainRings; }
+.domain-layer.domain-mahito, .domain-layer.domain-yuta { --domain-animation: domainRipple; }
+.domain-layer.domain-sukuna, .domain-layer.domain-naoya, .domain-layer.domain-yorozu { --domain-animation: domainCut; }
+.domain-layer.domain-yuki, .domain-layer.domain-kenjaku { --domain-animation: domainGravity; }
+.domain-layer.domain-megumi, .domain-layer.domain-dagon, .domain-layer.domain-jogo { --domain-animation: domainTide; }
+.domain-layer.domain-hakari, .domain-layer.domain-higuruma, .domain-layer.domain-smallpox { --domain-animation: domainSeal; }
+.domain-layer.is-expanding { animation: var(--domain-animation) 0.78s var(--ease-out) both; }
+.domain-overlap > .domain-layer:first-child { clip-path: polygon(0 0, 100% 0, 0 100%); }
+.domain-overlap > .domain-layer:nth-child(2) { clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.domain-overlap::before { position: absolute; inset: 0; background: linear-gradient(135deg, transparent 48%, rgba(240,245,255,.55) 50%, transparent 52%); content: ""; pointer-events: none; }
+.square.domain-square > .piece { position: relative; z-index: 1; }
+.summon-impact { position: absolute; z-index: 1; inset: 1px; border-radius: 4px; pointer-events: none; animation: summonImpact .8s var(--ease-out) both; }
+@keyframes summonImpact { from { box-shadow: inset 0 0 28px 4px var(--sorcerer-color); opacity: .95; } to { opacity: 0; } }
+@keyframes domainRings { from { transform: scale(.25); opacity: 0; } 42% { filter: brightness(2.5); } to { transform: none; opacity: 1; } }
+@keyframes domainRipple { from { transform: scale(.55) skew(12deg); opacity: 0; } 50% { transform: scale(1.04); filter: brightness(2.3); } to { transform: none; opacity: 1; } }
+@keyframes domainCut { from { transform: scaleX(.05) skew(-28deg); opacity: 0; } 40% { filter: brightness(2.6); } to { transform: none; opacity: 1; } }
+@keyframes domainGravity { from { transform: scale(1.6) rotate(40deg); opacity: 0; } 55% { transform: scale(.9) rotate(-8deg); filter: brightness(2); } to { transform: none; opacity: 1; } }
+@keyframes domainTide { from { transform: translateY(50%) scaleY(.2); opacity: 0; } 60% { filter: brightness(2); } to { transform: none; opacity: 1; } }
+@keyframes domainSeal { from { transform: scale(.2) rotate(-12deg); opacity: 0; } 56% { filter: brightness(2.3); } to { transform: none; opacity: 1; } }
+.domain-layer.domain-gojo { background-image: radial-gradient(ellipse at center, transparent 18%, color-mix(in srgb, var(--domain-color) 30%, transparent) 21%, transparent 25%, transparent 42%, color-mix(in srgb, var(--domain-color) 22%, transparent) 45%, transparent 49%); }
+.domain-layer.domain-naoya { background-image: repeating-linear-gradient(115deg, transparent 0 8px, color-mix(in srgb, var(--domain-color) 22%, transparent) 9px 10px, transparent 11px 18px); }
+.domain-layer.domain-yuki { background-image: conic-gradient(from 18deg at 50% 50%, transparent 0 10%, color-mix(in srgb, var(--domain-color) 20%, transparent) 11% 13%, transparent 14% 25%, color-mix(in srgb, var(--domain-color) 20%, transparent) 26% 28%, transparent 29%); }
+.domain-layer.domain-sukuna { background-image: repeating-linear-gradient(135deg, transparent 0 13px, color-mix(in srgb, var(--domain-color) 28%, transparent) 14px 15px, transparent 16px 26px), repeating-linear-gradient(45deg, transparent 0 23px, color-mix(in srgb, var(--domain-color) 20%, transparent) 24px 25px, transparent 26px 36px); }
+.domain-layer.domain-yuta { background-image: radial-gradient(circle at 50% 50%, transparent 17%, color-mix(in srgb, var(--domain-color) 24%, transparent) 19% 20%, transparent 22% 37%, color-mix(in srgb, var(--domain-color) 18%, transparent) 39% 40%, transparent 42%); }
+.domain-layer.domain-kenjaku { background-image: repeating-conic-gradient(from 15deg at 50% 50%, color-mix(in srgb, var(--domain-color) 18%, transparent) 0 3deg, transparent 4deg 18deg); }
+.domain-layer.domain-hakari { background-image: repeating-linear-gradient(0deg, transparent 0 10px, color-mix(in srgb, var(--domain-color) 21%, transparent) 11px 12px), repeating-linear-gradient(90deg, transparent 0 10px, color-mix(in srgb, var(--domain-color) 21%, transparent) 11px 12px); }
+.domain-layer.domain-mahito { background-image: repeating-radial-gradient(ellipse at 48% 56%, transparent 0 7px, color-mix(in srgb, var(--domain-color) 23%, transparent) 8px 9px, transparent 10px 16px); }
+.domain-layer.domain-jogo { background-image: radial-gradient(ellipse at 50% 100%, color-mix(in srgb, var(--domain-color) 35%, transparent), transparent 68%), repeating-linear-gradient(0deg, transparent 0 12px, color-mix(in srgb, var(--domain-color) 18%, transparent) 13px 14px); }
+.domain-layer.domain-dagon { background-image: repeating-linear-gradient(0deg, transparent 0 7px, color-mix(in srgb, var(--domain-color) 24%, transparent) 8px 9px, transparent 10px 15px); }
+.domain-layer.domain-megumi { background-image: radial-gradient(ellipse at 55% 50%, transparent 13%, color-mix(in srgb, var(--domain-color) 26%, transparent) 54%, transparent 78%); }
+.domain-layer.domain-yorozu { background-image: repeating-linear-gradient(45deg, transparent 0 9px, color-mix(in srgb, var(--domain-color) 20%, transparent) 10px 11px), repeating-linear-gradient(135deg, transparent 0 9px, color-mix(in srgb, var(--domain-color) 20%, transparent) 10px 11px); }
+.domain-layer.domain-higuruma { background-image: linear-gradient(90deg, transparent 48%, color-mix(in srgb, var(--domain-color) 28%, transparent) 49% 51%, transparent 52%), linear-gradient(0deg, transparent 48%, color-mix(in srgb, var(--domain-color) 28%, transparent) 49% 51%, transparent 52%); }
+.domain-layer.domain-smallpox { background-image: repeating-linear-gradient(45deg, transparent 0 13px, color-mix(in srgb, var(--domain-color) 18%, transparent) 14px 15px), radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--domain-color) 26%, transparent) 0 2px, transparent 3px); }
 .square.frozen { opacity: 0.48; }
 .square.frozen .piece { filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.6)) saturate(0.5) brightness(1.15); }
 
@@ -625,7 +597,7 @@ h2 { margin: 0; font-size: 15px; font-weight: 600; }
 .board-footer b { color: var(--text-dim); font-weight: 400; }
 .board-footer i { display: inline-block; height: 9px; margin: 0 8px -2px; border-left: 1px solid var(--line-strong); }
 
-.action-hint, .active-domain {
+.action-hint {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -641,19 +613,6 @@ h2 { margin: 0; font-size: 15px; font-weight: 600; }
 
 .action-hint button { margin-left: auto; border: 0; background: transparent; color: #8be9cd; cursor: pointer; font-size: 10px; text-decoration: underline; }
 .hint-spark, .domain-icon { color: var(--teal); font-size: 15px; }
-
-.active-domain {
-  border-color: color-mix(in srgb, var(--sorcerer-color) 45%, transparent);
-  background: color-mix(in srgb, var(--sorcerer-color) 9%, transparent);
-}
-.active-domain .domain-icon { display: grid; width: 26px; height: 26px; flex: 0 0 auto; place-items: center; border: 1px solid color-mix(in srgb, var(--sorcerer-color) 55%, transparent); border-radius: 50%; background: color-mix(in srgb, var(--sorcerer-color) 16%, transparent); color: var(--sorcerer-color); font-size: 15px; }
-
-.active-domain b, .active-domain small { display: block; }
-.active-domain > span { min-width: 0; flex: 1; }
-.active-domain small { margin-top: 3px; color: var(--text-dim); font-size: 9px; line-height: 1.4; }
-.active-domain > i { width: 7px; height: 7px; margin-left: auto; flex: 0 0 auto; border-radius: 50%; background: var(--sorcerer-color); box-shadow: 0 0 10px var(--sorcerer-color); animation: pulseDot 2s ease-in-out infinite; }
-
-/* Side panel */
 
 .side-panel { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; border: 1px solid var(--line); border-radius: 14px; background: linear-gradient(165deg, var(--ink2), var(--ink1) 80%); box-shadow: 0 18px 60px rgba(0, 0, 0, 0.35); scrollbar-color: #2a3145 transparent; scrollbar-width: thin; }
 .roster-section, .match-log { padding: 16px; }
@@ -1829,10 +1788,6 @@ dialog[open] { animation: dialogIn 0.32s var(--ease-spring) both; }
   .special-moves-section, .binding-vows-section, .cursed-tool-section { padding: 14px; }
   .setting-row select { min-width: 110px; }
   .rct-quick-action { margin-top: 12px; }
-  .summon-reveal { top: 94px; grid-template-columns: 82px minmax(0, 1fr); gap: 11px; padding: 10px 11px 15px; }
-  .summon-reveal-art { min-height: 120px; }
-  .summon-mascot { height: 145px; }
-  .summon-host-piece { width: 36px; height: 42px; }
   .saved-match { padding: 13px; }
   .saved-match-heading h2 { font-size: 18px; }
   .saved-match-heading time { max-width: 110px; font-size: 8px; }
@@ -1881,19 +1836,11 @@ dialog[open] { animation: dialogIn 0.32s var(--ease-spring) both; }
   .player-dock-captures .captured-tray-label small { font-size: 7px; }
   .player-dock-captures .captured-icons { max-width: 125px; flex-wrap: wrap; justify-content: flex-end; }
   .player-dock-captures .captured-piece { width: 18px; height: 20px; }
-  .summon-reveal { top: 104px; min-height: 0; max-height: min(240px, calc(100dvh - 140px)); grid-template-columns: 92px minmax(0, 1fr); gap: 9px; margin: 0; padding: 7px 9px 10px; }
-  .summon-reveal-art { min-height: 95px; }
-  .summon-mascot { height: 112px; }
-  .summon-reveal-copy h2 { font-size: 18px; }
-  .summon-reveal-copy > p, .summon-moves li { margin-top: 2px; font-size: 8px; line-height: 1.25; }
-  .summon-moves { margin-top: 4px; }
-  .summon-moves ul { gap: 2px; margin-top: 2px; }
   .rct-quick-action { margin: 0; }
   .board-frame { padding: 5px; }
   .board { width: 100%; max-height: none; }
   .board-footer { min-height: 14px; flex: 0 0 14px; margin: 0 1px; font-size: 7px; }
-  .action-hint, .active-domain { min-height: 0; flex: 0 0 auto; margin: 0; padding: 5px 8px; font-size: 9px; }
-  .active-domain .domain-icon { width: 20px; height: 20px; }
+  .action-hint { min-height: 0; flex: 0 0 auto; margin: 0; padding: 5px 8px; font-size: 9px; }
   .side-panel { display: flex; height: 100%; min-height: 0; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
   .roster-section { flex: 0 0 auto; padding: 10px 12px; }
   .roster-section .section-heading .eyebrow, .move-history .section-heading .eyebrow, .match-actions .section-heading .eyebrow { margin-bottom: 2px; font-size: 8px; }
@@ -2074,11 +2021,54 @@ dialog[open] { animation: dialogIn 0.32s var(--ease-spring) both; }
   .play-area .energy-block { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 4px 7px; }
   .play-area .energy-pips { grid-column: 1 / -1; grid-row: 2; margin-top: 1px; }
   .play-area .energy-clock { grid-column: 2; grid-row: 1; margin: 0; }
-  .play-area .action-hint, .play-area .active-domain, .play-area .history-preview-banner { flex: 0 0 auto; margin: 0; padding: 5px 8px; }
+  .play-area .action-hint, .play-area .history-preview-banner { flex: 0 0 auto; margin: 0; padding: 5px 8px; }
   .match-controls-dialog { width: min(520px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); padding: 0; overscroll-behavior: contain; }
   .match-controls-header { position: sticky; z-index: 2; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--ink2); }
   .match-controls-header h2 { margin: 0; font-size: 17px; }
   .match-controls-dialog .side-panel { border: 0; border-radius: 0; box-shadow: none; }
   .match-controls-dialog .sidebar-foldout > summary { min-height: 38px; cursor: pointer; }
   .match-controls-dialog .roster-card { aspect-ratio: 1 / .86; }
+}
+
+.visually-hidden { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.energy-side-w { --energy-color: #50e1c1; }
+.energy-side-b { --energy-color: #ff8c9d; }
+.energy-block .energy-head { gap: 6px; }
+.energy-head .energy-score { position: relative; display: flex; align-items: baseline; gap: 3px; margin-left: auto; flex: 0 0 auto; white-space: nowrap; }
+.energy-head .energy-score b { margin-left: 0; color: var(--energy-color); font-size: clamp(13px, 1.2vw, 18px); line-height: 1; }
+.energy-score small { color: var(--text-dim); font: 9px var(--font-mono); }
+.energy-turn { color: var(--energy-color); font: 8px var(--font-mono); letter-spacing: .06em; }
+.energy-block .energy-pips i { height: 5px; }
+.energy-delta { position: absolute; right: 0; bottom: calc(100% + 1px); z-index: 3; padding: 1px 5px; border: 1px solid color-mix(in srgb, var(--energy-color) 55%, transparent); border-radius: 4px; background: var(--ink1); color: var(--energy-color); font: 10px var(--font-mono); animation: energyChange 2.2s ease-out both; }
+.energy-delta.spent { color: #ffd4a6; }
+@keyframes energyChange { from { transform: translateY(4px); opacity: 0; } 12%, 76% { transform: none; opacity: 1; } to { transform: translateY(-3px); opacity: 0; } }
+.roster-ce-cost { position: absolute; top: 4px; right: 4px; padding: 3px 4px; border: 1px solid rgba(255,255,255,.26); border-radius: 4px; background: rgba(4,7,13,.88); color: #f5f6fb; font: 9px var(--font-mono); }
+
+.match-event { display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr); align-items: stretch; gap: 4px 10px; flex: 0 0 62px; min-height: 0; }
+.summon-status { position: relative; display: flex; min-width: 0; align-items: center; padding: 3px 7px 3px 65px; border-radius: 8px; }
+.summon-status:has(.summon-outcome) { background: linear-gradient(95deg, color-mix(in srgb, var(--sorcerer-color) 18%, var(--ink2)), var(--ink1)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sorcerer-color) 40%, transparent); }
+.summon-reveal { position: absolute; inset: 0 auto 0 0; width: 62px; overflow: hidden; background: radial-gradient(ellipse at 50% 70%, color-mix(in srgb, var(--sorcerer-color) 50%, transparent), transparent 72%); pointer-events: none; }
+.summon-mascot { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 0 5px var(--sorcerer-color)); }
+.summon-host-piece { position: absolute; right: 2px; bottom: 3px; width: 19px; height: 23px; object-fit: contain; }
+.summon-reveal.is-revealing .summon-mascot { animation: summonArrival .64s var(--ease-out) both; }
+.summon-reveal.is-revealing .summon-host-piece { animation: summonArrival .48s .12s var(--ease-out) both; }
+@keyframes summonArrival { from { transform: translateY(26%) scale(.85); opacity: 0; filter: brightness(3); } 55% { opacity: 1; } to { transform: none; } }
+.summon-outcome { display: grid; gap: 1px; min-width: 0; }
+.summon-outcome strong { color: var(--text); font-size: 12px; }
+.summon-outcome b { color: color-mix(in srgb, var(--sorcerer-color) 74%, white); font-size: 10px; }
+.summon-outcome small { color: var(--text-dim); font-size: 9px; line-height: 1.25; }
+.active-domains { display: grid; grid-auto-columns: minmax(0,1fr); grid-auto-flow: column; gap: 4px; }
+.active-domain { display: flex; min-width: 0; align-items: center; gap: 5px; padding: 3px 5px; border: 1px solid color-mix(in srgb, var(--sorcerer-color) 55%, var(--line)); border-radius: 6px; background: color-mix(in srgb, var(--sorcerer-color) 12%, var(--ink1)); }
+.active-domain .domain-icon { color: var(--sorcerer-color); flex: 0 0 auto; }
+.active-domain b, .active-domain small { display: block; line-height: 1.12; }
+.active-domain b { font-size: 10px; overflow-wrap: anywhere; }
+.active-domain small { color: var(--text-dim); font: 8px var(--font-mono); }
+@media (max-width: 560px) {
+  .match-event { grid-template-columns: 1fr; grid-template-rows: 48px 31px; flex-basis: 83px; }
+  .summon-status { padding-left: 51px; }
+  .summon-reveal { width: 49px; }
+  .active-domain b { font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .energy-delta { animation: none; }
 }

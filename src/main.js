@@ -1,8 +1,10 @@
 import {
+  MAX_CE,
   RCT_COST,
   bindVow,
   cursedToolCaptureTargets,
   createGame,
+  domainsAtSquare,
   legalMoves,
   movePiece,
   positionAfterPly,
@@ -16,6 +18,7 @@ import {
 } from "./game.js";
 import { renderChessPiece } from "./chessPieces.js";
 import { squareInArrowDirection } from "./boardNavigation.js";
+import { cursedEnergyChange } from "./energyFeedback.js";
 import { MATCH_HISTORY_LIMIT, readMatchHistory, saveMatchRecord } from "./matchHistory.js";
 import {
   PROFILE_ACHIEVEMENTS,
@@ -80,6 +83,7 @@ const PROMOTION_PIECES = [
   { type: "n", name: "Knight" },
 ];
 const app = document.querySelector("#app");
+const energyAnnouncements = document.querySelector("#energy-announcements");
 const compactMatch = window.matchMedia("(max-width: 900px)");
 let game = createGame();
 let screen = "landing";
@@ -112,6 +116,7 @@ let auxiliaryReturnScreen = "landing";
 let lastRenderedScreen = null;
 let summonCard = null;
 let summonCardTimer = null;
+let animateSummon = false;
 let historyPreviewPly = null;
 let matchControlsOpen = false;
 let gameEndingFeedback = null;
@@ -120,6 +125,7 @@ let specialEvent3D = null;
 let specialEvent3DTimer = null;
 let playerElapsedMs = { w: 0, b: 0 };
 let turnStartedAt = null;
+let renderedEnergy = {};
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (character) => ({
@@ -179,10 +185,10 @@ function randomToolLoadout(color) {
 function showSummonCard(sorcerer, square, result) {
   if (summonCardTimer) clearTimeout(summonCardTimer);
   summonCard = { sorcerer, square, result, piece: game.chess.get(square) };
+  animateSummon = true;
   showSpecialEvent3D(sorcerer.domain ? "domain" : "summon", sorcerer.color);
   render();
   summonCardTimer = setTimeout(() => {
-    summonCard = null;
     summonCardTimer = null;
     app.querySelector(".summon-reveal")?.remove();
   }, 3000);
@@ -213,6 +219,7 @@ function resetMatchEffects() {
   summonCardTimer = null;
   specialEvent3D = null;
   summonCard = null;
+  animateSummon = false;
 }
 
 function formatPlayerTime(color, now = performance.now()) {
@@ -381,11 +388,7 @@ function selectedMoves() {
 
 function renderSquare(square, piece, row, file, destinations, specialTargets = [], toolTargets = [], flipped = false, position = game.chess, previewing = false) {
   const host = previewing ? null : game.hosts[square];
-  const zone = previewing ? null : game.zones.find((item) => {
-    const df = Math.abs(item.center.charCodeAt(0) - square.charCodeAt(0));
-    const dr = Math.abs(Number(item.center[1]) - Number(square[1]));
-    return df <= 1 && dr <= 1;
-  });
+  const zones = previewing ? [] : domainsAtSquare(game.zones, square);
   const isSelected = game.selected === square;
   const hasMove = destinations.includes(square);
   const isToolTarget = toolTargets.includes(square);
@@ -399,10 +402,13 @@ function renderSquare(square, piece, row, file, destinations, specialTargets = [
   if (isSpecialTarget) classes.push("technique-target");
   if (isToolTarget) classes.push("tool-target");
   if (game.selectedSpecialMove?.firstTarget === square) classes.push("technique-first-target");
-  if (zone) classes.push("domain-square", `domain-${zone.id}`);
+  if (zones.length) classes.push("domain-square");
+  if (zones.length > 1) classes.push("domain-overlap");
   if (isFrozen) classes.push("frozen");
   if (isCheckedKing) classes.push("king-in-check");
-  const squareLabel = `${square}${piece ? `, ${piece.color === "w" ? "white" : "black"} ${PIECE_NAMES[piece.type]}` : ""}${host ? ", sorcerer hosted" : ""}${isSelected ? ", selected" : ""}${hasMove ? piece ? ", legal capture destination" : ", legal move destination" : ""}${isToolTarget ? ", cursed-tool capture target" : isSpecialTarget ? ", special technique target" : ""}${isFrozen ? ", frozen" : ""}${isCheckedKing ? ", in check" : ""}`;
+  const zoneLabel = zones.map(({ id, owner }) =>
+    `${owner === "w" ? "White" : "Black"} domain ${sorcererById.get(id).domain.name}`).join(", ");
+  const squareLabel = `${square}${piece ? `, ${piece.color === "w" ? "white" : "black"} ${PIECE_NAMES[piece.type]}` : ""}${host ? ", sorcerer hosted" : ""}${isSelected ? ", selected" : ""}${hasMove ? piece ? ", legal capture destination" : ", legal move destination" : ""}${isToolTarget ? ", cursed-tool capture target" : isSpecialTarget ? ", special technique target" : ""}${isFrozen ? ", frozen" : ""}${isCheckedKing ? ", in check" : ""}${zoneLabel ? `, ${zoneLabel}` : ""}`;
   const isTabStop = !previewing && (game.selected ? isSelected : square === boardEntrySquare());
 
   const pieceContent = piece
@@ -415,8 +421,15 @@ function renderSquare(square, piece, row, file, destinations, specialTargets = [
     file === 0 ? `<span class="rank-label">${flipped ? row + 1 : 8 - row}</span>` : "",
     row === 7 ? `<span class="file-label">${String.fromCharCode(97 + (flipped ? 7 - file : file))}</span>` : "",
   ].join("");
+  const domainLayers = zones.map(({ id, color, center, owner }) => {
+    const entering = animateSummon && summonCard.square === center && summonCard.sorcerer.id === id && owner === currentColor();
+    return `<span class="domain-layer domain-${id}${entering ? " is-expanding" : ""}" style="--domain-color:${color}" aria-hidden="true"></span>`;
+  }).join("");
+  const summonFlash = !previewing && animateSummon && summonCard.square === square
+    ? `<span class="summon-impact" style="--sorcerer-color:${summonCard.sorcerer.color}" aria-hidden="true"></span>`
+    : "";
 
-  return `<button class="${classes.join(" ")}" ${zone ? `style="--domain-color:${zone.color}"` : ""} data-square="${square}" aria-label="${squareLabel}" aria-pressed="${isSelected}" tabindex="${isTabStop ? "0" : "-1"}" type="button">${pieceContent}${hostContent}${coordinates}</button>`;
+  return `<button class="${classes.join(" ")}" data-square="${square}" aria-label="${escapeHtml(squareLabel)}" aria-pressed="${isSelected}" tabindex="${isTabStop ? "0" : "-1"}" type="button">${domainLayers}${pieceContent}${hostContent}${coordinates}${summonFlash}</button>`;
 }
 
 function renderBoard() {
@@ -450,12 +463,14 @@ function renderRoster() {
     const affordable = game.ce[color] >= sorcerer.cost;
     const active = game.selectedSorcerer === sorcerer.id;
     const disabled = used || !affordable || game.summonedThisTurn || game.chess.isGameOver() || manualResult;
-    const label = used ? "SUMMONED" : affordable ? "READY" : `${sorcerer.cost - game.ce[color]} CE NEEDED`;
+    const label = used ? "SUMMONED" : !affordable ? `${sorcerer.cost - game.ce[color]} CE NEEDED`
+      : game.summonedThisTurn ? "NEXT TURN" : "READY";
     const details = sorcerer.specialMoves.map((move) => `${move.name}: ${move.description}`).join(" · ");
     const title = escapeHtml(`${sorcerer.name} · ${sorcerer.domain?.name || "No domain"} · ${label} · ${details}`);
     return `<button class="roster-card ${active ? "card-active" : ""}" data-summon="${sorcerer.id}" style="--sorcerer-color:${sorcerer.color}" type="button" ${disabled ? "disabled" : ""} aria-pressed="${active}" title="${title}">
       ${characterImage(sorcerer.id, "face", "roster-face")}
       <span class="roster-overlay"><strong>${escapeHtml(sorcerer.name)}</strong><small>${label}</small></span>
+      <span class="roster-ce-cost">${sorcerer.cost} CE</span>
     </button>`;
   }).join("");
 }
@@ -558,13 +573,33 @@ function renderBindingVows() {
 
 function renderEnergy(color, label) {
   const active = currentColor() === color && !game.chess.isGameOver();
-  const pips = Array.from({ length: 12 }, (_, index) => `<i class="${index < game.ce[color] ? "filled" : ""}"></i>`).join("");
+  const value = game.ce[color];
+  const previous = renderedEnergy[color];
+  const delta = cursedEnergyChange(previous, value);
+  const pips = Array.from({ length: MAX_CE }, (_, index) => {
+    const filled = index < value;
+    const gained = filled && delta.amount > 0 && index >= previous;
+    return `<i class="${filled ? "filled" : ""}${gained ? " gained" : ""}"></i>`;
+  }).join("");
   const inCheck = active && !manualResult && game.chess.isCheck();
-  return `<section class="energy-block ${active ? `energy-active energy-active-${color}` : ""} ${inCheck ? "energy-check" : ""}" aria-label="${escapeHtml(label)} cursed energy${inCheck ? ", in check" : ""}">
-    <div class="energy-head"><span class="player-dot ${color}"></span><strong>${escapeHtml(label)}</strong><b>${game.ce[color]} <small>CE</small></b></div>
-    <div class="energy-pips">${pips}</div>
+  const side = color === "w" ? "White" : "Black";
+  return `<section class="energy-block energy-side-${color} ${active ? `energy-active energy-active-${color}` : ""} ${inCheck ? "energy-check" : ""}" aria-label="${escapeHtml(label)}, ${side}, ${value} of ${MAX_CE} cursed energy${inCheck ? ", in check" : ""}">
+    <div class="energy-head"><span class="player-dot ${color}"></span><strong>${escapeHtml(label)}</strong>${active ? '<span class="energy-turn">TURN</span>' : ""}
+      <span class="energy-score"><b>${value}</b><small>/${MAX_CE} CE</small>${delta.label ? `<span class="energy-delta ${delta.amount < 0 ? "spent" : "gained"}" aria-hidden="true">${delta.label}</span>` : ""}</span>
+    </div>
+    <div class="energy-pips" aria-hidden="true">${pips}</div>
     <div class="energy-clock"><span>TIME</span><time data-player-clock="${color}">${formatPlayerTime(color)}</time></div>
   </section>`;
+}
+
+function announceEnergyChanges() {
+  const changes = ["w", "b"].flatMap((color) => {
+    const { amount } = cursedEnergyChange(renderedEnergy[color], game.ce[color]);
+    if (!amount) return [];
+    return [`${setupName(color)} ${amount > 0 ? "gained" : "spent"} ${Math.abs(amount)} cursed energy, ${game.ce[color]} of ${MAX_CE} remaining.`];
+  });
+  if (changes.length) energyAnnouncements.textContent = changes.join(" ");
+  renderedEnergy = { ...game.ce };
 }
 
 function renderCapturedTray(color, className = "") {
@@ -620,6 +655,32 @@ function renderPlayerDock(color) {
   </div>`;
 }
 
+function renderMatchEvent() {
+  const visibleSummon = historyPreviewPly === null ? summonCard : null;
+  const domainBadges = historyPreviewPly === null ? game.zones.map(({ id, owner, color, center }) => {
+    const domain = sorcererById.get(id).domain;
+    const side = owner === "w" ? "White" : "Black";
+    return `<span class="active-domain" style="--sorcerer-color:${color}" title="${escapeHtml(domain.description)}">
+      <span class="domain-icon" aria-hidden="true">${DOMAIN_MARKS[id] || "✧"}</span>
+      <span><small>${side} · ${center.toUpperCase()}</small><b>${escapeHtml(domain.name)}</b></span>
+    </span>`;
+  }).join("") : "";
+  return `<div class="match-event">
+    <div class="summon-status" role="status"${visibleSummon ? ` style="--sorcerer-color:${visibleSummon.sorcerer.color}"` : ""}>
+      ${visibleSummon ? `
+        ${animateSummon || summonCardTimer ? `<div class="summon-reveal${animateSummon ? " is-revealing" : ""}" aria-hidden="true">
+          ${characterImage(visibleSummon.sorcerer.id, "mascot", "summon-mascot")}
+          ${renderMomentPiece(visibleSummon.piece.type, visibleSummon.piece.color, "summon-host-piece")}
+        </div>` : ""}
+        <div class="summon-outcome"><strong>${escapeHtml(visibleSummon.sorcerer.name)} · ${visibleSummon.square.toUpperCase()}</strong>
+          ${visibleSummon.sorcerer.domain ? `<b>${escapeHtml(visibleSummon.sorcerer.domain.name)}</b>` : ""}
+          <small>${escapeHtml(visibleSummon.result)}</small>
+        </div>` : ""}
+    </div>
+    <div class="active-domains" aria-label="Active domains">${domainBadges}</div>
+  </div>`;
+}
+
 function renderMatch(focusSquare = null) {
   const color = currentColor();
   const captureConfirmationText = pendingCapture
@@ -628,8 +689,6 @@ function renderMatch(focusSquare = null) {
   const selectedHint = game.selectedSorcerer
     ? `Choose a non-king piece to host ${game.roster[color].find((item) => item.id === game.selectedSorcerer)?.name}.`
     : game.selected ? "Choose a highlighted square, or select another piece." : "Select a piece to see its legal moves.";
-  const activeZone = game.zones[game.zones.length - 1];
-  const activeSorcerer = activeZone && sorcerers.find((item) => item.id === activeZone.id);
   const rctSquares = reverseCursedTechniqueTargets(game, color);
   const pendingPromotion = game.pendingPromotion;
   const promotionColor = pendingPromotion ? game.chess.get(pendingPromotion.from)?.color : null;
@@ -663,13 +722,7 @@ function renderMatch(focusSquare = null) {
             <button class="button button-quiet" data-action="new-match" type="button"><span aria-hidden="true">↻</span> New match</button>
           </div>
           ${renderPlayerDock(settings.flipBoardWithTurns && color === "b" ? "w" : "b")}
-          ${summonCard ? `<article class="summon-reveal domain-${summonCard.sorcerer.id}" style="--sorcerer-color:${summonCard.sorcerer.color}" role="status" aria-live="polite">
-            <div class="summon-reveal-art">${characterImage(summonCard.sorcerer.id, "mascot", "summon-mascot")}${renderMomentPiece(summonCard.piece.type, summonCard.piece.color, "summon-host-piece")}</div>
-            <div class="summon-reveal-copy"><p class="eyebrow">SORCERER SUMMONED · HOST ${summonCard.square.toUpperCase()}</p><h2>${escapeHtml(summonCard.sorcerer.name)}</h2>
-              ${summonCard.sorcerer.domain ? `<p class="summon-domain-name">${escapeHtml(summonCard.sorcerer.domain.name)}</p><p>${escapeHtml(summonCard.sorcerer.domain.description)}</p><p class="summon-domain-result">${escapeHtml(summonCard.result)}</p>` : `<p>This sorcerer has no Domain Expansion.</p>`}
-              ${summonCard.sorcerer.specialMoves.length ? `<div class="summon-moves"><b>SPECIAL MOVES</b><ul>${summonCard.sorcerer.specialMoves.map((move) => `<li><strong>${escapeHtml(move.name)}</strong> · ${escapeHtml(move.description)} <small>${move.cost} CE</small></li>`).join("")}</ul></div>` : `<p class="summon-no-moves">No special moves.</p>`}
-            </div><span class="summon-timer" aria-hidden="true"></span>
-          </article>` : ""}
+          ${renderMatchEvent()}
           <div class="board-slot">
             <div class="board-frame">
               <div class="board" role="group" aria-label="Chess board">${renderBoard()}</div>
@@ -681,7 +734,6 @@ function renderMatch(focusSquare = null) {
           ${game.selectedSorcerer ? `<div class="action-hint"><span class="hint-spark">✦</span>${selectedHint}<button type="button" data-action="cancel-summon">Cancel</button></div>` : ""}
           ${compactMatch.matches && game.selectedSpecialMove ? `<div class="action-hint" role="status">Choose a highlighted technique target.<button type="button" data-action="cancel-special">Cancel</button></div>` : ""}
           ${compactMatch.matches && game.selectedToolHostSquare ? `<div class="action-hint" role="status">Choose an outlined tool target.<button type="button" data-action="cancel-tool">Cancel</button></div>` : ""}
-          ${activeSorcerer?.domain && activeZone ? `<div class="active-domain domain-${activeSorcerer.id}" style="--sorcerer-color:${activeSorcerer.color}"><span class="domain-icon" aria-hidden="true">${DOMAIN_MARKS[activeSorcerer.id] || "✧"}</span><span><b>${escapeHtml(activeSorcerer.domain.name)}</b><small>DOMAIN ACTIVE · 3×3 zone · ${escapeHtml(activeSorcerer.domain.description)}</small></span><i></i></div>` : ""}
         </section>
 
         ${compactMatch.matches ? `<dialog id="match-controls-dialog" class="match-controls-dialog" aria-labelledby="match-controls-title">
@@ -754,6 +806,8 @@ function renderMatch(focusSquare = null) {
     </dialog>` : ""}`;
 
   const promotionDialog = app.querySelector(".promotion-dialog");
+  animateSummon = false;
+  announceEnergyChanges();
   const controlsDialog = app.querySelector(".match-controls-dialog");
   controlsDialog?.addEventListener("cancel", () => { matchControlsOpen = false; });
   if (matchControlsOpen) controlsDialog?.showModal();
@@ -1652,6 +1706,8 @@ app.addEventListener("click", (event) => {
   } else if (action === "confirm-match-start") {
     settings.flipBoardWithTurns = Boolean(app.querySelector("[data-match-flip]")?.checked);
     historyPreviewPly = null;
+    renderedEnergy = {};
+    energyAnnouncements.textContent = "";
     playerElapsedMs = { w: 0, b: 0 };
     manualResult = null;
     turnStartedAt = performance.now();

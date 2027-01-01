@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   bindVow,
   createGame,
+  domainsAtSquare,
   legalMoves,
   movePiece,
   positionAfterPly,
@@ -13,6 +14,7 @@ import {
   useSpecialMove,
 } from "../src/game.js";
 import sorcerers from "../src/data/sorcerers.json" with { type: "json" };
+import { cursedEnergyChange } from "../src/energyFeedback.js";
 
 test("game creation uses chosen rosters and random rosters contain eight unique characters", () => {
   const whiteRoster = sorcerers.slice(0, 8);
@@ -38,6 +40,34 @@ test("a standard legal move advances the turn and awards one cursed energy", () 
   assert.equal(result.ok, true);
   assert.equal(game.ce.w, 4);
   assert.equal(game.chess.turn(), "b");
+});
+
+test("domain membership preserves both overlapping casters and clips to the board", () => {
+  const zones = [
+    { id: "mahito", owner: "w", center: "a2" },
+    { id: "yuki", owner: "b", center: "c2" },
+  ];
+  assert.deepEqual(domainsAtSquare(zones, "a1"), [zones[0]]);
+  assert.deepEqual(domainsAtSquare(zones, "b2"), zones);
+  assert.deepEqual(domainsAtSquare(zones, "c1"), [zones[1]]);
+  assert.deepEqual(domainsAtSquare(zones, "h2"), []);
+  assert.deepEqual(domainsAtSquare([], "a1"), []);
+});
+
+test("energy feedback reports actual gains and spending, including a capped capture", () => {
+  const mahito = sorcerers.find(({ id }) => id === "mahito");
+  const game = createGame({ w: [mahito] });
+  assert.deepEqual(cursedEnergyChange(undefined, 3), { amount: 0, label: "" });
+  assert.deepEqual(cursedEnergyChange(3, 3), { amount: 0, label: "" });
+  assert.equal(movePiece(game, "e2", "e4").ok, true);
+  assert.deepEqual(cursedEnergyChange(3, game.ce.w), { amount: 1, label: "+1" });
+  assert.equal(movePiece(game, "d7", "d5").ok, true);
+  game.ce.w = 10;
+  assert.equal(movePiece(game, "e4", "d5").ok, true);
+  assert.deepEqual(cursedEnergyChange(10, game.ce.w), { amount: 2, label: "+2" });
+  assert.equal(movePiece(game, "g8", "f6").ok, true);
+  assert.equal(summonSorcerer(game, "mahito", "d5").ok, true);
+  assert.deepEqual(cursedEnergyChange(12, game.ce.w), { amount: -8, label: "−8" });
 });
 
 test("an illegal move does not change the board or energy", () => {
