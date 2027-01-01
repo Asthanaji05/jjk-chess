@@ -53,6 +53,11 @@ const mascotArt = import.meta.glob("./assets/jujutsu-mascots/*.png", {
   query: "?url",
   import: "default",
 });
+const landingMascotArt = import.meta.glob("./assets/jujutsu-mascots/landing/*.webp", {
+  eager: true,
+  query: "?url",
+  import: "default",
+});
 const momentPieceArt = import.meta.glob("./assets/chess-pieces/3d-staunton/*.png", {
   eager: true,
   query: "?url",
@@ -835,6 +840,13 @@ function entryHeader(section, backAction = "back-home", backLabel = "Back to tit
   </header>`;
 }
 
+function renderLandingMascot(id) {
+  const variant = (width) => landingMascotArt[`./assets/jujutsu-mascots/landing/${id}-${width}.webp`];
+  return `<img class="hero-mascot" src="${variant(480)}" srcset="${variant(480)} 480w, ${variant(960)} 960w"
+    sizes="(max-width: 760px) 56vw, (max-width: 1200px) 34vw, 450px"
+    width="480" height="640" alt="" aria-hidden="true" loading="lazy" decoding="async">`;
+}
+
 function renderLanding() {
   app.innerHTML = `<div class="entry-shell landing-screen">
     <header class="entry-header">
@@ -862,8 +874,8 @@ function renderLanding() {
         <div class="hero-grid" aria-hidden="true"></div>
         <div class="hero-stage-label"><span>THE CURSED BATTLEFIELD</span><span>01 — 08</span></div>
         <div class="hero-board" aria-hidden="true"></div>
-        <div class="hero-character hero-gojo">${characterImage("gojo", "mascot", "hero-mascot")}</div>
-        <div class="hero-character hero-sukuna">${characterImage("sukuna", "mascot", "hero-mascot")}</div>
+        <div class="hero-character hero-gojo">${renderLandingMascot("gojo")}</div>
+        <div class="hero-character hero-sukuna">${renderLandingMascot("sukuna")}</div>
         <div class="hero-vs" aria-hidden="true">VS</div>
         <div class="hero-caption"><span>JUJUTSU HIGH</span><i></i><span>CURSED SPIRITS</span></div>
       </section>
