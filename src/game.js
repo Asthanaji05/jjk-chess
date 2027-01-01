@@ -119,6 +119,10 @@ function isInZone(square, center) {
   return Math.abs(a.file - b.file) <= 1 && Math.abs(a.rank - b.rank) <= 1;
 }
 
+export function domainsAtSquare(zones, square) {
+  return zones.filter(({ center }) => isInZone(square, center));
+}
+
 function areaSquares(center) {
   return Array.from({ length: 64 }, (_, index) => {
     const file = String.fromCharCode(97 + (index % 8));

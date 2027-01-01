@@ -84,7 +84,7 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 - [x] Restore the selected profile's avatar and clear stale avatar selections when switching profiles (#4).
 - [x] Keep dialogs and focused controls intact when summon and event visuals expire (#6).
 - [x] Keep live gameplay within the viewport and fix arrow-key navigation on the flipped board (#9, #11, #5).
-- [ ] Improve summon and Domain Expansion reveals, overlap cues, Cursed Energy feedback, and coordinate placement (#8, #10, #12, #14).
+- [x] Improve summon and Domain Expansion reveals, overlap cues, Cursed Energy feedback, and coordinate placement (#8, #10, #12, #14).
 - [ ] Reduce the size of landing-page mascot transfers (#7).
 - [ ] Align onboarding copy with randomized rosters and hidden cursed tools (#13).
 
