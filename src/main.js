@@ -32,6 +32,7 @@ import sorcerers from "./data/sorcerers.json";
 import bindingVows from "./data/bindingVows.json";
 import cursedTools from "./data/cursedTools.json";
 import "./style.css";
+import "./sorcerer-theme.css";
 
 const sorcererIcons = import.meta.glob("./assets/sorcerers-crests/*.svg", {
   eager: true,
@@ -72,11 +73,6 @@ const cursedToolById = new Map(cursedTools.map((tool) => [tool.id, tool]));
 const cursedToolImageSources = new Map();
 const cursedToolImageLoads = new Map();
 const PIECE_NAMES = { k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" };
-const DOMAIN_MARKS = {
-  gojo: "◎", naoya: "≫", yuki: "✷", sukuna: "╳", yuta: "♡", kenjaku: "◉",
-  hakari: "✦", mahito: "◈", jogo: "♨", dagon: "≋", megumi: "☾", yorozu: "◇",
-  higuruma: "⚖", smallpox: "✣",
-};
 const STARTING_TOOL_HOSTS = {
   w: ["a2", "b2", "c2", "d2", "e2", "f2", "g2", "h2", "a1", "b1", "c1", "d1", "f1", "g1", "h1"],
   b: ["a7", "b7", "c7", "d7", "e7", "f7", "g7", "h7", "a8", "b8", "c8", "d8", "f8", "g8", "h8"],
@@ -367,7 +363,11 @@ function renderProfileControls(color) {
 function renderCrest(id) {
   const icon = sorcererIcons[`./assets/sorcerers-crests/${id}.svg`];
   if (!icon) throw new Error(`Missing sorcerer crest: ${id}`);
-  return icon.replace("<svg ", '<svg class="crest" aria-hidden="true" ');
+  return icon.replace(/ id="[^"]+"/g, "").replace("<svg ", '<svg class="crest" aria-hidden="true" ');
+}
+
+function renderThemedCrest(id, className) {
+  return `<span class="${className}" data-crest="${id}" aria-hidden="true">${renderCrest(id)}</span>`;
 }
 
 function currentColor() {
@@ -474,6 +474,7 @@ function renderRoster() {
     const title = escapeHtml(`${sorcerer.name} · ${sorcerer.domain?.name || "No domain"} · ${label} · ${details}`);
     return `<button class="roster-card ${active ? "card-active" : ""}" data-summon="${sorcerer.id}" style="--sorcerer-color:${sorcerer.color}" type="button" ${disabled ? "disabled" : ""} aria-pressed="${active}" title="${title}">
       ${characterImage(sorcerer.id, "face", "roster-face")}
+      ${renderThemedCrest(sorcerer.id, "roster-crest")}
       <span class="roster-overlay"><strong>${escapeHtml(sorcerer.name)}</strong><small>${label}</small></span>
       <span class="roster-ce-cost">${sorcerer.cost} CE</span>
     </button>`;
@@ -666,28 +667,68 @@ function renderMatchEvent() {
     const domain = sorcererById.get(id).domain;
     const side = owner === "w" ? "White" : "Black";
     return `<span class="active-domain" style="--sorcerer-color:${color}" title="${escapeHtml(domain.description)}">
-      <span class="domain-icon" aria-hidden="true">${DOMAIN_MARKS[id] || "✧"}</span>
+      ${renderThemedCrest(id, "domain-crest")}
       <span><small>${side} · ${center.toUpperCase()}</small><b>${escapeHtml(domain.name)}</b></span>
     </span>`;
   }).join("") : "";
   return `<div class="match-event">
-    <div class="summon-status" role="status"${visibleSummon ? ` style="--sorcerer-color:${visibleSummon.sorcerer.color}"` : ""}>
+    <div class="summon-status"${visibleSummon ? ` style="--sorcerer-color:${visibleSummon.sorcerer.color}"` : ""}>
       ${visibleSummon ? `
+        ${renderThemedCrest(visibleSummon.sorcerer.id, "summon-status-crest")}
         ${animateSummon || summonCardTimer ? `<div class="summon-reveal${animateSummon ? " is-revealing" : ""}" aria-hidden="true">
           ${characterImage(visibleSummon.sorcerer.id, "mascot", "summon-mascot")}
           ${renderMomentPiece(visibleSummon.piece.type, visibleSummon.piece.color, "summon-host-piece")}
         </div>` : ""}
-        <div class="summon-outcome"><strong>${escapeHtml(visibleSummon.sorcerer.name)} · ${visibleSummon.square.toUpperCase()}</strong>
+        <div class="summon-outcome" role="status"><strong>${escapeHtml(visibleSummon.sorcerer.name)} · ${visibleSummon.square.toUpperCase()}</strong>
           ${visibleSummon.sorcerer.domain ? `<b>${escapeHtml(visibleSummon.sorcerer.domain.name)}</b>` : ""}
           <small>${escapeHtml(visibleSummon.result)}</small>
-        </div>` : ""}
+        </div>
+        <button class="reveal-button" type="button" data-action="view-summon" aria-haspopup="dialog">View reveal</button>` : ""}
     </div>
     <div class="active-domains" aria-label="Active domains">${domainBadges}</div>
   </div>`;
 }
 
+function renderSummonCinematic() {
+  if (!summonCard || historyPreviewPly !== null) return "";
+  const { sorcerer, square, result } = summonCard;
+  return `<template class="summon-cinematic-template">
+    <dialog class="summon-cinematic${settings.reduceMotion ? " static-reveal" : ""}" style="--sorcerer-color:${sorcerer.color}"
+      aria-labelledby="summon-cinematic-title" aria-describedby="summon-cinematic-result">
+      <div class="cinematic-stage">
+        ${renderThemedCrest(sorcerer.id, "cinematic-watermark")}
+        <span class="cinematic-kanji" lang="ja" aria-hidden="true">${sorcerer.domain ? "領域展開" : "召喚"}</span>
+        <form method="dialog" class="cinematic-controls"><button class="button" autofocus>Back to board</button></form>
+        <div class="cinematic-art">${characterImage(sorcerer.id, "mascot", "cinematic-mascot")}</div>
+        <div class="cinematic-copy">
+          <p class="cinematic-kicker"><span>${sorcerer.domain ? "Domain Expansion" : "Sorcerer Summon"}</span><span>Host ${square.toUpperCase()}</span></p>
+          ${sorcerer.nameJa ? `<span class="cinematic-name-ja" lang="ja">${escapeHtml(sorcerer.nameJa)}</span>` : ""}
+          <h2 id="summon-cinematic-title">${escapeHtml(sorcerer.domain?.name ?? sorcerer.name)}</h2>
+          ${sorcerer.domain ? `<p class="cinematic-name">${escapeHtml(sorcerer.name)}</p>` : ""}
+          <p id="summon-cinematic-result">${escapeHtml(result)}</p>
+        </div>
+      </div>
+    </dialog>
+  </template>`;
+}
+
+function openSummonCinematic() {
+  const template = app.querySelector(".summon-cinematic-template");
+  if (!template) return;
+  const dialog = template.content.firstElementChild.cloneNode(true);
+  document.body.append(dialog);
+  dialog.addEventListener("close", () => {
+    dialog.remove();
+    app.querySelector('[data-action="view-summon"]')?.focus({ preventScroll: true });
+  }, { once: true });
+  dialog.showModal();
+}
+
 function renderMatch(focusSquare = null) {
   const color = currentColor();
+  const theme = historyPreviewPly === null
+    ? game.roster[color].find(({ id }) => id === game.selectedSorcerer) ?? summonCard?.sorcerer
+    : null;
   const captureConfirmationText = pendingCapture
     ? `${PIECE_NAMES[pendingCapture.pieceType]} on ${pendingCapture.to}`
     : "";
@@ -705,7 +746,7 @@ function renderMatch(focusSquare = null) {
     : new Set();
 
   app.innerHTML = `
-    <div class="app-shell ${specialEvent3D ? `special-event-3d event-${specialEvent3D.kind}` : ""}" ${specialEvent3D ? `style="--event-color:${specialEvent3D.color}"` : ""}>
+    <div class="app-shell ${theme ? "sorcerer-themed" : ""} ${specialEvent3D ? `special-event-3d event-${specialEvent3D.kind}` : ""}" style="${theme ? `--match-aura:${theme.color};` : ""}${specialEvent3D ? `--event-color:${specialEvent3D.color}` : ""}">
       <header class="topbar">
         <a class="brand" href="#" aria-label="Cursed Clash home">
           <span class="brand-mark">呪</span>
@@ -747,7 +788,7 @@ function renderMatch(focusSquare = null) {
           </header>` : ""}
         <aside class="side-panel" aria-label="Match controls">
           <section class="roster-section">
-            <div class="section-heading"><div><p class="eyebrow">SORCERER ROSTER</p><h2>Choose a summon</h2></div><span class="roster-count">${game.used[color].length}/8</span></div>
+            <div class="section-heading"><div><p class="eyebrow">SORCERER ROSTER <span class="roster-kanji" lang="ja" aria-hidden="true">術師</span></p><h2>Choose a summon</h2></div><span class="roster-count">${game.used[color].length}/8</span></div>
             <div class="roster-list">${renderRoster()}</div>
           </section>
           ${renderSpecialMoveControls()}
@@ -808,7 +849,8 @@ function renderMatch(focusSquare = null) {
           </button>`).join("")}
       </div>
       <button class="button promotion-cancel" type="button" data-action="cancel-promotion">Cancel</button>
-    </dialog>` : ""}`;
+    </dialog>` : ""}
+    ${renderSummonCinematic()}`;
 
   const promotionDialog = app.querySelector(".promotion-dialog");
   animateSummon = false;
@@ -871,13 +913,16 @@ function renderLanding() {
         ${profileError ? `<p class="history-storage-error" role="alert">Local profiles are unavailable: ${escapeHtml(profileError)}</p>` : ""}
       </section>
       <section class="hero-stage" aria-label="Sorcerers facing off">
+        ${renderThemedCrest("gojo", "hero-crest hero-crest-gojo")}
+        ${renderThemedCrest("sukuna", "hero-crest hero-crest-sukuna")}
+        <span class="hero-kanji" lang="ja" aria-hidden="true">呪術廻戦</span>
         <div class="hero-grid" aria-hidden="true"></div>
-        <div class="hero-stage-label"><span>THE CURSED BATTLEFIELD</span><span>01 — 08</span></div>
+        <div class="hero-stage-label"><span>THE CURSED BATTLEFIELD</span></div>
         <div class="hero-board" aria-hidden="true"></div>
         <div class="hero-character hero-gojo">${renderLandingMascot("gojo")}</div>
         <div class="hero-character hero-sukuna">${renderLandingMascot("sukuna")}</div>
         <div class="hero-vs" aria-hidden="true">VS</div>
-        <div class="hero-caption"><span>JUJUTSU HIGH</span><i></i><span>CURSED SPIRITS</span></div>
+        <div class="hero-caption"><span lang="ja">${sorcererById.get("gojo").nameJa}</span><i></i><span lang="ja">${sorcererById.get("sukuna").nameJa}</span></div>
       </section>
     </main>
     <footer class="entry-footer"><span>CHESS × JUJUTSU KAISEN</span><span>BUILT FOR TWO PLAYERS, ONE SCREEN</span></footer>
@@ -997,12 +1042,13 @@ function renderSettings() {
 }
 
 function renderSetupRoster(color) {
-  return setup.rosters[color].map((sorcerer, index) => `
+  return setup.rosters[color].map((sorcerer) => `
     <span class="setup-roster-slot" style="--sorcerer-color:${sorcerer.color}" title="${escapeHtml(sorcerer.name)} · ${escapeHtml(sorcerer.domain?.name || "No domain")}">
       ${characterImage(sorcerer.id, "face", "setup-face")}
-      <strong>${escapeHtml(sorcerer.name)}</strong>
+      <span class="setup-sorcerer-name"><strong>${escapeHtml(sorcerer.name)}</strong>
+        ${sorcerer.nameJa ? `<small lang="ja">${escapeHtml(sorcerer.nameJa)}</small>` : ""}</span>
       <b>${sorcerer.cost}<small>CE</small></b>
-      <i>${index + 1}</i>
+      ${renderThemedCrest(sorcerer.id, "setup-card-crest")}
     </span>`).join("");
 }
 
@@ -1636,7 +1682,9 @@ app.addEventListener("click", (event) => {
   }
 
   const action = event.target.closest("[data-action]")?.dataset.action;
-  if (action === "open-match-controls") {
+  if (action === "view-summon") {
+    openSummonCinematic();
+  } else if (action === "open-match-controls") {
     matchControlsOpen = true;
     app.querySelector(".match-controls-dialog").showModal();
   } else if (action === "close-match-controls") {
