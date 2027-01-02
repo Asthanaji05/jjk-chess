@@ -708,15 +708,19 @@ function renderSummonCinematic() {
   const domain = sorcerer.domain;
   const activation = domain ? "Domain Expansion" : "Sorcerer Summon";
   const activationJa = domain ? "領域展開" : "召喚";
+  const revealTitle = domain?.name ?? sorcerer.name;
   const cardTitle = sorcerer.cardTitle ?? (domain ? "" : sorcerer.specialMoves[0]?.name);
   return `<template class="summon-cinematic-template">
-    <dialog class="summon-cinematic${settings.reduceMotion ? " static-reveal" : ""}" style="--sorcerer-color:${sorcerer.color}"
+    <dialog class="summon-cinematic" style="--sorcerer-color:${sorcerer.color}"
       aria-labelledby="summon-cinematic-title" aria-describedby="summon-cinematic-result">
       <div class="cinematic-stage">
         ${renderRevealMarquee(sorcerer.name, domain?.name ?? activation)}
         ${renderRevealMarquee(activationJa, sorcerer.nameJa ?? sorcerer.name, true)}
         ${renderThemedCrest(sorcerer.id, "cinematic-watermark")}
         <span class="cinematic-kanji" lang="ja" aria-hidden="true">${activationJa}</span>
+        <div class="cinematic-type-burst" aria-hidden="true">
+          ${Array.from({ length: 3 }, () => `<span>${escapeHtml(revealTitle)}</span>`).join("")}
+        </div>
         <form method="dialog" class="cinematic-controls"><button class="button" autofocus>Back to board</button></form>
         <div class="cinematic-art">${characterImage(sorcerer.id, "mascot", "cinematic-mascot")}</div>
         <div class="cinematic-copy">
@@ -754,6 +758,17 @@ function openSummonCinematic() {
     app.querySelector('[data-action="view-summon"]')?.focus({ preventScroll: true });
   }, { once: true });
   dialog.showModal();
+  if (settings.reduceMotion || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  const stage = dialog.querySelector(".cinematic-stage");
+  const card = dialog.querySelector(".cinematic-card");
+  const stageBox = stage.getBoundingClientRect();
+  const cardBox = card.getBoundingClientRect();
+  const centerX = stageBox.left + stageBox.width / 2 - cardBox.left - cardBox.width / 2;
+  const centerY = stageBox.top + stageBox.height / 2 - cardBox.top - cardBox.height / 2;
+  stage.style.setProperty("--card-center-x", `${centerX}px`);
+  stage.style.setProperty("--card-center-y", `${centerY}px`);
+  dialog.classList.add("play-reveal");
 }
 
 function renderMatch(focusSquare = null) {

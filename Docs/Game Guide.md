@@ -13,7 +13,7 @@ This guide describes the rules and controls currently implemented in this reposi
 - Each player starts with 3 Cursed Energy (CE), earns 1 CE per move and 3 extra CE for a capture, and can spend it to summon sorcerers.
 - Summoning is optional and does not replace the player's chess move.
 - Summoned sorcerers can use their rostered special moves; Binding Vows and Reverse Cursed Technique add optional turn actions.
-- A summon flashes the technique or character name beside the board, then reveals the mascot. Select **View reveal** for the character card and diagonal marquee. Use **Back to board** or Escape to return to the same turn. Reduced motion shows the card and outcome without movement. The summoned character’s techniques appear under **Special moves**.
+- A summon flashes the technique or character name beside the board, then reveals the mascot. Select **View reveal** to see the card flip into the center, the title rise in expanding echoes, and the full-body art appear over the diagonal marquee. Use **Back to board** or Escape to return to the same turn. Reduced motion opens the final composition immediately. The summoned character’s techniques appear under **Special moves**.
 - Captures, the move history, recent actions, cursed energy, and character references are visible in the match HUD.
 - Checkmate wins. Chess-detected draw positions end in a results screen with match statistics and a rematch option. A winner's full-body sorcerer mascot appears softly in the background with their domain and team-color accent.
 - The landing page's **Match history** contains up to 50 completed games and their saved stats.

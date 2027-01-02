@@ -170,8 +170,11 @@
   border-top: 3px solid var(--sorcerer-color);
   box-shadow: 0 28px 100px #000a, 0 0 45px color-mix(in srgb, var(--sorcerer-color) 25%, transparent);
 }
-.summon-cinematic::backdrop { background: rgba(4, 6, 12, .9); }
+.summon-cinematic[open] { animation: none; }
+.summon-cinematic::backdrop { background: #000e; animation: none; }
 .cinematic-stage {
+  --title-cue: .54s;
+  --mascot-cue: .98s;
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, .87fr) minmax(0, 1.13fr);
@@ -185,6 +188,16 @@
     radial-gradient(ellipse at 31% 53%, color-mix(in srgb, var(--sorcerer-color) 28%, var(--ink1)), transparent 65%),
     linear-gradient(148deg, var(--ink2), var(--ink0));
 }
+.summon-cinematic.play-reveal .cinematic-stage::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background: #030407;
+  content: "";
+  pointer-events: none;
+  animation: cinematic-blackout .45s var(--title-cue) ease-out both;
+}
+@keyframes cinematic-blackout { from { opacity: 1; } to { opacity: 0; } }
 .cinematic-marquee {
   position: absolute;
   z-index: -1;
@@ -213,8 +226,8 @@
 .cinematic-marquee-track { display: flex; width: max-content; white-space: nowrap; }
 .cinematic-marquee-run { display: flex; }
 .cinematic-marquee-run span::after { margin-inline: .64em; content: "//"; opacity: .75; }
-.summon-cinematic[open] .cinematic-marquee-track { animation: summon-marquee 18s linear infinite; }
-.summon-cinematic[open] .cinematic-marquee-reverse .cinematic-marquee-track { animation-direction: reverse; animation-duration: 22s; }
+.summon-cinematic.play-reveal .cinematic-marquee-track { animation: summon-marquee 18s linear infinite; }
+.summon-cinematic.play-reveal .cinematic-marquee-reverse .cinematic-marquee-track { animation-direction: reverse; animation-duration: 22s; }
 @keyframes summon-marquee { to { transform: translateX(-50%); } }
 .cinematic-watermark {
   position: absolute;
@@ -227,6 +240,37 @@
   transform: translate(-50%, -50%) rotate(-13deg);
 }
 .cinematic-watermark .crest { display: block; width: 100%; height: auto; }
+.cinematic-type-burst {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  visibility: hidden;
+}
+.cinematic-type-burst span {
+  position: absolute;
+  width: min(79%, 840px);
+  color: color-mix(in srgb, var(--sorcerer-color) 32%, white);
+  font: 900 clamp(23px, 6vw, 84px)/.95 var(--font-display);
+  text-align: center;
+  text-shadow: 0 0 19px var(--sorcerer-color);
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.cinematic-type-burst span:nth-child(2) { --echo-offset: .065s; --echo-strength: .64; }
+.cinematic-type-burst span:nth-child(3) { --echo-offset: .13s; --echo-strength: .4; }
+.summon-cinematic.play-reveal .cinematic-type-burst { visibility: visible; }
+.summon-cinematic.play-reveal .cinematic-type-burst span {
+  animation: cinematic-bang-echo .64s calc(var(--title-cue) + var(--echo-offset, 0s)) var(--ease-out) both;
+}
+@keyframes cinematic-bang-echo {
+  0% { opacity: 0; transform: translateY(25%) scale(.67); }
+  19% { opacity: var(--echo-strength, .91); transform: translateY(-8%) scale(1.02); }
+  65% { opacity: .25; }
+  100% { opacity: 0; transform: translateY(-48%) scale(2.45); }
+}
 .cinematic-kanji {
   position: absolute;
   z-index: 1;
@@ -239,9 +283,9 @@
   writing-mode: vertical-rl;
   pointer-events: none;
 }
-.cinematic-controls { position: absolute; z-index: 3; top: 12px; right: 14px; margin: 0; }
+.cinematic-controls { position: absolute; z-index: 5; top: 12px; right: 14px; margin: 0; }
 .cinematic-controls .button { min-height: 35px; background: var(--ink1); }
-.cinematic-art { display: grid; height: 100%; min-height: 0; align-items: end; padding: 12px 0 0 11%; }
+.cinematic-art { position: relative; z-index: 1; display: grid; height: 100%; min-height: 0; align-items: end; padding: 12px 0 0 11%; }
 .cinematic-mascot {
   display: block;
   width: 100%;
@@ -282,7 +326,6 @@
   overflow-wrap: anywhere;
 }
 .cinematic-card {
-  --card-tilt: -2.5deg;
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -297,7 +340,6 @@
   border-radius: 15px;
   background: linear-gradient(155deg, color-mix(in srgb, var(--sorcerer-color) 23%, var(--ink2)), var(--ink0) 76%);
   box-shadow: 9px 10px 0 #04060d9c, inset 0 1px color-mix(in srgb, var(--sorcerer-color) 32%, transparent);
-  transform: rotate(var(--card-tilt));
 }
 .cinematic-card::before {
   position: absolute;
@@ -359,10 +401,12 @@
   font-size: clamp(11px, 1.25vw, 15px);
   line-height: 1.5;
 }
-.summon-cinematic[open] .cinematic-impact,
-.summon-cinematic[open] .cinematic-kanji { animation: cinematic-type-hit .34s var(--ease-out) both; }
-.summon-cinematic[open] .cinematic-mascot { animation: cinematic-entrance .54s .31s var(--ease-out) both; }
-.summon-cinematic[open] .cinematic-card { animation: cinematic-card-drop .56s .25s var(--ease-out) both; }
+.summon-cinematic.play-reveal :is(.cinematic-impact, .cinematic-kanji) {
+  animation: cinematic-type-hit .42s var(--title-cue) var(--ease-out) both;
+}
+.summon-cinematic.play-reveal .cinematic-mascot { animation: cinematic-entrance .54s var(--mascot-cue) var(--ease-out) both; }
+.summon-cinematic.play-reveal .cinematic-card { animation: cinematic-card-flight 1.05s both; }
+.summon-cinematic.play-reveal #summon-cinematic-result { animation: cinematic-entrance .35s var(--mascot-cue) var(--ease-out) both; }
 @keyframes cinematic-type-hit {
   0% { opacity: 0; transform: translateX(-18px) scale(1.17); }
   35% { opacity: 1; transform: translateX(4px) scale(.98); }
@@ -372,18 +416,30 @@
   from { transform: translateY(17px); opacity: 0; }
   to { transform: none; opacity: 1; }
 }
-@keyframes cinematic-card-drop {
-  from { opacity: 0; transform: translateY(17px) rotate(-6deg); }
-  to { opacity: 1; transform: rotate(var(--card-tilt)); }
+@keyframes cinematic-card-flight {
+  0% {
+    opacity: 0;
+    transform: perspective(850px) translate(calc(var(--card-center-x) - 13vw), calc(var(--card-center-y) + 24dvh)) rotateY(-72deg) rotateZ(-24deg) scale(.58);
+    animation-timing-function: var(--ease-out);
+  }
+  34% {
+    opacity: 1;
+    transform: perspective(850px) translate(var(--card-center-x), var(--card-center-y)) rotateY(14deg) rotateZ(6deg) scale(1.04);
+    animation-timing-function: var(--ease-out);
+  }
+  48%, 66% {
+    opacity: 1;
+    transform: perspective(850px) translate(var(--card-center-x), var(--card-center-y)) rotateY(0deg) rotateZ(0deg) scale(1);
+    animation-timing-function: var(--ease-out);
+  }
+  100% { opacity: 1; transform: none; }
 }
-.summon-cinematic.static-reveal[open],
-.summon-cinematic.static-reveal[open] :is(.cinematic-impact, .cinematic-kanji, .cinematic-mascot, .cinematic-card, .cinematic-marquee-track),
-.summon-cinematic.static-reveal::backdrop { animation: none; }
 #app.reduce-motion .summon-type-bang { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .summon-type-bang { display: none; }
   .summon-status .summon-reveal.is-revealing :is(.summon-mascot, .summon-host-piece),
-  .summon-cinematic[open] :is(.cinematic-impact, .cinematic-kanji, .cinematic-mascot, .cinematic-card, .cinematic-marquee-track) { animation: none; }
+  .summon-cinematic.play-reveal *, .summon-cinematic.play-reveal .cinematic-stage::before { animation: none; }
+  .summon-cinematic.play-reveal :is(.cinematic-type-burst, .cinematic-stage::before) { display: none; }
 }
 
 @media (max-width: 560px) {

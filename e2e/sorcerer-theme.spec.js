@@ -33,8 +33,54 @@ test("Gojo and Sukuna use their own crests, colors, and Japanese names in the Do
     await expect(cinematic.locator(".cinematic-marquee-track")).toHaveCount(2);
     await expect(cinematic.locator(".cinematic-marquee-track").first()).toHaveCSS("animation-name", "summon-marquee");
     await expect(cinematic.locator(".cinematic-marquee-track").last()).toHaveCSS("animation-direction", "reverse");
-    await expect(cinematic.locator(".cinematic-impact")).toHaveCSS("animation-name", "cinematic-type-hit");
-    await expect(cinematic.locator(".cinematic-mascot")).toHaveCSS("animation-delay", "0.31s");
+    await expect(cinematic.locator(".cinematic-card")).toHaveCSS("animation-name", "cinematic-card-flight");
+    await expect(cinematic.locator(".cinematic-impact")).toHaveCSS("animation-delay", "0.54s");
+    await expect(cinematic.locator(".cinematic-type-burst span")).toHaveCount(3);
+    await expect(cinematic.locator(".cinematic-mascot")).toHaveCSS("animation-delay", "0.98s");
+    if (id === "gojo") {
+      const motion = await cinematic.evaluate((dialog) => {
+        const stage = dialog.querySelector(".cinematic-stage");
+        const card = dialog.querySelector(".cinematic-card");
+        const [flight] = card.getAnimations();
+        const duration = flight.effect.getComputedTiming().duration;
+        flight.pause();
+        flight.currentTime = duration * 0.15;
+        const flipsIn3D = !new DOMMatrix(getComputedStyle(card).transform).is2D;
+        flight.currentTime = duration * 0.57;
+        const s = stage.getBoundingClientRect();
+        const c = card.getBoundingClientRect();
+        const centerGap = Math.hypot(
+          c.left + c.width / 2 - s.left - s.width / 2,
+          c.top + c.height / 2 - s.top - s.height / 2,
+        );
+        const matrix = new DOMMatrix(getComputedStyle(card).transform);
+        const flat = [matrix.m12, matrix.m21, matrix.m13, matrix.m23, matrix.m31, matrix.m32]
+          .every((value) => Math.abs(value) < 0.001);
+        flight.play();
+
+        const echo = dialog.querySelector(".cinematic-type-burst span");
+        const [bang] = echo.getAnimations();
+        const { delay, duration: echoDuration } = bang.effect.getComputedTiming();
+        bang.pause();
+        const sample = (progress) => {
+          bang.currentTime = delay + echoDuration * progress;
+          const style = getComputedStyle(echo);
+          return { scale: new DOMMatrix(style.transform).a, opacity: Number(style.opacity) };
+        };
+        const early = sample(0.23);
+        const late = sample(0.74);
+        bang.play();
+        return { flipsIn3D, flat, centerGap, early, late };
+      });
+      expect(motion.flipsIn3D).toBe(true);
+      expect(motion.centerGap).toBeLessThan(3);
+      expect(motion.flat).toBe(true);
+      expect(motion.late.scale).toBeGreaterThan(motion.early.scale);
+      expect(motion.late.opacity).toBeLessThan(motion.early.opacity);
+      await expect(cinematic.locator(".cinematic-type-burst span").first()).toHaveCSS("opacity", "0");
+      await expect(cinematic.locator(".cinematic-type-burst span").last()).toHaveCSS("opacity", "0");
+      await expect(cinematic.getByRole("heading", { name: title })).toBeVisible();
+    }
     await expect.poll(() => cinematic.evaluate((dialog) =>
       getComputedStyle(dialog).getPropertyValue("--sorcerer-color").trim())).toBe(color);
     await expect(cinematic.getByRole("button", { name: "Back to board" })).toBeFocused();
@@ -72,6 +118,8 @@ test.describe("phone cut-in", () => {
       Number.parseFloat(getComputedStyle(image).animationDuration));
     expect(duration).toBeLessThan(0.001);
     await expect(cinematic.locator(".cinematic-marquee-track").first()).toHaveCSS("animation-name", "none");
+    await expect(cinematic.locator(".cinematic-card")).toHaveCSS("animation-name", "none");
+    await expect(cinematic.locator(".cinematic-type-burst")).toBeHidden();
     await expect(cinematic).toContainText("No Domain Expansion");
     await page.setViewportSize({ width: 667, height: 375 });
     const back = cinematic.getByRole("button", { name: "Back to board" });
