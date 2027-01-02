@@ -3,6 +3,9 @@
     "sourceId": 122,
     "id": "gojo",
     "name": "Satoru Gojo",
+    "nameJa": "五条 悟",
+    "cardTitle": "Limitless & Six Eyes",
+    "cardRank": "Special Grade",
     "cost": 9,
     "color": "#63b8ff",
     "domain": {
@@ -108,6 +111,8 @@
     "sourceId": 92,
     "id": "sukuna",
     "name": "Sukuna",
+    "nameJa": "両面 宿儺",
+    "cardTitle": "King of Curses",
     "cost": 10,
     "color": "#ff5d68",
     "domain": {

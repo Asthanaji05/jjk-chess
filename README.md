@@ -2,7 +2,7 @@
 
 A client-side, two-player hot-seat chess prototype. Standard chess rules are combined with cursed energy, a draft of sorcerers, host pieces, and 3×3 domain effects. A match runs entirely in the browser; it has no account, backend, or API key.
 
-Gameplay stays on a responsive 2D board. Small CSS effects and locally bundled chess-piece artwork provide visual feedback without a WebGL renderer.
+Gameplay stays on a responsive 2D board. Sorcerer crests, character palettes, and Japanese typography carry through the roster, domain HUD, and two-second summon cut-ins. The effects use CSS and locally bundled artwork.
 
 ## Run locally
 
@@ -36,7 +36,7 @@ npm run test:browser
 - `src/data/sorcerers.json` — the character roster, costs, optional domains, and special-move metadata
 - `src/data/specialMoveEffects.json` — visual effect designs keyed by each move's `splMoveKey`
 - `src/data/cursedTools.json` — cursed-tool IDs, descriptions, intended effects, and artwork paths
-- `src/assets/sorcerers-crests/` — per-character SVG crests tinted from each roster entry's color
+- `src/assets/sorcerers-crests/` — outline SVG crests whose strokes inherit each sorcerer’s color
 - `src/assets/sorcerer-faces/96px/` and `src/assets/sorcerer-faces/full/` — compact and full-size portraits for roster and character-introduction UI
 - `src/assets/jujutsu-mascots/` — transparent full-body character art, the roster manifest, and responsive WebP variants for the landing page
 - `src/assets/cursed-tools/` — cursed-tool illustrations referenced by `src/data/cursedTools.json`

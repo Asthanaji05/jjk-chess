@@ -88,6 +88,9 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 - [x] Reduce the size of landing-page mascot transfers (#7).
 - [x] Align onboarding copy with randomized rosters and hidden cursed tools (#13).
 - [x] Add a repeatable Playwright suite for all five frontend phases and document how to run it.
+- [x] Carry character crests and palettes through the roster and add Japanese typography and summon cut-ins.
+- [x] Use outline crests, tilted cards, diagonal marquees, and a typography hit before the mascot entrance.
+- [x] Trigger a two-second cut-in automatically with a 3D card flip, centered title echoes, and a delayed full-body reveal.
 
 ## Deferred by the local-only scope
 
