@@ -192,6 +192,7 @@ function showSummonCard(sorcerer, square, result) {
   summonCardTimer = setTimeout(() => {
     summonCardTimer = null;
     app.querySelector(".summon-reveal")?.remove();
+    app.querySelector(".summon-type-bang")?.remove();
   }, 3000);
 }
 
@@ -675,6 +676,10 @@ function renderMatchEvent() {
     <div class="summon-status"${visibleSummon ? ` style="--sorcerer-color:${visibleSummon.sorcerer.color}"` : ""}>
       ${visibleSummon ? `
         ${renderThemedCrest(visibleSummon.sorcerer.id, "summon-status-crest")}
+        ${animateSummon ? `<div class="summon-type-bang" aria-hidden="true">
+          <span lang="ja">${visibleSummon.sorcerer.domain ? "領域展開" : "召喚"}</span>
+          <b>${escapeHtml(visibleSummon.sorcerer.domain?.name ?? visibleSummon.sorcerer.name)}</b>
+        </div>` : ""}
         ${animateSummon || summonCardTimer ? `<div class="summon-reveal${animateSummon ? " is-revealing" : ""}" aria-hidden="true">
           ${characterImage(visibleSummon.sorcerer.id, "mascot", "summon-mascot")}
           ${renderMomentPiece(visibleSummon.piece.type, visibleSummon.piece.color, "summon-host-piece")}
@@ -689,22 +694,49 @@ function renderMatchEvent() {
   </div>`;
 }
 
+function renderRevealMarquee(first, second, reverse = false) {
+  const pair = `<span>${escapeHtml(first)}</span><span>${escapeHtml(second)}</span>`;
+  const run = `<span class="cinematic-marquee-run">${pair.repeat(4)}</span>`;
+  return `<div class="cinematic-marquee${reverse ? " cinematic-marquee-reverse" : ""}" aria-hidden="true">
+    <div class="cinematic-marquee-track">${run}${run}</div>
+  </div>`;
+}
+
 function renderSummonCinematic() {
   if (!summonCard || historyPreviewPly !== null) return "";
   const { sorcerer, square, result } = summonCard;
+  const domain = sorcerer.domain;
+  const activation = domain ? "Domain Expansion" : "Sorcerer Summon";
+  const activationJa = domain ? "領域展開" : "召喚";
+  const cardTitle = sorcerer.cardTitle ?? (domain ? "" : sorcerer.specialMoves[0]?.name);
   return `<template class="summon-cinematic-template">
     <dialog class="summon-cinematic${settings.reduceMotion ? " static-reveal" : ""}" style="--sorcerer-color:${sorcerer.color}"
       aria-labelledby="summon-cinematic-title" aria-describedby="summon-cinematic-result">
       <div class="cinematic-stage">
+        ${renderRevealMarquee(sorcerer.name, domain?.name ?? activation)}
+        ${renderRevealMarquee(activationJa, sorcerer.nameJa ?? sorcerer.name, true)}
         ${renderThemedCrest(sorcerer.id, "cinematic-watermark")}
-        <span class="cinematic-kanji" lang="ja" aria-hidden="true">${sorcerer.domain ? "領域展開" : "召喚"}</span>
+        <span class="cinematic-kanji" lang="ja" aria-hidden="true">${activationJa}</span>
         <form method="dialog" class="cinematic-controls"><button class="button" autofocus>Back to board</button></form>
         <div class="cinematic-art">${characterImage(sorcerer.id, "mascot", "cinematic-mascot")}</div>
         <div class="cinematic-copy">
-          <p class="cinematic-kicker"><span>${sorcerer.domain ? "Domain Expansion" : "Sorcerer Summon"}</span><span>Host ${square.toUpperCase()}</span></p>
-          ${sorcerer.nameJa ? `<span class="cinematic-name-ja" lang="ja">${escapeHtml(sorcerer.nameJa)}</span>` : ""}
-          <h2 id="summon-cinematic-title">${escapeHtml(sorcerer.domain?.name ?? sorcerer.name)}</h2>
-          ${sorcerer.domain ? `<p class="cinematic-name">${escapeHtml(sorcerer.name)}</p>` : ""}
+          <div class="cinematic-impact">
+            <p class="cinematic-kicker"><span>${activation}</span><span>Host ${square.toUpperCase()}</span></p>
+            ${domain ? `<h2 id="summon-cinematic-title">${escapeHtml(domain.name)}</h2>` : ""}
+          </div>
+          <div class="cinematic-card">
+            ${renderThemedCrest(sorcerer.id, "cinematic-card-crest")}
+            <span class="cinematic-card-kanji" lang="ja" aria-hidden="true">${sorcerer.nameJa?.[0] ?? "呪"}</span>
+            <div class="cinematic-card-copy">
+              ${sorcerer.cardRank || sorcerer.nameJa ? `<div class="cinematic-card-meta">
+                ${sorcerer.cardRank ? `<span class="cinematic-rank">${escapeHtml(sorcerer.cardRank)}</span>` : ""}
+                ${sorcerer.nameJa ? `<span class="cinematic-name-ja" lang="ja">${escapeHtml(sorcerer.nameJa)}</span>` : ""}
+              </div>` : ""}
+              ${domain ? `<p class="cinematic-name">${escapeHtml(sorcerer.name)}</p>` : `<h2 class="cinematic-name" id="summon-cinematic-title">${escapeHtml(sorcerer.name)}</h2>`}
+              ${cardTitle ? `<p class="cinematic-card-title">${escapeHtml(cardTitle)}</p>` : ""}
+            </div>
+            <span class="cinematic-card-cost">${sorcerer.cost} CE</span>
+          </div>
           <p id="summon-cinematic-result">${escapeHtml(result)}</p>
         </div>
       </div>

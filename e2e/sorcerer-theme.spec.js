@@ -17,13 +17,24 @@ test("Gojo and Sukuna use their own crests, colors, and Japanese names in the Do
   ]) {
     await page.locator(`[data-summon="${id}"]`).click();
     await square(page, host).click();
-    await expect(page.locator(".domain-crest .crest")).not.toHaveCount(0);
+    await expect(page.locator(`.domain-crest[data-crest="${id}"] .crest`)).toHaveCSS("fill", "none");
+    await expect(page.locator(".summon-type-bang")).toContainText(title);
+    await expect(page.locator(".summon-type-bang")).toHaveCSS("animation-name", "summon-stamp");
+    await expect(page.locator(".summon-reveal .summon-mascot")).toHaveCSS("animation-delay", "0.29s");
     await expectBoardFitsViewport(page);
     await viewReveal.click();
     const cinematic = page.getByRole("dialog", { name: title });
     await expect(cinematic.locator(".cinematic-name-ja")).toHaveText(name);
     await expect(cinematic.locator(".cinematic-kanji")).toHaveText("領域展開");
     await expect(cinematic.locator(`.cinematic-watermark[data-crest="${id}"] .crest`)).toHaveCount(1);
+    await expect(cinematic.locator(`.cinematic-card-crest[data-crest="${id}"] .crest`)).toHaveCSS("fill", "none");
+    await expect(cinematic.locator(".cinematic-card-cost")).toHaveText(id === "gojo" ? "9 CE" : "10 CE");
+    await expect(cinematic.locator(".cinematic-card-title")).toHaveText(id === "gojo" ? "Limitless & Six Eyes" : "King of Curses");
+    await expect(cinematic.locator(".cinematic-marquee-track")).toHaveCount(2);
+    await expect(cinematic.locator(".cinematic-marquee-track").first()).toHaveCSS("animation-name", "summon-marquee");
+    await expect(cinematic.locator(".cinematic-marquee-track").last()).toHaveCSS("animation-direction", "reverse");
+    await expect(cinematic.locator(".cinematic-impact")).toHaveCSS("animation-name", "cinematic-type-hit");
+    await expect(cinematic.locator(".cinematic-mascot")).toHaveCSS("animation-delay", "0.31s");
     await expect.poll(() => cinematic.evaluate((dialog) =>
       getComputedStyle(dialog).getPropertyValue("--sorcerer-color").trim())).toBe(color);
     await expect(cinematic.getByRole("button", { name: "Back to board" })).toBeFocused();
@@ -52,6 +63,7 @@ test.describe("phone cut-in", () => {
     await action(page, "open-match-controls").tap();
     await page.locator('[data-summon="mai"]').tap();
     await square(page, "a2").tap();
+    await expect(page.locator(".summon-type-bang")).toBeHidden();
     await action(page, "view-summon").tap();
     const cinematic = page.getByRole("dialog", { name: "Mai Zenin" });
     await expect(cinematic).toBeVisible();
@@ -59,6 +71,7 @@ test.describe("phone cut-in", () => {
     const duration = await cinematic.locator(".cinematic-mascot").evaluate((image) =>
       Number.parseFloat(getComputedStyle(image).animationDuration));
     expect(duration).toBeLessThan(0.001);
+    await expect(cinematic.locator(".cinematic-marquee-track").first()).toHaveCSS("animation-name", "none");
     await expect(cinematic).toContainText("No Domain Expansion");
     await page.setViewportSize({ width: 667, height: 375 });
     const back = cinematic.getByRole("button", { name: "Back to board" });

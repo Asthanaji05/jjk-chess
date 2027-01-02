@@ -36,7 +36,7 @@ npm run test:browser
 - `src/data/sorcerers.json` — the character roster, costs, optional domains, and special-move metadata
 - `src/data/specialMoveEffects.json` — visual effect designs keyed by each move's `splMoveKey`
 - `src/data/cursedTools.json` — cursed-tool IDs, descriptions, intended effects, and artwork paths
-- `src/assets/sorcerers-crests/` — per-character SVG crests tinted from each roster entry's color
+- `src/assets/sorcerers-crests/` — outline SVG crests whose strokes inherit each sorcerer’s color
 - `src/assets/sorcerer-faces/96px/` and `src/assets/sorcerer-faces/full/` — compact and full-size portraits for roster and character-introduction UI
 - `src/assets/jujutsu-mascots/` — transparent full-body character art, the roster manifest, and responsive WebP variants for the landing page
 - `src/assets/cursed-tools/` — cursed-tool illustrations referenced by `src/data/cursedTools.json`

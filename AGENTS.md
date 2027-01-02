@@ -6,7 +6,7 @@
 - Use plain JavaScript modules, HTML, and CSS. Do not introduce TypeScript or a UI framework.
 - Keep game rules in `src/game.js`, character balance/content in `src/data/sorcerers.json`, and DOM rendering/event handling in `src/main.js`.
 - Give each `specialMoves` entry a unique `splMoveKey` and keep its visual design parameters in `src/data/specialMoveEffects.json`; animation execution is separate from this configuration.
-- Keep one SVG crest per roster entry in `src/assets/sorcerers-crests/`; use `currentColor` for sorcerer-specific fills so the UI can tint crests from the roster color.
+- Keep one outline SVG crest per roster entry in `src/assets/sorcerers-crests/`. Use `fill="none"` and `stroke="currentColor"` so the UI can tint linework from the roster color.
 - Sorcerer portrait assets live in `src/assets/sorcerer-faces/`, with `96px/` and `full/` variants for compact and large UI contexts.
 - Full-body sorcerer mascot art lives in `src/assets/jujutsu-mascots/`; keep `manifest.json` aligned with the full roster. Mascots are optional presentation art, not a separate player identity or gameplay system.
 - Keep cursed-tool definitions in `src/data/cursedTools.json`; illustration paths there must match lowercase hyphenated filenames in `src/assets/cursed-tools/`.

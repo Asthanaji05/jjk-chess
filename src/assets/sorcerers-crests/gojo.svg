@@ -1,7 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
-  <g id="crest-gojo">
-      <circle cx="50" cy="50" r="46" fill="currentColor" stroke="#FFFFFF" stroke-width="5" />
-      <path d="M 30 50 C 37 38, 63 38, 70 50 C 63 62, 37 62, 30 50 Z" fill="#FFFFFF" />
-      <circle cx="50" cy="50" r="6" fill="currentColor" />
-    </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100"
+  fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="50" cy="50" r="43" stroke-dasharray="7 4" />
+  <circle cx="50" cy="50" r="29" />
+  <path d="M50 6v88M6 50h88" opacity=".45" />
+  <path d="M26 50C26 36 44 36 50 50S74 64 74 50 56 36 50 50 26 64 26 50Z"
+    transform="rotate(90 50 50)" />
+  <circle cx="50" cy="50" r="4" />
 </svg>
