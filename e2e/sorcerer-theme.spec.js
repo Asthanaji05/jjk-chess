@@ -10,7 +10,8 @@ test("Gojo and Sukuna use their own crests, colors, and Japanese names in the Do
     ["e2", "e4"], ["d7", "d5"], ["e4", "d5"], ["d8", "d5"],
     ["b1", "c3"], ["d5", "d6"], ["d2", "d4"], ["g8", "f6"],
   ]);
-  const viewReveal = action(page, "view-summon");
+  await page.clock.install({ time: new Date("2026-09-01T00:00:00Z") });
+  await page.clock.pauseAt(new Date("2026-09-01T00:00:01Z"));
   for (const [id, host, title, name, color] of [
     ["gojo", "a2", "Unlimited Void", "五条 悟", "#63b8ff"],
     ["sukuna", "a7", "Malevolent Shrine", "両面 宿儺", "#ff5d68"],
@@ -22,8 +23,9 @@ test("Gojo and Sukuna use their own crests, colors, and Japanese names in the Do
     await expect(page.locator(".summon-type-bang")).toHaveCSS("animation-name", "summon-stamp");
     await expect(page.locator(".summon-reveal .summon-mascot")).toHaveCSS("animation-delay", "0.29s");
     await expectBoardFitsViewport(page);
-    await viewReveal.click();
     const cinematic = page.getByRole("dialog", { name: title });
+    await expect(cinematic).toBeVisible();
+    await expect(cinematic.getByRole("button")).toHaveCount(0);
     await expect(cinematic.locator(".cinematic-name-ja")).toHaveText(name);
     await expect(cinematic.locator(".cinematic-kanji")).toHaveText("領域展開");
     await expect(cinematic.locator(`.cinematic-watermark[data-crest="${id}"] .crest`)).toHaveCount(1);
@@ -83,16 +85,17 @@ test("Gojo and Sukuna use their own crests, colors, and Japanese names in the Do
     }
     await expect.poll(() => cinematic.evaluate((dialog) =>
       getComputedStyle(dialog).getPropertyValue("--sorcerer-color").trim())).toBe(color);
-    await expect(cinematic.getByRole("button", { name: "Back to board" })).toBeFocused();
-    await page.keyboard.press("Escape");
-    await expect(cinematic).toHaveCount(0);
-    await expect(viewReveal).toBeFocused();
     if (id === "gojo") {
-      await expect(page.locator(".summon-reveal")).toHaveCount(0, { timeout: 6_000 });
-      await viewReveal.click();
+      await page.clock.runFor(1999);
       await expect(cinematic).toBeVisible();
-      await cinematic.getByRole("button", { name: "Back to board" }).click();
+      await page.clock.runFor(1);
+      await expect(cinematic).toHaveCount(0);
+      await expect(square(page, host)).toBeFocused();
       await playMoves(page, [["g1", "f3"]]);
+    } else {
+      await page.keyboard.press("Escape");
+      await expect(cinematic).toHaveCount(0);
+      await expect(square(page, host)).toBeFocused();
     }
   }
   await expect(square(page, "a7")).toHaveAccessibleName(/sorcerer hosted/);
@@ -110,7 +113,6 @@ test.describe("phone cut-in", () => {
     await page.locator('[data-summon="mai"]').tap();
     await square(page, "a2").tap();
     await expect(page.locator(".summon-type-bang")).toBeHidden();
-    await action(page, "view-summon").tap();
     const cinematic = page.getByRole("dialog", { name: "Mai Zenin" });
     await expect(cinematic).toBeVisible();
     await expect(cinematic.locator(".cinematic-kanji")).toHaveText("召喚");
@@ -122,9 +124,8 @@ test.describe("phone cut-in", () => {
     await expect(cinematic.locator(".cinematic-type-burst")).toBeHidden();
     await expect(cinematic).toContainText("No Domain Expansion");
     await page.setViewportSize({ width: 667, height: 375 });
-    const back = cinematic.getByRole("button", { name: "Back to board" });
-    await expect(back).toBeInViewport();
-    await back.tap();
+    await expect(cinematic.getByRole("heading", { name: "Mai Zenin" })).toBeInViewport();
+    await cinematic.tap();
     await expect(cinematic).toHaveCount(0);
     await expectBoardFitsViewport(page);
     await expect(page.locator(".domain-layer")).toHaveCount(0);

@@ -2,7 +2,7 @@
 
 A client-side, two-player hot-seat chess prototype. Standard chess rules are combined with cursed energy, a draft of sorcerers, host pieces, and 3×3 domain effects. A match runs entirely in the browser; it has no account, backend, or API key.
 
-Gameplay stays on a responsive 2D board. Sorcerer crests, character palettes, and Japanese typography carry through the roster, domain HUD, and optional summon cut-ins. The effects use CSS and locally bundled artwork.
+Gameplay stays on a responsive 2D board. Sorcerer crests, character palettes, and Japanese typography carry through the roster, domain HUD, and two-second summon cut-ins. The effects use CSS and locally bundled artwork.
 
 ## Run locally
 

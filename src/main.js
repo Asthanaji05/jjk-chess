@@ -194,6 +194,7 @@ function showSummonCard(sorcerer, square, result) {
     app.querySelector(".summon-reveal")?.remove();
     app.querySelector(".summon-type-bang")?.remove();
   }, 3000);
+  openSummonCinematic(square);
 }
 
 function showSpecialEvent3D(kind, color = "#37d9b0") {
@@ -687,8 +688,7 @@ function renderMatchEvent() {
         <div class="summon-outcome" role="status"><strong>${escapeHtml(visibleSummon.sorcerer.name)} · ${visibleSummon.square.toUpperCase()}</strong>
           ${visibleSummon.sorcerer.domain ? `<b>${escapeHtml(visibleSummon.sorcerer.domain.name)}</b>` : ""}
           <small>${escapeHtml(visibleSummon.result)}</small>
-        </div>
-        <button class="reveal-button" type="button" data-action="view-summon" aria-haspopup="dialog">View reveal</button>` : ""}
+        </div>` : ""}
     </div>
     <div class="active-domains" aria-label="Active domains">${domainBadges}</div>
   </div>`;
@@ -721,7 +721,6 @@ function renderSummonCinematic() {
         <div class="cinematic-type-burst" aria-hidden="true">
           ${Array.from({ length: 3 }, () => `<span>${escapeHtml(revealTitle)}</span>`).join("")}
         </div>
-        <form method="dialog" class="cinematic-controls"><button class="button" autofocus>Back to board</button></form>
         <div class="cinematic-art">${characterImage(sorcerer.id, "mascot", "cinematic-mascot")}</div>
         <div class="cinematic-copy">
           <div class="cinematic-impact">
@@ -748,14 +747,17 @@ function renderSummonCinematic() {
   </template>`;
 }
 
-function openSummonCinematic() {
+function openSummonCinematic(hostSquare) {
   const template = app.querySelector(".summon-cinematic-template");
   if (!template) return;
   const dialog = template.content.firstElementChild.cloneNode(true);
   document.body.append(dialog);
+  const dismissTimer = setTimeout(() => dialog.close(), 2000);
+  dialog.addEventListener("click", () => dialog.close(), { once: true });
   dialog.addEventListener("close", () => {
+    clearTimeout(dismissTimer);
     dialog.remove();
-    app.querySelector('[data-action="view-summon"]')?.focus({ preventScroll: true });
+    app.querySelector(`[data-square="${hostSquare}"]`)?.focus({ preventScroll: true });
   }, { once: true });
   dialog.showModal();
   if (settings.reduceMotion || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -1729,9 +1731,7 @@ app.addEventListener("click", (event) => {
   }
 
   const action = event.target.closest("[data-action]")?.dataset.action;
-  if (action === "view-summon") {
-    openSummonCinematic();
-  } else if (action === "open-match-controls") {
+  if (action === "open-match-controls") {
     matchControlsOpen = true;
     app.querySelector(".match-controls-dialog").showModal();
   } else if (action === "close-match-controls") {
