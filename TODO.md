@@ -91,6 +91,7 @@ Mark an item `[x]` when its behavior is implemented and verified. Keep this list
 - [x] Carry character crests and palettes through the roster and add Japanese typography and summon cut-ins.
 - [x] Use outline crests, tilted cards, diagonal marquees, and a typography hit before the mascot entrance.
 - [x] Trigger a two-second cut-in automatically with a 3D card flip, centered title echoes, and a delayed full-body reveal.
+- [x] Lead into the cut-in with a host-centered 3D board tilt, a glowing glass square, sparks, and a beam. Restore the board when the cut-in closes.
 
 ## Deferred by the local-only scope
 

@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { action, expectBoardFitsViewport, playMoves, seedProfiles, square, startMatch } from "./match.js";
 
-test("Gojo and Sukuna use their own crests, colors, and Japanese names in the Domain Expansion cut-in", async ({ page }) => {
+test("the board tracks Gojo and Sukuna’s hosts before the two-second cut-in", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await startMatch(page);
+  await startMatch(page, { flip: true, pieceStyle: "neo" });
   await expect(page.locator(".roster-card .roster-crest .crest")).toHaveCount(8);
   await expect(page.locator('[data-summon="gojo"] .roster-ce-cost')).toHaveText("9 CE");
   await playMoves(page, [
@@ -12,19 +12,50 @@ test("Gojo and Sukuna use their own crests, colors, and Japanese names in the Do
   ]);
   await page.clock.install({ time: new Date("2026-09-01T00:00:00Z") });
   await page.clock.pauseAt(new Date("2026-09-01T00:00:01Z"));
+  const boardSlot = page.locator(".board-slot");
+  const boardFrame = page.locator(".board-frame");
   for (const [id, host, title, name, color] of [
     ["gojo", "a2", "Unlimited Void", "五条 悟", "#63b8ff"],
     ["sukuna", "a7", "Malevolent Shrine", "両面 宿儺", "#ff5d68"],
   ]) {
+    const restingArt = await square(page, host).locator(".piece").getAttribute("src");
     await page.locator(`[data-summon="${id}"]`).click();
     await square(page, host).click();
-    await expect(page.locator(`.domain-crest[data-crest="${id}"] .crest`)).toHaveCSS("fill", "none");
-    await expect(page.locator(".summon-type-bang")).toContainText(title);
-    await expect(page.locator(".summon-type-bang")).toHaveCSS("animation-name", "summon-stamp");
-    await expect(page.locator(".summon-reveal .summon-mascot")).toHaveCSS("animation-delay", "0.29s");
-    await expectBoardFitsViewport(page);
     const cinematic = page.getByRole("dialog", { name: title });
+    await expect(cinematic).toHaveCount(0);
+    await expect(page.locator(".app-shell")).toHaveAttribute("inert", "");
+    await expect(boardSlot).toHaveClass(/summon-focus/);
+    await expect(boardFrame).toHaveCSS("transform", /^matrix3d/);
+    const focused = square(page, host);
+    await expect(focused).toHaveClass(/summon-host-focus/);
+    await expect(focused.locator(".summon-glass")).toHaveCount(1);
+    await expect(focused.locator(".summon-sparks i")).toHaveCount(8);
+    const beam = focused.locator(".summon-beam");
+    await expect(beam).toHaveCSS("animation-delay", "0.48s");
+    if (id === "gojo") {
+      const flash = await beam.evaluate((element) => {
+        const [animation] = element.getAnimations();
+        const { delay, duration } = animation.effect.getComputedTiming();
+        animation.pause();
+        animation.currentTime = delay + duration * 0.45;
+        const { opacity, transform } = getComputedStyle(element);
+        animation.play();
+        return [Number(opacity), new DOMMatrix(transform).d];
+      });
+      expect(flash[0]).toBeGreaterThan(0.8);
+      expect(flash[1]).toBeGreaterThan(0.8);
+    }
+    const pivot = await boardSlot.evaluate((slot) => {
+      const [x, y] = slot.style.getPropertyValue("--summon-pivot").split(" ").map(Number.parseFloat);
+      const frame = slot.querySelector(".board-frame");
+      return [x > frame.offsetWidth / 2, y > frame.offsetHeight / 2];
+    });
+    expect(pivot).toEqual([id === "sukuna", true]);
+    await page.clock.runFor(699);
+    await expect(cinematic).toHaveCount(0);
+    await page.clock.runFor(1);
     await expect(cinematic).toBeVisible();
+    await expect(page.locator(`.domain-crest[data-crest="${id}"] .crest`)).toHaveCSS("fill", "none");
     await expect(cinematic.getByRole("button")).toHaveCount(0);
     await expect(cinematic.locator(".cinematic-name-ja")).toHaveText(name);
     await expect(cinematic.locator(".cinematic-kanji")).toHaveText("領域展開");
@@ -46,10 +77,19 @@ test("Gojo and Sukuna use their own crests, colors, and Japanese names in the Do
         const [flight] = card.getAnimations();
         const duration = flight.effect.getComputedTiming().duration;
         flight.pause();
+        flight.currentTime = duration;
+        const restingCard = card.getBoundingClientRect();
+        const s = stage.getBoundingClientRect();
+        const host = document.querySelector(".summon-host-focus").getBoundingClientRect();
+        flight.currentTime = 0;
+        const launch = new DOMMatrix(getComputedStyle(card).transform);
+        const launchGap = Math.hypot(
+          restingCard.left + restingCard.width / 2 + launch.m41 - (host.left + host.width / 2),
+          restingCard.top + restingCard.height / 2 + launch.m42 - Math.min(host.bottom, s.bottom - 24),
+        );
         flight.currentTime = duration * 0.15;
         const flipsIn3D = !new DOMMatrix(getComputedStyle(card).transform).is2D;
         flight.currentTime = duration * 0.57;
-        const s = stage.getBoundingClientRect();
         const c = card.getBoundingClientRect();
         const centerGap = Math.hypot(
           c.left + c.width / 2 - s.left - s.width / 2,
@@ -72,8 +112,9 @@ test("Gojo and Sukuna use their own crests, colors, and Japanese names in the Do
         const early = sample(0.23);
         const late = sample(0.74);
         bang.play();
-        return { flipsIn3D, flat, centerGap, early, late };
+        return { launchGap, flipsIn3D, flat, centerGap, early, late };
       });
+      expect(motion.launchGap).toBeLessThan(3);
       expect(motion.flipsIn3D).toBe(true);
       expect(motion.centerGap).toBeLessThan(3);
       expect(motion.flat).toBe(true);
@@ -91,12 +132,19 @@ test("Gojo and Sukuna use their own crests, colors, and Japanese names in the Do
       await page.clock.runFor(1);
       await expect(cinematic).toHaveCount(0);
       await expect(square(page, host)).toBeFocused();
-      await playMoves(page, [["g1", "f3"]]);
     } else {
       await page.keyboard.press("Escape");
       await expect(cinematic).toHaveCount(0);
       await expect(square(page, host)).toBeFocused();
     }
+    await expect(boardSlot).not.toHaveClass(/summon-focus/);
+    await expect(boardFrame).toHaveCSS("transform", "none");
+    await expect(focused.locator(".summon-host-light")).toHaveCount(0);
+    await expect(focused.locator(".piece")).toHaveAttribute("src", restingArt);
+    await expect(focused).toHaveAccessibleName(/sorcerer hosted/);
+    await expect(focused.locator(".domain-layer")).toHaveCount(1);
+    await expectBoardFitsViewport(page);
+    if (id === "gojo") await playMoves(page, [["g1", "f3"]]);
   }
   await expect(square(page, "a7")).toHaveAccessibleName(/sorcerer hosted/);
 });
@@ -112,7 +160,8 @@ test.describe("phone cut-in", () => {
     await action(page, "open-match-controls").tap();
     await page.locator('[data-summon="mai"]').tap();
     await square(page, "a2").tap();
-    await expect(page.locator(".summon-type-bang")).toBeHidden();
+    await expect(page.locator(".board-slot")).not.toHaveClass(/summon-focus/);
+    await expect(page.locator(".summon-host-light")).toHaveCount(0);
     const cinematic = page.getByRole("dialog", { name: "Mai Zenin" });
     await expect(cinematic).toBeVisible();
     await expect(cinematic.locator(".cinematic-kanji")).toHaveText("召喚");
