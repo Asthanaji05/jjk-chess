@@ -93,7 +93,7 @@ test.describe("touch and reduced motion", () => {
     await expect(dialog).toBeHidden();
     await square(page, "a2").tap();
     await expect(page.locator(".summon-outcome")).toContainText("Mahito");
-    const duration = await page.locator(".summon-mascot").evaluate((mascot) =>
+    const duration = await page.locator(".cinematic-mascot").evaluate((mascot) =>
       Number.parseFloat(getComputedStyle(mascot).animationDuration));
     expect(duration).toBeLessThan(0.001);
     await expectBoardFitsViewport(page);
@@ -103,21 +103,20 @@ test.describe("touch and reduced motion", () => {
   });
 });
 
-test("summon animations stay off the board and overlapping domains expire independently (#8, #10)", async ({ page }) => {
+test("summons preserve board layout and overlapping domains expire independently (#8, #10)", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await startMatch(page);
   await playMoves(page, midgame.slice(0, 8));
   const board = page.locator(".board");
-  const before = await board.boundingBox();
+  const layout = () => board.evaluate((element) => {
+    const slot = element.closest(".board-slot").getBoundingClientRect();
+    return [slot.left, slot.top, element.offsetWidth, element.offsetHeight];
+  });
+  const before = await layout();
   await page.locator('[data-summon="mahito"]').click();
   await square(page, "d4").click();
   await expect(page.locator(".domain-mahito.is-expanding").first()).toHaveCSS("animation-name", "domainRipple");
-  const reveal = await page.locator(".summon-reveal").boundingBox();
-  const after = await board.boundingBox();
-  expect(reveal.y + reveal.height).toBeLessThanOrEqual(after.y + 1);
-  for (const property of ["x", "y", "width", "height"]) {
-    expect(Math.abs(before[property] - after[property])).toBeLessThan(1);
-  }
+  expect(await layout()).toEqual(before);
   await playMoves(page, [["g1", "f3"]]);
   await page.locator('[data-summon="yuki"]').click();
   await square(page, "f6").click();
@@ -126,7 +125,7 @@ test("summon animations stay off the board and overlapping domains expire indepe
   await expect(shared.locator(".domain-layer")).toHaveCount(2);
   await expect(shared).toHaveAccessibleName(/White domain Self-Embodiment of Perfection, Black domain Star Rage Domain/);
   await expect(page.locator(".active-domain")).toHaveCount(2);
-  await expect(page.locator(".summon-reveal")).toHaveCount(0, { timeout: 6_000 });
+  await expect(page.locator(".board-slot")).not.toHaveClass(/summon-focus/);
   await expect(page.locator(".summon-outcome")).toContainText("Yuki Tsukumo");
   await playMoves(page, [["e7", "e6"]]);
   await expect(shared.locator(".domain-layer")).toHaveCount(1);
@@ -174,6 +173,8 @@ for (const flip of [false, true]) {
     await page.locator('[data-summon="mahito"]').click();
     await square(page, flip ? "h7" : "a2").click();
     await expect(corner.locator(".domain-layer")).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".board-frame")).toHaveCSS("transform", "none");
     expect(await anchors()).toEqual(before);
   });
 }

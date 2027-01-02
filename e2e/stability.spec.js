@@ -103,7 +103,7 @@ test("summon expiry preserves an open rules dialog and restores the selected pie
   const dialog = page.getByRole("dialog", { name: "How to play" });
   const close = dialog.getByRole("button", { name: "Close rules" });
   await expect(close).toBeFocused();
-  await expect(page.locator(".summon-reveal")).toHaveCount(0, { timeout: 6_000 });
+  await expect(page.locator(".summon-cinematic")).toHaveCount(0);
   await expect(page.locator(".special-event-3d")).toHaveCount(0);
   await expect(dialog).toBeVisible();
   await expect(close).toBeFocused();

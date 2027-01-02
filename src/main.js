@@ -116,8 +116,9 @@ let settings = {
 let auxiliaryReturnScreen = "landing";
 let lastRenderedScreen = null;
 let summonCard = null;
-let summonCardTimer = null;
 let animateSummon = false;
+let summonStage = null;
+let summonChargeTimer = null;
 let historyPreviewPly = null;
 let matchControlsOpen = false;
 let gameEndingFeedback = null;
@@ -184,42 +185,55 @@ function randomToolLoadout(color) {
 }
 
 function showSummonCard(sorcerer, square, result) {
-  if (summonCardTimer) clearTimeout(summonCardTimer);
-  summonCard = { sorcerer, square, result, piece: game.chess.get(square) };
+  summonCard = { sorcerer, square, result };
   animateSummon = true;
-  showSpecialEvent3D(sorcerer.domain ? "domain" : "summon", sorcerer.color);
+  summonStage = summonMotionEnabled() ? "charging" : "card";
+  showSpecialEvent3D(sorcerer.domain ? "domain" : "summon", sorcerer.color, { hold: true });
   render();
-  summonCardTimer = setTimeout(() => {
-    summonCardTimer = null;
-    app.querySelector(".summon-reveal")?.remove();
-    app.querySelector(".summon-type-bang")?.remove();
-  }, 3000);
-  openSummonCinematic(square);
+  if (summonStage === "charging") {
+    summonChargeTimer = setTimeout(() => {
+      summonChargeTimer = null;
+      summonStage = "card";
+      const match = app.querySelector(".app-shell");
+      if (match) match.inert = false;
+      openSummonCinematic(square);
+    }, 700);
+  } else {
+    openSummonCinematic(square);
+  }
 }
 
-function showSpecialEvent3D(kind, color = "#37d9b0") {
-  if (specialEvent3DTimer) clearTimeout(specialEvent3DTimer);
+function summonMotionEnabled() {
+  return !settings.reduceMotion && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function showSpecialEvent3D(kind, color = "#37d9b0", { hold = false } = {}) {
+  clearTimeout(specialEvent3DTimer);
   specialEvent3D = { kind, color };
-  specialEvent3DTimer = setTimeout(() => {
-    specialEvent3D = null;
-    specialEvent3DTimer = null;
-    const eventView = app.querySelector(".special-event-3d");
-    if (!eventView) return;
-    eventView.classList.remove("special-event-3d", `event-${kind}`);
-    eventView.style.removeProperty("--event-color");
-    for (const piece of eventView.querySelectorAll(".board [data-resting-src]")) {
-      piece.src = piece.dataset.restingSrc;
-      piece.classList.remove("piece-three-d");
-      delete piece.dataset.restingSrc;
-    }
-  }, 3000);
+  specialEvent3DTimer = hold ? null : setTimeout(clearSpecialEvent3D, 3000);
+}
+
+function clearSpecialEvent3D() {
+  const kind = specialEvent3D?.kind;
+  specialEvent3D = null;
+  specialEvent3DTimer = null;
+  const eventView = app.querySelector(".special-event-3d");
+  if (!eventView) return;
+  eventView.classList.remove("special-event-3d", `event-${kind}`);
+  eventView.style.removeProperty("--event-color");
+  for (const piece of eventView.querySelectorAll(".board [data-resting-src]")) {
+    piece.src = piece.dataset.restingSrc;
+    piece.classList.remove("piece-three-d");
+    delete piece.dataset.restingSrc;
+  }
 }
 
 function resetMatchEffects() {
   clearTimeout(specialEvent3DTimer);
-  clearTimeout(summonCardTimer);
+  clearTimeout(summonChargeTimer);
   specialEvent3DTimer = null;
-  summonCardTimer = null;
+  summonChargeTimer = null;
+  summonStage = null;
   specialEvent3D = null;
   summonCard = null;
   animateSummon = false;
@@ -432,11 +446,50 @@ function renderSquare(square, piece, row, file, destinations, specialTargets = [
     const entering = animateSummon && summonCard.square === center && summonCard.sorcerer.id === id && owner === currentColor();
     return `<span class="domain-layer domain-${id}${entering ? " is-expanding" : ""}" style="--domain-color:${color}" aria-hidden="true"></span>`;
   }).join("");
-  const summonFlash = !previewing && animateSummon && summonCard.square === square
-    ? `<span class="summon-impact" style="--sorcerer-color:${summonCard.sorcerer.color}" aria-hidden="true"></span>`
-    : "";
+  const isSummonHost = !previewing && summonStage && summonCard.square === square && summonMotionEnabled();
+  if (isSummonHost) classes.push("summon-host-focus");
+  const summonFlash = isSummonHost ? renderHostLight() : "";
 
   return `<button class="${classes.join(" ")}" data-square="${square}" aria-label="${escapeHtml(squareLabel)}" aria-pressed="${isSelected}" tabindex="${isTabStop ? "0" : "-1"}" type="button">${domainLayers}${pieceContent}${hostContent}${coordinates}${summonFlash}</button>`;
+}
+
+function renderHostLight() {
+  const sparks = Array.from({ length: 8 }, (_, index) =>
+    `<i style="--spark-angle:${index * 45 + 16}deg;--spark-delay:${index % 3 * 35}ms"></i>`).join("");
+  return `<span class="summon-host-light" aria-hidden="true">
+    <span class="summon-glass"></span>
+    <span class="summon-sparks">${sparks}</span>
+    <span class="summon-beam"></span>
+    <span class="summon-shockwave"></span>
+  </span>`;
+}
+
+function frameSummonHost() {
+  const host = app.querySelector(".summon-host-focus");
+  if (!host) return;
+  const slot = host.closest(".board-slot");
+  const frame = slot.querySelector(".board-frame").getBoundingClientRect();
+  const square = host.getBoundingClientRect();
+  const x = square.left - frame.left + square.width / 2;
+  const y = square.top - frame.top + square.height / 2;
+  slot.style.setProperty("--summon-pivot", `${x}px ${y}px`);
+  slot.style.setProperty("--summon-yaw", x < frame.width / 2 ? "-9deg" : "9deg");
+  slot.style.setProperty("--summon-light", summonCard.sorcerer.color);
+  slot.classList.add("summon-focus");
+}
+
+function finishSummonFocus(hostSquare) {
+  clearTimeout(summonChargeTimer);
+  summonChargeTimer = null;
+  summonStage = null;
+  clearSpecialEvent3D();
+  const match = app.querySelector(".app-shell");
+  if (!match) return;
+  match.inert = false;
+  match.querySelector(".board-slot")?.classList.remove("summon-focus");
+  match.querySelector(".summon-host-focus")?.classList.remove("summon-host-focus");
+  match.querySelector(".summon-host-light")?.remove();
+  match.querySelector(`[data-square="${hostSquare}"]`)?.focus({ preventScroll: true });
 }
 
 function renderBoard() {
@@ -677,14 +730,6 @@ function renderMatchEvent() {
     <div class="summon-status"${visibleSummon ? ` style="--sorcerer-color:${visibleSummon.sorcerer.color}"` : ""}>
       ${visibleSummon ? `
         ${renderThemedCrest(visibleSummon.sorcerer.id, "summon-status-crest")}
-        ${animateSummon ? `<div class="summon-type-bang" aria-hidden="true">
-          <span lang="ja">${visibleSummon.sorcerer.domain ? "領域展開" : "召喚"}</span>
-          <b>${escapeHtml(visibleSummon.sorcerer.domain?.name ?? visibleSummon.sorcerer.name)}</b>
-        </div>` : ""}
-        ${animateSummon || summonCardTimer ? `<div class="summon-reveal${animateSummon ? " is-revealing" : ""}" aria-hidden="true">
-          ${characterImage(visibleSummon.sorcerer.id, "mascot", "summon-mascot")}
-          ${renderMomentPiece(visibleSummon.piece.type, visibleSummon.piece.color, "summon-host-piece")}
-        </div>` : ""}
         <div class="summon-outcome" role="status"><strong>${escapeHtml(visibleSummon.sorcerer.name)} · ${visibleSummon.square.toUpperCase()}</strong>
           ${visibleSummon.sorcerer.domain ? `<b>${escapeHtml(visibleSummon.sorcerer.domain.name)}</b>` : ""}
           <small>${escapeHtml(visibleSummon.result)}</small>
@@ -749,7 +794,10 @@ function renderSummonCinematic() {
 
 function openSummonCinematic(hostSquare) {
   const template = app.querySelector(".summon-cinematic-template");
-  if (!template) return;
+  if (!template) {
+    finishSummonFocus(hostSquare);
+    return;
+  }
   const dialog = template.content.firstElementChild.cloneNode(true);
   document.body.append(dialog);
   const dismissTimer = setTimeout(() => dialog.close(), 2000);
@@ -757,10 +805,10 @@ function openSummonCinematic(hostSquare) {
   dialog.addEventListener("close", () => {
     clearTimeout(dismissTimer);
     dialog.remove();
-    app.querySelector(`[data-square="${hostSquare}"]`)?.focus({ preventScroll: true });
+    finishSummonFocus(hostSquare);
   }, { once: true });
   dialog.showModal();
-  if (settings.reduceMotion || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!summonMotionEnabled()) return;
 
   const stage = dialog.querySelector(".cinematic-stage");
   const card = dialog.querySelector(".cinematic-card");
@@ -770,6 +818,13 @@ function openSummonCinematic(hostSquare) {
   const centerY = stageBox.top + stageBox.height / 2 - cardBox.top - cardBox.height / 2;
   stage.style.setProperty("--card-center-x", `${centerX}px`);
   stage.style.setProperty("--card-center-y", `${centerY}px`);
+  const host = app.querySelector(".summon-host-focus")?.getBoundingClientRect();
+  if (host) {
+    const launchX = Math.min(stageBox.right - 24, Math.max(stageBox.left + 24, host.left + host.width / 2));
+    const launchY = Math.min(stageBox.bottom - 24, Math.max(stageBox.top + 24, host.bottom));
+    stage.style.setProperty("--card-launch-x", `${launchX - cardBox.left - cardBox.width / 2}px`);
+    stage.style.setProperty("--card-launch-y", `${launchY - cardBox.top - cardBox.height / 2}px`);
+  }
   dialog.classList.add("play-reveal");
 }
 
@@ -795,7 +850,7 @@ function renderMatch(focusSquare = null) {
     : new Set();
 
   app.innerHTML = `
-    <div class="app-shell ${theme ? "sorcerer-themed" : ""} ${specialEvent3D ? `special-event-3d event-${specialEvent3D.kind}` : ""}" style="${theme ? `--match-aura:${theme.color};` : ""}${specialEvent3D ? `--event-color:${specialEvent3D.color}` : ""}">
+    <div class="app-shell ${theme ? "sorcerer-themed" : ""} ${specialEvent3D ? `special-event-3d event-${specialEvent3D.kind}` : ""}" style="${theme ? `--match-aura:${theme.color};` : ""}${specialEvent3D ? `--event-color:${specialEvent3D.color}` : ""}" ${summonStage === "charging" ? "inert" : ""}>
       <header class="topbar">
         <a class="brand" href="#" aria-label="Cursed Clash home">
           <span class="brand-mark">呪</span>
@@ -902,6 +957,7 @@ function renderMatch(focusSquare = null) {
     ${renderSummonCinematic()}`;
 
   const promotionDialog = app.querySelector(".promotion-dialog");
+  frameSummonHost();
   animateSummon = false;
   announceEnergyChanges();
   const controlsDialog = app.querySelector(".match-controls-dialog");
@@ -2001,6 +2057,12 @@ app.addEventListener("keydown", (event) => {
   event.preventDefault();
   const nextSquare = squareInArrowDirection(squareButton.dataset.square, event.key, boardIsFlipped());
   if (nextSquare) app.querySelector(`button.square[data-square="${nextSquare}"]`)?.focus({ preventScroll: true });
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || summonStage !== "charging") return;
+  event.preventDefault();
+  finishSummonFocus(summonCard.square);
 });
 
 compactMatch.addEventListener("change", () => {

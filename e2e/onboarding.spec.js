@@ -92,7 +92,9 @@ test("a summon without a domain still reveals the character and reports the outc
   await startMatch(page, { whiteProfile: "saved" });
   await page.locator('[data-summon="mai"]').click();
   await square(page, "a2").click();
-  await expect(page.locator(".summon-mascot")).toBeVisible();
+  const cutIn = page.getByRole("dialog", { name: "Mai Zenin" });
+  await expect(cutIn.locator(".cinematic-mascot")).toBeVisible();
+  await cutIn.click();
   await expect(page.locator(".summon-outcome")).toContainText("Mai Zenin");
   await expect(page.locator(".summon-outcome")).toContainText("No Domain Expansion");
   await expect(page.locator(".domain-layer")).toHaveCount(0);
